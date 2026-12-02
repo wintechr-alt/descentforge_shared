@@ -7070,9 +7070,6 @@ function defParams(d){
 /* El único candidato posible para un tipo de parámetro, o null si hay que elegir. */
 /* Show Trigger Flow Chart in the center panel (main window) */
 function showTriggerFlowInCenter(){
-  // Hide the right panel trigger content area
-  const rpanel = document.getElementById('rpanel');
-  if(rpanel) rpanel.style.display='none';
   // Show the trigger flow overlay in the main window
   const trgflowOverlay = document.getElementById('trgflowOverlay');
   if(trgflowOverlay){
@@ -7098,7 +7095,7 @@ function renderTriggerFlowSVG(container){
   mkBtn('Reset view','trgflow-btn-reset','Centrar y ajustar zoom');
   mkBtn('+','trgflow-btn-zoomin','Acercar');
   mkBtn('-','trgflow-btn-zoomout','Alejar');
-  mkBtn('+ Nuevo trigger','trgflow-btn-add primary','Nuevo trigger');
+  mkBtn('+ Nuevo trigger','trgflow-btn-add primary','New Trigger');
   mkBtn('× Close','trgflow-btn-close','Close flow chart');
   let svg=null;
   const redraw=()=>{ if(svg) svg.remove(); const {nodes,edges}=trgFlowBuild(); svg=trgFlowSVG(stage,nodes,edges); stage.appendChild(svg); wireStage(svg); return svg; };
@@ -7175,8 +7172,17 @@ function renderTriggerFlowSVG(container){
   toolbar.querySelector('.trgflow-btn-zoomout').onclick=()=>{ trgFlow.zoom=Math.max(0.3,trgFlow.zoom/1.25); trgFlowSave(); svg.querySelector('g').setAttribute('transform',`translate(${trgFlow.panX},${trgFlow.panY}) scale(${trgFlow.zoom})`); };
   toolbar.querySelector('.trgflow-btn-close').onclick=()=>{ trgflowOverlay.style.display='none'; showRightPanel(); trgModo='simple'; guardado.poner('descentforge.trgModo','simple'); renderRight(); };
   if(lista.length===0){
-    wrap.innerHTML='<p class="empty" style="margin:26px 10px;">No triggers</p>';
-    wrap.style.display='none';
+    wrap.style.display='flex';
+    // Keep toolbar (with close button) visible, show empty message
+    const svg=stage.querySelector('svg');
+    if(svg) svg.remove();
+    const existingEmpty=stage.querySelector('.empty');
+    if(existingEmpty) existingEmpty.remove();
+    const emptyMsg=document.createElement('p');
+    emptyMsg.className='empty';
+    emptyMsg.style.cssText='margin-top:56px;margin-bottom:10px;';
+    emptyMsg.textContent='No triggers';
+    stage.appendChild(emptyMsg);
     return;
   }
   if(trgFlow.sel){
@@ -13682,7 +13688,7 @@ function pintarInicioPopup(){
 <script>
 trgflowOverlay=document.createElement('div');
 trgflowOverlay.id='trgflowOverlay';
-trgflowOverlay.style.cssText='position:absolute;left:0;top:65px;right:0;bottom:0;background:var(--ink);display:none;z-index:100;';
+trgflowOverlay.style.cssText='position:absolute;left:0;top:65px;width:calc(100% - 375px);height:calc(100% - 65px);background:var(--ink);display:none;z-index:100;';
 document.body.appendChild(trgflowOverlay);
 </script>
 </body>
