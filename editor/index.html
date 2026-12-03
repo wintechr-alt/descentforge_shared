@@ -6624,7 +6624,7 @@ function renderTriggers(el){
   // Mode selector always renders so user can switch between Simple/Advanced/Flow
   el.innerHTML=`    <h3>${T('triggers')} ${selectorModoTrg()}\n      <span><button class=\"sm\" id=\"t_tpl\">${T('template')}</button>\n      <button class=\"sm\" id=\"t_add\">${T('new')}</button></span></h3>\n    <p class=\"objtext\">${T('trgHelp')}</p>\n`;
   if(trgModo==='simple'){ showRightPanel(); return renderTriggersSimple(el); }
-  if(trgModo==='advanced'){ showRightPanel(); return; }
+  if(trgModo==='advanced'){ showRightPanel(); }
   if(trgModo==='flow'){ showTriggerFlowInCenter(); return; }
   const lista=state.triggers;
   el.innerHTML=`
