@@ -2678,18 +2678,14 @@ const PROPIOS={tiles:{},props:{},portraits:{},textures:{}};
    malla en el juego de la que sacar una vista cenital, así que salían como un
    recuadro vacío en la paleta y en el tablero. Se dibujan aquí, a mano: un ojo
    para la que se mira y una mano para la que se toca. */
-function fichaSVG(fondo, dibujo) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">` +
-   `<circle cx="64" cy="64" r="56" fill="${fondo}" stroke="#2a2118" stroke-width="6"/>` +
-   `<circle cx="64" cy="64" r="46" fill="none" stroke="#f3e6c4" stroke-width="2.5" stroke-dasharray="5 6"/>` +
-   dibujo +
-   `</svg>`;
-} 
-
+const fichaSVG=(fondo,dibujo)=>'data:image/svg+xml;utf8,'+encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">`+
+  `<circle cx="64" cy="64" r="56" fill="${fondo}" stroke="#2a2118" stroke-width="6"/>`+
+  `<circle cx="64" cy="64" r="46" fill="none" stroke="#f3e6c4" stroke-width="2.5" stroke-dasharray="5 6"/>`+
+  dibujo+`</svg>`);
 PROPIOS.props.sighttoken=fichaSVG('#3d6a8a',
-   `<path d="M22 64 Q64 22 106 64 Q64 106 22 64Z" fill="#f3e6c4" stroke="#2a2118" stroke-width="4"/>` +
-   `<circle cx="64" cy="64" r="16" fill="#2a2118"/><circle cx="58" cy="58" r="5" fill="#f3e6c4"/>`);
-
+  `<path d="M22 64 Q64 22 106 64 Q64 106 22 64Z" fill="#f3e6c4" stroke="#2a2118" stroke-width="4"/>`+
+  `<circle cx="64" cy="64" r="16" fill="#2a2118"/><circle cx="58" cy="58" r="5" fill="#f3e6c4"/>`);
 PROPIOS.props.interacttoken=fichaSVG('#a8792a',
   `<path d="M46 98V58a6 6 0 0 1 12 0V34a6 6 0 0 1 12 0v22a6 6 0 0 1 12 0v6a6 6 0 0 1 12 0v22`+
   `c0 12-8 18-20 18H62c-8 0-12-2-16-8L32 78a6 6 0 0 1 10-7Z" fill="#f3e6c4" stroke="#2a2118"`+
