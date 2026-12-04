@@ -1649,14 +1649,15 @@ img.onerror = function () { img.style.display = 'none'; };
         else if (enemyPoolsSelected < 0 || enemyPoolsSelected >= camp.enemyPools.length)
             enemyPoolsSelected = Math.max(0, camp.enemyPools.length - 1);
         const baseItems = ((typeof DATA !== 'undefined' && Array.isArray(DATA.enemies)) ? DATA.enemies : []).filter(function (e) {
+            if (e.id === 'RANDOM_POOL') return false;
             return !(camp && Array.isArray(camp.customEnemies) && camp.customEnemies.some(function (c) { return c.id === e.id; }));
         });
         const customEnemies = (typeof camp !== 'undefined' && Array.isArray(camp.customEnemies)) ? camp.customEnemies : [];
         const customAsEnemies = customEnemies.map(function (c) {
             const be = (typeof DATA !== 'undefined' && Array.isArray(DATA.enemies)) ? DATA.enemies.find(function (e) { return e.id === c.base; }) : null;
-            return { id: c.id, name: c.name, name_en: c.name, hp: c.hp, def: c.def, atk: c.atk, act: (be && be.act) || 1, mech: c.mech || [], theme: c.theme || [], named: !!c.named, weaknesses: c.weaknesses || [] };
+            return { id: c.id, name: c.name, name_en: c.name, hp: c.hp, def: c.def, atk: c.atk, act: (be && be.act) || 1, mech: (c.mech || []).slice(), theme: (c.theme || []).slice(), named: !!c.named, weaknesses: c.weaknesses || [], custom: true, base: c.base };
         });
-        const items = baseItems; // custom monsters are listed in the dedicated custom section below
+        const items = baseItems.concat(customAsEnemies); // custom monsters sit in their own family
         // Expose boss/mini tags as a Mech trait (like Huge/Small) for display and filtering.
         items.forEach(function (x) {
             if (!Array.isArray(x.mech))
@@ -1677,11 +1678,12 @@ img.onerror = function () { img.style.display = 'none'; };
         });
         const allowedAct2 = (typeof camp !== 'undefined' && camp.meta && (camp.meta.act !== 'I' || !!camp.meta.requiresAct2)) || false;
         const filteredBase = items.filter(function (x) { const act = familyAct(x); return !(act >= 2 && !allowedAct2); });
+        function hasTag(x, t) { return t === 'Custom' ? !!x.custom : (x.mech || []).indexOf(t) >= 0; }
         const filtered = filteredBase.filter(function (x) {
             if (enemyMechFilter.length) {
                 const ok = enemyFilterMode === 'and'
-                    ? (Array.isArray(x.mech) && enemyMechFilter.every(function (t) { return (x.mech || []).indexOf(t) >= 0; }))
-                    : (Array.isArray(x.mech) && enemyMechFilter.some(function (t) { return (x.mech || []).indexOf(t) >= 0; }));
+                    ? (Array.isArray(x.mech) && enemyMechFilter.every(function (t) { return hasTag(x, t); }))
+                    : (Array.isArray(x.mech) && enemyMechFilter.some(function (t) { return hasTag(x, t); }));
                 if (!ok)
                     return false;
             }
@@ -1697,8 +1699,17 @@ img.onerror = function () { img.style.display = 'none'; };
         const enemyById = {};
         items.forEach(function (e) { enemyById[e.id] = e; });
         function familyOf(id) {
-            if ((camp.customEnemies || []).some(function (c) { return c.id === id; }))
+            const _cu = (camp.customEnemies || []).find(function (c) { return c.id === id; });
+            if (_cu) {
+                if (typeof ENEMY_TYPE_CAPS !== 'undefined') {
+                    const _ks = Object.keys(ENEMY_TYPE_CAPS);
+                    for (let _i = 0; _i < _ks.length; _i++) {
+                        const _f = ENEMY_TYPE_CAPS[_ks[_i]];
+                        if ((_f.member_ids || []).indexOf(_cu.base) >= 0) return _f;
+                    }
+                }
                 return { family_name: 'Custom', act: 1 };
+            }
             if ((typeof state !== 'undefined' && state && Array.isArray(state.custom && state.custom.enemies) && (state.custom.enemies || []).some(function (c) { return c.id === id; })))
                 return { family_name: 'Custom', act: 1 };
             const _de = (typeof DATA !== 'undefined' && Array.isArray(DATA.enemies)) ? DATA.enemies.find(function (e) { return e.id === id; }) : null;
@@ -1760,7 +1771,7 @@ img.onerror = function () { img.style.display = 'none'; };
             const img = src ? '<img src="' + src + '" style="width:40px;height:40px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:6px;">' : '';
             const bossTagKey = (camp.enemyTags && camp.enemyTags[x.id]) || ENEMY_TAG_BY_LIST[x.id] || (/boss/i.test(String(x.id || '')) ? 'boss' : (/named/i.test(String(x.id || '')) ? 'mini' : ''));
             const bossTag = bossTagKey ? (bossTagKey === 'boss' ? 'BOSS' : (bossTagKey === 'mini' ? 'MINI' : (bossTagKey === 'base' ? 'BASE' : ''))) : '';
-            const border = bossTag === 'BOSS' ? 'border-color:var(--torch);box-shadow:0 0 0 1px var(--torch);' : (bossTag === 'MINI' ? 'border-color:#d9a441;box-shadow:0 0 0 1px #d9a441;' : (bossTag === 'BASE' ? 'border-color:var(--verd);box-shadow:0 0 0 1px var(--verd);' : ''));
+            const border = x.custom ? 'border-color:#3b82f6;box-shadow:0 0 0 1px #3b82f6;' : bossTag === 'BOSS' ? 'border-color:var(--torch);box-shadow:0 0 0 1px var(--torch);' : (bossTag === 'MINI' ? 'border-color:#d9a441;box-shadow:0 0 0 1px #d9a441;' : (bossTag === 'BASE' ? 'border-color:var(--verd);box-shadow:0 0 0 1px var(--verd);' : ''));
             return '<div style="padding:4px;margin-bottom:2px;border:1px solid var(--edge);' + border + 'background:var(--panel2);border-radius:6px;display:flex;flex-direction:column;gap:2px;">' +
                 '<div style="display:flex;align-items:flex-start;gap:8px;">' +
                 img +
@@ -1769,7 +1780,7 @@ img.onerror = function () { img.style.display = 'none'; };
                 '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div>' +
                 '<div style="color:var(--dim);font-size:10px;">HP ' + esc(x.hp) + ' | DEF ' + esc(x.def) + ' | ATK ' + esc(x.atk) + ' | Act ' + ((x.act || 1) >= 2 ? 'II' : 'I') + '  •  Mech: ' + esc((x.mech || []).join(', ') || '---') + '  •  Theme: ' + esc((x.theme || []).join(', ') || '---') + '</div>' +
                 '<div style="color:var(--verd);font-size:11px;">Weak: ' + (weak.length ? weak.join(', ') : 'none listed') + '</div>' +
-                (bossTag ? '<div style="display:inline-block;margin-top:2px;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700;background:' + (bossTag === 'BOSS' ? 'var(--torch)' : (bossTag === 'MINI' ? '#d9a441' : 'var(--verd)')) + ';color:#000;">' + bossTag + '</div>' : '') +
+                (x.custom ? '<div style="display:inline-block;margin-right:4px;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700;background:#3b82f6;color:#fff;">CUSTOM</div>' : '') + (bossTag ? '<div style="display:inline-block;margin-top:2px;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:700;background:' + (bossTag === 'BOSS' ? 'var(--torch)' : (bossTag === 'MINI' ? '#d9a441' : 'var(--verd)')) + ';color:#000;">' + bossTag + '</div>' : '') +
                 '</div>' +
                 '<button class="sm" data-forcustbase="' + x.id + '" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:4px 8px;cursor:pointer;font-size:11px;">Edit</button>' +
                 ((camp.customEnemies || []).some(function (c) { return c.id === x.id; }) ? '<button class="sm" data-forcustdel="' + x.id + '" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:4px 8px;cursor:pointer;font-size:11px;">Del</button>' : '') +
@@ -1815,11 +1826,11 @@ img.onerror = function () { img.style.display = 'none'; };
             (order || []).map(function (f) { return '<button type="button" data-famjump="' + esc(f) + '" style="display:block;width:100%;padding:4px 6px;border:1px solid var(--edge);border-radius:4px;background:var(--panel2);color:var(--text);cursor:pointer;font-size:11px;text-align:left;">' + esc(f) + '</button>'; }).join('') +
             '</div>';
         const mechOpts = Array.from(new Set(filteredBase.reduce(function (acc, x) { if (Array.isArray(x.mech))
-            x.mech.forEach(function (t) { if (['Base', 'Mini', 'Boss'].indexOf(t) < 0)
+            x.mech.forEach(function (t) { if (['Base', 'Mini', 'Boss', 'Common'].indexOf(t) < 0)
                 acc.push(t); }); return acc; }, []))).sort();
         const themeOpts = Array.from(new Set(filteredBase.reduce(function (acc, x) { if (Array.isArray(x.theme))
             x.theme.forEach(function (t) { acc.push(t); }); return acc; }, []))).sort();
-        const customOpts = ['Base', 'Mini', 'Boss', 'Common'].filter(function (t) { if (t === 'Common') {
+        const customOpts = ['Custom', 'Base', 'Mini', 'Boss', 'Common'].filter(function (t) { if (t === 'Custom') { return (filteredBase || []).some(function (x) { return !!x.custom; }); } if (t === 'Common') {
             return (filteredBase || []).some(function (x) { return !Array.isArray(x.mech) || !(x.mech || []).includes('Base') && !(x.mech || []).includes('Mini') && !(x.mech || []).includes('Boss'); });
         }
         else {
@@ -1901,7 +1912,7 @@ img.onerror = function () { img.style.display = 'none'; };
                 '</div>' +
                 '<div style="display:grid;grid-template-columns:180px minmax(0,1fr) 360px;gap:12px;max-width:1520px;margin:0 auto;align-items:start;">' +
                 famNav +
-                '<div style="min-width:0;">' + blocks + (customSection || '') + '</div>' +
+                '<div style="min-width:0;">' + blocks + '' + '</div>' +
                 '<div style="position:sticky;top:8px;height:calc(100vh - 220px);overflow-y:scroll;overscroll-behavior:contain;">' + poolSection + '</div>' +
                 '</div>';
         main.querySelectorAll('[data-mech]').forEach(function (cb) { cb.addEventListener('change', function () { var t = cb.getAttribute('data-mech'); if (cb.checked) {

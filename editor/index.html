@@ -6618,15 +6618,15 @@ function renderTriggers(el){
   // traduce, y una local con ese nombre la tapaba: la pestaña entera reventaba
   // con «T is not a function» y en su sitio salía el panel de selección.
   // Mode selector always renders so user can switch between Simple/Advanced/Flow
-  el.innerHTML=`    <h3>${T('triggers')} ${selectorModoTrg()}\n      <span><button class=\"sm\" id=\"t_tpl\">${T('template')}</button>\n      <button class=\"sm\" id=\"t_add\">${T('new')}</button></span></h3>\n    <p class=\"objtext\">${T('trgHelp')}</p>\n`;
+  el.innerHTML=`    <h3>${T('triggers')} ${selectorModoTrg()}</h3>
+    <div style="display:flex;gap:6px;margin:0 0 6px;"><button class="sm" id="t_tpl">${T('template')}</button> <button class="sm" id="t_add">${T('new')}</button></div>\n    <p class=\"objtext\">${T('trgHelp')}</p>\n`;
   if(trgModo==='simple'){ showRightPanel(); return renderTriggersSimple(el); }
   if(trgModo==='advanced'){ showRightPanel(); }
   if(trgModo==='flow'){ showTriggerFlowInCenter(); return; }
   const lista=state.triggers;
   el.innerHTML=`
-    <h3>${T('triggers')} ${selectorModoTrg()}
-      <span><button class="sm" id="t_tpl">${T('template')}</button>
-      <button class="sm" id="t_add">${T('new')}</button></span></h3>
+    <h3>${T('triggers')} ${selectorModoTrg()}</h3>
+    <div style="display:flex;gap:6px;margin:0 0 6px;"><button class="sm" id="t_tpl">${T('template')}</button> <button class="sm" id="t_add">${T('new')}</button></div>
     <p class="objtext">${T('trgHelp')}</p>
     ${lista.length?lista.map((t,i)=>{
       const ev=evById[t.event?.id];
@@ -7895,12 +7895,14 @@ function renderTriggerFlowSVG(container){
   const detail=document.createElement('div'); detail.className='trgflow-detail'; detail.style.cssText='display:none;width:340px;box-sizing:border-box;border-left:1px solid var(--edge);background:var(--panel);color:var(--text);font:13px/1.5 sans-serif;overflow-y:auto;'; wrap.appendChild(detail);
   const toolbar=document.createElement('div'); toolbar.className='trgflow-toolbar'; toolbar.style.cssText='position:absolute;left:8px;top:8px;z-index:50;display:flex;gap:5px;flex-wrap:wrap;'; stage.appendChild(toolbar);
   const mkBtn=(label,cls,title)=>{ const b=document.createElement('button'); b.type='button'; b.className='sm '+cls; b.textContent=label; if(title) b.title=title; toolbar.appendChild(b); return b; };
-  mkBtn('Auto-layout','trgflow-btn-autolayout','Auto-layout (ordenar por dependencias)');
-  mkBtn('Reset view','trgflow-btn-reset','Centrar y ajustar zoom');
-  mkBtn('+','trgflow-btn-zoomin','Acercar');
-  mkBtn('-','trgflow-btn-zoomout','Alejar');
-  mkBtn('+ Nuevo trigger','trgflow-btn-add primary','New Trigger');
-  mkBtn('× Close','trgflow-btn-close','Close flow chart');
+  const FLEN=(document.documentElement.lang||'es').toLowerCase().startsWith('en');
+  const FL=(es,en)=>FLEN?en:es;
+  mkBtn('Auto-layout','trgflow-btn-autolayout',FL('Ordenar por dependencias','Auto-layout (sort by dependencies)'));
+  mkBtn(FL('Restablecer vista','Reset view'),'trgflow-btn-reset',FL('Centrar y ajustar zoom','Center and fit zoom'));
+  mkBtn('+','trgflow-btn-zoomin',FL('Acercar','Zoom in'));
+  mkBtn('-','trgflow-btn-zoomout',FL('Alejar','Zoom out'));
+  mkBtn(FL('+ Nuevo trigger','+ New trigger'),'trgflow-btn-add primary',FL('Nuevo trigger','New trigger'));
+  mkBtn(FL('× Cerrar','× Close'),'trgflow-btn-close',FL('Cerrar el diagrama de flujo','Close flow chart'));
   let svg=null;
   const redraw=()=>{ if(svg) svg.remove(); const snap=trgModel.build(state); const laneResult=trgModel.assignLanes(snap); const edgeResult=trgModel.buildEdges(snap); const clusterResult=trgModel.detectPuzzleClusters(snap); svg=trgFlowGroupedSVG(snap,laneResult,edgeResult.edges,clusterResult.clusters,{zoom:trgFlow.zoom,panX:trgFlow.panX,panY:trgFlow.panY,sel:trgFlow.sel}); stage.appendChild(svg); wireStage(svg); return svg; };
   svg=redraw();
@@ -10518,19 +10520,6 @@ function completaTextos(){
     if(d&&!(o.text||'').trim()) o.text=fillText(d,o.params);
   });
 }
-/* Piezas y abalorios propios de la campaña (Forja). Viajan dentro del .dcamp, igual
-   que el inventario de salida, para que al abrirlo sigan existiendo. Se guardan los
-   dos idiomas: name/name_en y text/text_en. */
-function customsDeCampana(){
-  const limpia=(p,conClase)=>({id:String(p.id||''),
-    ...(conClase?{class:String(p.class||''),slot:String(p.slot||''),upgrade:!!p.upgrade}:{}),
-    name:String(p.name||''),name_en:String(p.name_en||''),
-    text:String(p.text||''),text_en:String(p.text_en||''),
-    imageId:String(p.imageId||''),custom:true});
-  const piezas=(Array.isArray(camp.customWeaponParts)?camp.customWeaponParts:[]).filter(p=>p&&p.id).map(p=>limpia(p,true));
-  const abalorios=(Array.isArray(camp.customTrinkets)?camp.customTrinkets:[]).filter(t=>t&&t.id).map(t=>limpia(t,false));
-  return {...(piezas.length?{customWeaponParts:piezas}:{}),...(abalorios.length?{customTrinkets:abalorios}:{})};
-}
 document.getElementById('btnExport').onclick=()=>{
   if(mode!=='campaign') completaTextos();
   if(mode==='campaign'){
@@ -10548,9 +10537,7 @@ document.getElementById('btnExport').onclick=()=>{
         gold:camp.start.gold||0, items:camp.start.items,
         ...((camp.start.skills||[]).length?{skills:camp.start.skills}:{})}}:{}),
       // los textos por idioma: el editor no los edita, pero no puede perderlos
-      ...(camp.text?{text:camp.text}:{}),
-      // piezas y abalorios de la Forja (se escriben siempre que existan)
-      ...customsDeCampana()},
+      ...(camp.text?{text:camp.text}:{})},
       camp.meta.id+'.dcamp');
     return;
   }
@@ -10710,8 +10697,6 @@ document.getElementById('btnImport').onclick=()=>{
           nodes:d.nodes||[], dialogues:d.dialogues||[],
           shop:{replace:false,items:[],...d.shop}, intro:d.intro||'',
           start:inicioDe(d.start),
-          customWeaponParts:Array.isArray(d.customWeaponParts)?d.customWeaponParts:[],
-          customTrinkets:Array.isArray(d.customTrinkets)?d.customTrinkets:[],
           text:(d.text&&typeof d.text==='object'&&!Array.isArray(d.text))?d.text:undefined});
         camp.nodes.forEach(n=>{ n.spawn=n.spawn||{auto:true,afterNodes:[],afterQuests:[],questsThisAct:0};
           n.rewards=n.rewards||{items:[],materials:0}; n.coords=n.coords||[0,0]; });
@@ -10724,8 +10709,6 @@ document.getElementById('btnImport').onclick=()=>{
         selNode=camp.nodes.length?0:null; selDlg=null;
         setMode('campaign');
         HIST.pasado.length=0; HIST.futuro.length=0;
-        // la Forja lee las piezas propias desde camp: hay que avisarle al cargar
-        if(window.__forgeSyncCustoms) window.__forgeSyncCustoms();
       } else {
         const limpio=JSON.parse(STATE0);
         Object.assign(state,{meta:{...limpio.meta,...d.meta},board:{...limpio.board,...d.board},
@@ -13963,6 +13946,9 @@ function updateFlowInfo(){
 
 function setMode(m){
   if(m===mode){ return; }
+  // Leaving scenario mode closes the trigger flow chart; the Triggers panel goes back to Simple.
+  { const trgOv=document.getElementById('trgflowOverlay'); if(trgOv) trgOv.style.display='none';
+    if(trgModo==='flow'){ trgModo='simple'; guardado.poner('descentforge.trgModo','simple'); } }
   const flowOverlay=document.getElementById('flowOverlay');
   if(m==='flow'){
     editorModeBeforeFlow = mode==='flow' ? editorModeBeforeFlow : mode;
