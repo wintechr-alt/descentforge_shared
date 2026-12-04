@@ -86,15 +86,93 @@
         state.weaponParts = clone((typeof DATA !== "undefined") ? DATA.weaponParts : []);
     if (typeof DATA !== "undefined")
         DATA.weaponParts = state.weaponParts;
-    function persist() { try {
-        localStorage.setItem(KEY, JSON.stringify({ weaponParts: state.weaponParts }));
-    }
-    catch (e) { } ; if (typeof DATA !== "undefined")
-        DATA.weaponParts = state.weaponParts; }
+    function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ weaponParts: state.weaponParts.filter(function (p) { return !p.custom; }) }));
+  } catch (e) {}
+  if (typeof DATA !== "undefined") DATA.weaponParts = state.weaponParts;
+}
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     function prettyName(s) { return String(s == null ? '' : s).replace(//g, ' Plus').replace(/\s+/g, ' ').trim(); }
+    // Art lookup: custom items borrow the image of the part they were copied from.
+    function artBase(id) {
+      const all = state.weaponParts.concat((typeof DATA !== 'undefined' && DATA.gear) || []);
+      const p = all.find(function (x) { return x.id === id; });
+      if (p && p.imageId) return p.imageId;
+      return String(id || '').replace(/_UPGRADED$|_PLUS$/i, '');
+    }
+    // ---- Campaign custom weapon parts & trinkets ----
+    // Stored in camp.customWeaponParts / camp.customTrinkets (saved with the campaign).
+    // Mirrored into state.weaponParts / DATA.gear so they behave like built-in items.
+    function campCustoms() {
+        if (typeof camp === 'undefined' || !camp) return { weapons: [], trinkets: [] };
+        if (!Array.isArray(camp.customWeaponParts)) camp.customWeaponParts = [];
+        if (!Array.isArray(camp.customTrinkets)) camp.customTrinkets = [];
+        return { weapons: camp.customWeaponParts, trinkets: camp.customTrinkets };
+    }
+    function nextCustomNum(list, prefix) {
+        let max = 0;
+        list.forEach(function (p) {
+            const id = String(p.id);
+            if (id.indexOf(prefix) !== 0) return;
+            const m = id.slice(prefix.length).match(/^(\d+)/);
+            if (m) max = Math.max(max, +m[1]);
+        });
+        return max + 1;
+    }
+    function syncCustomsIntoGame() {
+        const c = campCustoms();
+        state.weaponParts = state.weaponParts.filter(function (p) { return !p.custom; })
+            .concat(clone(c.weapons));
+        if (typeof DATA !== 'undefined') {
+            DATA.weaponParts = state.weaponParts;
+            DATA.gear = (DATA.gear || []).filter(function (g) { return !g.custom; })
+                .concat(clone(c.trinkets).map(function (t) { return Object.assign({ kind: 'trinket' }, t); }));
+        }
+    }
+    window.__forgeSyncCustoms = syncCustomsIntoGame;
+
+    function createCustomWeaponPart(cls, slot, sourceId) {
+        const c = campCustoms();
+        const src = state.weaponParts.find(function (p) { return p.id === sourceId; }) || {};
+        const prefix = 'CUSTOM_WEAPON_PART_' + slot + '_' + String(cls).toUpperCase() + '_';
+        const id = prefix + nextCustomNum(c.weapons, prefix);
+        const base = {
+            class: cls, slot: slot,
+            name: (src.name || src.name_en || sourceId) + ' (Personalizado)',
+            name_en: (src.name_en || src.name || sourceId) + ' (Custom)',
+            text: src.text || partFlavor(src),
+            text_en: src.text_en || '',
+            imageId: artBase(sourceId),
+            custom: true
+        };
+        c.weapons.push(Object.assign({}, base, { id: id, upgrade: false }));
+        c.weapons.push(Object.assign({}, base, { id: id + '_UPGRADED', upgrade: true }));
+        syncCustomsIntoGame();
+        return id;
+    }
+    function createCustomTrinket(sourceId) {
+        const c = campCustoms();
+        const src = ((typeof DATA !== 'undefined' && DATA.gear) || []).find(function (g) { return g.id === sourceId; }) || {};
+        const id = 'CUSTOM_TRINKET_' + nextCustomNum(c.trinkets, 'CUSTOM_TRINKET_');
+        // Cada idioma guarda su propio nombre; no se usa el idioma actual para escribir el nombre.
+        const esNm = src.name || src.name_en || sourceId;
+        const enNm = src.name_en || src.name || sourceId;
+        const base = { name: esNm + ' (Personalizado)', name_en: enNm + ' (Custom)', text: '', text_en: '', imageId: artBase(sourceId), custom: true };
+        c.trinkets.push(Object.assign({}, base, { id: id }));
+        c.trinkets.push(Object.assign({}, base, { id: id + '_PLUS' }));
+        syncCustomsIntoGame();
+        return id;
+    }
+    function openWorkshopFor(id) {
+        if (window.DescentForgeWorkshop && typeof window.DescentForgeWorkshop.open === 'function')
+            window.DescentForgeWorkshop.open(id);
+        // The Workshop opens as a popup over the Forge; no view switch.
+    }
     function partFlavor(p) { if (!p)
-        return ''; if (p.text)
+        return ''; const enP = (document.documentElement.lang || '').toLowerCase().startsWith('en');
+        if (enP && p.text_en) return p.text_en;
+        if (p.text)
         return p.text; try {
         const k = (p.class || '') + '|' + (p.slot || '') + '|' + prettyName(p.name_en || p.name || '');
         if (typeof PART_EFFECTS !== 'undefined' && PART_EFFECTS[k])
@@ -453,9 +531,13 @@
     const carIdx = {};
     function carKey(cls, slot) { return cls + '|' + slot; }
     function partVariants(cls, slot) { return state.weaponParts.filter(function (w) { return w.class === cls && w.slot === slot; }).sort(function (a, b) { return a.id > b.id ? 1 : -1; }); }
-    function isDefaultPart(cls, slot, id) { id = String(id || ''); if (slot === 'A')
-        return /_1$/i.test(id) && id.indexOf(cls) !== -1 ? true : /_1$/i.test(id); if (slot === 'B' || slot === 'C')
-        return /_0$/i.test(id); return false; }
+    function isDefaultPart(cls, slot, id) {
+  id = String(id || '');
+  if (/^CUSTOM_/i.test(id)) return false;
+  if (slot === 'A') return /_1$/i.test(id);
+  if (slot === 'B' || slot === 'C') return /_0$/i.test(id);
+  return false;
+}
     function carouselItems(cls, slot) {
         const variants = partVariants(cls, slot);
         const picked = [];
@@ -517,9 +599,27 @@
             if (p.id === selected)
                 d.style.outline = '1px solid var(--torch)';
             const img = document.createElement('img');
-            img.src = '../img/weapon/' + p.id + '.png';
-            img.style.cssText = 'width:28px;height:28px;object-fit:contain;background:var(--ink);border-radius:3px;';
-            img.onerror = function () { img.style.display = 'none'; };
+// Parse part ID which is in format "WeaponType|Slot|PartName"
+// e.g., "Bow|C|Direvine Arrow Plus" - convert to proper image path
+const parts = p.id.split("|");
+const weaponType = parts[0] || "";
+const slot = parts[1] || "";
+// Map weapon type to image file prefix
+// The PART_EFFECTS keys use mixed case (Sword, Warhammer) and ThrowingKnives
+// The image files use uppercase (SWORD, WARHAMMER, THROWING_KNIVES)
+const typeMap = {
+  "sword": "SWORD", "sword_": "SWORD", "ThrowingKnives": "THROWING_KNIVES",
+  "warhammer": "WARHAMMER", "warbell": "WARBELL",
+  "staff": "STAFF", "wand": "WAND", "dualblades": "DUAL_BLADES",
+  "bow": "BOW", "crossbow": "CROSSBOW", "gauntlet": "GAUNTLET",
+  "spear": "SPEAR", "hammer": "HAMMER", "knives": "KNIVES"
+};
+const typeKey = typeMap[weaponType.toLowerCase()] || weaponType.toUpperCase();
+const slotUpper = slot.toUpperCase();
+// Use number 5 (Plus/upgraded version) if part name contains "Plus", otherwise use 1
+const imgNum = p.id.includes("Plus") || p.id.includes(" +") ? 5 : 1;
+img.src = "../img/weapon/WEAPON_PART_" + slotUpper + "_" + typeKey + "_" + imgNum + ".png";
+img.onerror = function () { img.style.display = 'none'; };
             const span = document.createElement('span');
             span.textContent = p.id;
             d.appendChild(img);
@@ -614,7 +714,7 @@
         const name = prettyName((typeof L === 'function') ? L(p, 'name') : (p.name || p.name_en || p.id));
         const flavor = prettyName(partFlavor(p));
         const owned = arr.filter(function (w) { return inStartInv(w.id); }).length;
-        const imgBaseId = String(p.id || '').replace(/_UPGRADED$/i, '').replace(/_PLUS$/i, '');
+        const imgBaseId = artBase(p.id);
         const imgTag = showImage ? '<img src="../img/weapon/' + imgBaseId + '.png" style="width:100%;max-width:180px;aspect-ratio:1/1;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:6px;margin-bottom:6px;" onerror="this.style.display=&quot;none&quot;;">' : '';
         return '<div style="border:1px solid var(--edge);background:var(--panel);border-radius:6px;padding:8px;width:100%;max-width:240px;">' +
             '<div style="font-size:11px;color:var(--dim);margin-bottom:4px;">' + slot + ' part (' + (idx + 1) + '/' + arr.length + ')</div>' +
@@ -625,7 +725,7 @@
             (arr.length > 1 ? '<button data-step="' + cls + '|' + slot + '|1" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;cursor:pointer;padding:2px 8px;">&gt;</button>' : '') +
             '</div>' +
             (flavor ? '<div style="color:var(--dim);font-size:11px;text-align:center;margin-bottom:6px;line-height:1.3;">' + esc(flavor) + '</div>' : '') +
-            '<div style="margin-top:6px;text-align:center;"><button data-editpart="' + p.id + '" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;">Edit</button></div>' +
+            '<div style="margin-top:6px;text-align:center;"><button class="sm" data-custedit="' + esc(p.id) + (p.custom ? "" : "|" + cls + "|" + slot) + '" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;">' + (p.custom ? 'Edit' : 'Copy') + '</button></div>' +
             '</div>';
     }
     function currentCarouselPart(cls, slot) {
@@ -942,69 +1042,87 @@
     }
     function renderTrinketsCategory() {
         const main = overlay.querySelector('#forgeMain');
-        if (!main)
-            return;
-        const gear = ((typeof DATA !== 'undefined' && Array.isArray(DATA.gear)) ? DATA.gear.filter(function (g) { return g.kind === 'trinket'; }) : []);
+        if (!main) return;
+        const gear = (DATA.gear || []).filter(function (g) { return g.kind === 'trinket'; });
         const families = [];
         const seen = new Set();
         gear.forEach(function (g) {
-            const m = String(g.id || '').match(/^TRINKET[0-9]+_ID/i);
-            if (m && !seen.has(m[0])) {
-                seen.add(m[0]);
-                families.push(m[0].toUpperCase());
-            }
+            const m = String(g.id || '').match(/^(TRINKET[0-9]+_ID|CUSTOM_TRINKET_[0-9]+)/i);
+            if (!m) return;
+            const fam = m[0].toUpperCase();
+            if (!seen.has(fam)) { seen.add(fam); families.push(fam); }
         });
         families.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
+        const allowedAct2 = forgeAllowedAct2();
         const familyRows = families.map(function (fam) {
             const baseId = fam;
             const plusId = fam + '_PLUS';
             const g = gear.find(function (x) { return x.id === baseId; }) || gear.find(function (x) { return x.id === plusId; });
-            const name = prettyName((typeof L === 'function' && g) ? L(g, 'name') : (g && (g.name || g.name_en) || fam));
+            const name = prettyName(g ? (typeof L === 'function' ? L(g, 'name') : (g.name || g.name_en)) : fam);
             const baseOwned = inStartInv(baseId);
             const plusOwned = inStartInv(plusId);
-            const act = (typeof itemActOf === 'function') ? itemActOf({ id: baseId }) : 1;
-            const baseData = gear.find(function (x) { return x.id === baseId; });
-            const img = baseData ? '<img src="../img/trinket/' + baseId + '.png" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">' : '';
-            return { act: act, html: '<div style="padding:8px;margin-bottom:6px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+            const act = itemActOf({ id: baseId });
+            const isCustom = /^CUSTOM_/i.test(baseId);
+            const img = '<img src="../img/trinket/' + esc(artBase(baseId)) + '.png" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">';
+            return {
+                act: act,
+                html: '<div style="padding:8px;margin-bottom:6px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
                     img +
-                    '<div style="flex:1;min-width:140px;">' + esc(name) + '<br style="clear:both;"> <span style="color:var(--dim);font-size:11px;">' + baseId + '</span>' + (act >= 2 ? ' (Act II)' : '') + '</div>' +
+                    '<div style="flex:1;min-width:140px;">' + esc(name) + '<br><span style="color:var(--dim);font-size:11px;">' + esc(baseId) + '</span>' + (act >= 2 ? ' (Act II)' : '') + '</div>' +
                     '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">' +
-                    '<label style="display:flex;align-items:center;gap:4px;font-size:12px;' + (plusOwned ? 'opacity:.45;' : '') + '"><input type="checkbox" data-startid="' + baseId + '" ' + (baseOwned ? 'checked' : '') + (plusOwned ? ' disabled' : '') + '> Base</label>' +
-                    '<label style="display:flex;align-items:center;gap:4px;font-size:12px;"><input type="checkbox" data-startid="' + plusId + '" ' + (plusOwned ? 'checked' : '') + '> Upgraded</label>' +
+                    '<label style="display:flex;align-items:center;gap:4px;font-size:12px;' + (plusOwned ? 'opacity:.45;' : '') + '"><input type="checkbox" data-startid="' + esc(baseId) + '" ' + (baseOwned ? 'checked' : '') + (plusOwned ? ' disabled' : '') + '> Base</label>' +
+                    '<label style="display:flex;align-items:center;gap:4px;font-size:12px;"><input type="checkbox" data-startid="' + esc(plusId) + '" ' + (plusOwned ? 'checked' : '') + '> Upgraded</label>' +
                     '</div>' +
-                    '</div>' };
+                    '<button class="sm" data-custedit="' + esc(baseId) + (isCustom ? '' : '|trinket') + '" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:11px;">' + (isCustom ? 'Edit' : 'Copy') + '</button>' +
+                    '</div>'
+            };
         });
         const act1Rows = familyRows.filter(function (r) { return r.act < 2; }).map(function (r) { return r.html; }).join('');
         const act2Rows = familyRows.filter(function (r) { return r.act >= 2; }).map(function (r) { return r.html; }).join('');
-        const allowedAct2 = forgeAllowedAct2();
         main.innerHTML =
             '<div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap;position:static;background:var(--panel2);padding:8px 0;">' +
                 '<button id="forgeAddAllBase" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Add all base</button>' +
                 '<button id="forgeAddAllUpgraded" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;">Add all upgraded</button>' +
                 '<button id="forgeClearPage" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Clear</button>' +
-                '</div>' +
-                '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:12px;align-items:start;justify-items:center;margin:0 auto;width:fit-content;">' +
+            '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:12px;align-items:start;justify-items:center;margin:0 auto;width:fit-content;">' +
                 '<div><h2 style="margin:0 0 8px 0;font-size:16px;">Trinkets - Act I</h2><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">' + (act1Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div></div>' +
                 (allowedAct2 ? '<div><h2 style="margin:0 0 8px 0;font-size:16px;">Trinkets - Act II</h2><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">' + (act2Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div></div>' : '') +
-                '</div>' +
-                '<div id="forgeEditor" style="margin-top:12px;"></div>';
+            '</div>' +
+            '<div id="forgeEditor" style="margin-top:12px;"></div>';
         main.querySelectorAll('input[data-startid]').forEach(function (cb) {
-            cb.addEventListener('change', function () { var id = cb.getAttribute('data-startid'); if (cb.checked && /_PLUS$/i.test(id)) {
-                setStartInv(id.replace(/_PLUS$/i, ''), false);
-            } setStartInv(id, cb.checked); renderTrinketsCategory(); });
+            cb.addEventListener('change', function () {
+                const id = cb.getAttribute('data-startid');
+                if (cb.checked && /_PLUS$/i.test(id)) setStartInv(id.replace(/_PLUS$/i, ''), false);
+                setStartInv(id, cb.checked);
+                renderTrinketsCategory();
+            });
         });
         const addBaseBtn = main.querySelector('#forgeAddAllBase');
-        if (addBaseBtn)
-            addBaseBtn.addEventListener('click', function () { families.forEach(function (fam) { const act = (typeof itemActOf === 'function') ? itemActOf({ id: fam }) : 1; if (act >= 2 && !allowedAct2)
-                return; if ((camp.start.items || []).some(function (i) { return i.id === (fam + '_PLUS') || i.id === (fam + '_UPGRADED'); }))
-                return; setStartInv(fam, true); }); renderTrinketsCategory(); });
+        if (addBaseBtn) addBaseBtn.addEventListener('click', function () {
+            families.forEach(function (fam) {
+                const act = itemActOf({ id: fam });
+                if (act >= 2 && !allowedAct2) return;
+                if ((camp.start.items || []).some(function (i) { return i.id === fam + '_PLUS'; })) return;
+                setStartInv(fam, true);
+            });
+            renderTrinketsCategory();
+        });
         const addUpgradedBtn = main.querySelector('#forgeAddAllUpgraded');
-        if (addUpgradedBtn)
-            addUpgradedBtn.addEventListener('click', function () { families.forEach(function (fam) { const act = (typeof itemActOf === 'function') ? itemActOf({ id: fam }) : 1; if (act >= 2 && !allowedAct2)
-                return; setStartInv(fam + '_PLUS', true); setStartInv(fam, false); }); renderTrinketsCategory(); });
+        if (addUpgradedBtn) addUpgradedBtn.addEventListener('click', function () {
+            families.forEach(function (fam) {
+                const act = itemActOf({ id: fam });
+                if (act >= 2 && !allowedAct2) return;
+                setStartInv(fam + '_PLUS', true);
+                setStartInv(fam, false);
+            });
+            renderTrinketsCategory();
+        });
         const clearBtn = main.querySelector('#forgeClearPage');
-        if (clearBtn)
-            clearBtn.addEventListener('click', function () { main.querySelectorAll('input[data-startid]').forEach(function (cb) { setStartInv(cb.getAttribute('data-startid'), false); }); renderTrinketsCategory(); });
+        if (clearBtn) clearBtn.addEventListener('click', function () {
+            main.querySelectorAll('input[data-startid]').forEach(function (cb) { setStartInv(cb.getAttribute('data-startid'), false); });
+            renderTrinketsCategory();
+        });
     }
     const ENEMY_TYPE_CAPS = { "0": { "family_name": "Uthuk Berserker", "cap": 4, "act": 1, "member_ids": ["ENEMY_BERSERKER_1", "ENEMY_BERSERKER_0", "ENEMY_Q4_VAGABOND", "ENEMY_EVIL_GALADEN", "ENEMY_BERSERKER_FLAYED"], "faction": "Uthuk Y'llan", "notes": "No heavy armor.", "weak_to": { "ENEMY_BERSERKER_1": ["Pierce", "Aquos"], "ENEMY_BERSERKER_0": ["Pierce"], "ENEMY_Q4_VAGABOND": ["Slash", "Lumos"], "ENEMY_EVIL_GALADEN": ["Pierce", "Aquos"], "ENEMY_BERSERKER_FLAYED": ["Pierce", "Aquos", "Terros"] } }, "1": { "family_name": "Bandit", "cap": 4, "act": 1, "member_ids": ["ENEMY_WARY_BANDIT_1", "ENEMY_BANDIT_CRAZED_1", "ENEMY_BANDIT_RUNEBLADE_1", "ENEMY_BANDIT_SHADOWALK_1", "ENEMY_Q11_OUTLAW_PRINCE", "ENEMY_Q7_BANDIT_SNIPER", "ENEMY_EVIL_CHANCE", "ENEMY_GILLIAM_1", "ENEMY_BANDIT_BARONIAL_1", "ENEMY_BANDIT_BARONIAL_ARBALESTER_1", "ENEMY_BANDIT_SNIPER_1", "ENEMY_BOSS_ORBAN"], "faction": "Wilds", "notes": "Cheap leather/cloth armor. Tamalir markets.", "weak_to": { "ENEMY_WARY_BANDIT_1": ["Pierce", "Anemos"], "ENEMY_BANDIT_CRAZED_1": ["Pierce", "Anemos", "Aquos"], "ENEMY_BANDIT_RUNEBLADE_1": ["Pierce", "Anemos", "Umbros"], "ENEMY_BANDIT_SHADOWALK_1": ["Pierce", "Anemos", "Lumos"], "ENEMY_Q11_OUTLAW_PRINCE": ["Pierce", "Anemos"], "ENEMY_Q7_BANDIT_SNIPER": ["Pierce", "Anemos", "Umbros"], "ENEMY_EVIL_CHANCE": ["Pierce", "Anemos"], "ENEMY_GILLIAM_1": ["Slash", "Mortos", "Fortunos"], "ENEMY_BANDIT_BARONIAL_1": ["Pierce", "Anemos", "Mortos"], "ENEMY_BANDIT_BARONIAL_ARBALESTER_1": ["Pierce", "Fortunos", "Mortos"], "ENEMY_BANDIT_SNIPER_1": ["Pierce", "Fortunos", "Anemos"], "ENEMY_BOSS_ORBAN": ["Pierce", "Aquos", "Fortunos"] } }, "2": { "family_name": "Zealot", "cap": 4, "act": 1, "member_ids": ["ENEMY_ZEALOT_1", "ENEMY_ZEALOT_A2_NAMED", "ENEMY_ZEALOT_BARONIAL_1", "ENEMY_ZEALOT_CRIMSON_1", "ENEMY_ZEALOT_DREAD_1", "ENEMY_ZEALOT_PALE_1", "ENEMY_ZEALOT_RUNE_OF_BLADES", "ENEMY_ZEALOT_SQ2", "ENEMY_EVIL_SYRUS", "Q13_ENEMY_FLAME_ZEALOT", "ENEMY_BOSS_GREYSDON", "ENEMY_Q4_HERMIT", "ENEMY_Q4_IGOR", "ENEMY_S2_NECROMANCER", "Q13_ENEMY_GREYSDON"], "faction": "Uthuk Y'llan", "notes": "Guards Uthuk villages/strongholds. (reclassified from an inconsistent \"Wilds (Uthuk-aligned)\" label to match the exact faction string quest files use.)", "weak_to": { "ENEMY_ZEALOT_1": ["Slash", "Ignos"], "ENEMY_ZEALOT_A2_NAMED": ["Slash", "Ignos", "Vigos"], "ENEMY_ZEALOT_BARONIAL_1": ["Slash", "Anemos", "Aquos"], "ENEMY_ZEALOT_CRIMSON_1": ["Slash", "Ignos", "Aquos"], "ENEMY_ZEALOT_DREAD_1": ["Slash", "Ignos", "Umbros"], "ENEMY_ZEALOT_PALE_1": ["Slash", "Ignos", "Lumos"], "ENEMY_ZEALOT_RUNE_OF_BLADES": ["Ignos", "Terros"], "ENEMY_ZEALOT_SQ2": ["Slash", "Ignos", "Lumos"], "ENEMY_EVIL_SYRUS": ["Slash", "Ignos"], "Q13_ENEMY_FLAME_ZEALOT": ["Pierce", "Aquos"], "ENEMY_BOSS_GREYSDON": ["Slash", "Ignos", "Umbros"], "ENEMY_Q4_HERMIT": ["Slash"], "ENEMY_Q4_IGOR": ["Slash"], "ENEMY_S2_NECROMANCER": ["Slash"], "Q13_ENEMY_GREYSDON": ["Aquos", "Umbros"] } }, "3": { "family_name": "Golem", "cap": 2, "act": 1, "member_ids": ["ENEMY_GOLEM_1", "ENEMY_GOLEM_A2_NAMED", "ENEMY_GOLEM_BARONIAL_1", "ENEMY_GOLEM_MISTWALKER_1", "ENEMY_GOLEM_Q2", "ENEMY_GOLEM_RAGESTONE_1", "ENEMY_GOLEM_RUNEBOUND_1", "ENEMY_S2_GOLEM", "ENEMY_EVIL_KEHLI", "ENEMY_DELPHYNDRAS_MISTAKE", "ENEMY_BACKBREAKER_1"], "faction": "Wilds", "notes": "Highmont Fortress. (label normalized from \"Wilds/Citadel\" to the exact faction string quest files use.)", "weak_to": { "ENEMY_GOLEM_1": ["Crush", "Aquos"], "ENEMY_GOLEM_A2_NAMED": ["Crush", "Aquos", "Terros"], "ENEMY_GOLEM_BARONIAL_1": ["Crush", "Aquos", "Mortos"], "ENEMY_GOLEM_MISTWALKER_1": ["Crush", "Aquos", "Lumos"], "ENEMY_GOLEM_Q2": ["Crush", "Aquos"], "ENEMY_GOLEM_RAGESTONE_1": ["Crush", "Aquos", "Ignos"], "ENEMY_GOLEM_RUNEBOUND_1": ["Crush", "Aquos", "Umbros"], "ENEMY_S2_GOLEM": ["Crush"], "ENEMY_EVIL_KEHLI": ["Crush", "Aquos"], "ENEMY_DELPHYNDRAS_MISTAKE": ["Crush", "Aquos", "Ignos"], "ENEMY_BACKBREAKER_1": ["Aquos", "Umbros"] } }, "4": { "family_name": "Fae", "cap": 2, "act": 1, "member_ids": ["ENEMY_FAE_1", "ENEMY_FAE_A2_NAMED", "ENEMY_FAE_HEATH_SPAWN", "ENEMY_FAE_MIST_SPAWN", "ENEMY_FAE_RU_SPAWN"], "faction": "Wilds", "notes": "Frostgate/Forthyn highlands, illusion stealth.", "weak_to": { "ENEMY_FAE_1": ["Crush", "Terros"], "ENEMY_FAE_A2_NAMED": ["Crush", "Terros"], "ENEMY_FAE_HEATH_SPAWN": ["Crush", "Terros", "Umbros"], "ENEMY_FAE_MIST_SPAWN": ["Crush", "Terros", "Lumos"], "ENEMY_FAE_RU_SPAWN": ["Crush", "Terros", "Aquos"] } }, "5": { "family_name": "Wolf", "cap": 3, "act": 1, "member_ids": ["ENEMY_SUMMONED_WOLF", "ENEMY_WOLF_1", "ENEMY_WOLF_BARONIAL_1", "ENEMY_WOLF_ELDERBONE", "ENEMY_WOLF_PUTRID", "ENEMY_WOLF_RED_EYED", "ENEMY_BOSS_ONE_FANG", "ENEMY_WOLF_S2"], "faction": "Wilds", "notes": "Woodland regions near Kell baronies.", "weak_to": { "ENEMY_SUMMONED_WOLF": ["Slash", "Anemos"], "ENEMY_WOLF_1": ["Slash", "Anemos"], "ENEMY_WOLF_BARONIAL_1": ["Slash", "Anemos", "Mortos"], "ENEMY_WOLF_ELDERBONE": ["Slash", "Anemos", "Umbros"], "ENEMY_WOLF_PUTRID": ["Slash", "Anemos", "Lumos"], "ENEMY_WOLF_RED_EYED": ["Slash", "Anemos", "Aquos"], "ENEMY_BOSS_ONE_FANG": ["Slash", "Anemos"], "ENEMY_WOLF_S2": ["Slash", "Ignos"] } }, "6": { "family_name": "Specter", "cap": 2, "act": 1, "member_ids": ["ENEMY_Q12_SPECTER", "ENEMY_SPECTER_1", "ENEMY_SPECTER_A2_NAMED", "ENEMY_SPECTER_DEATHBORN", "ENEMY_SPECTER_RUNEMARKED", "ENEMY_SUMMONED_SPECTER", "ENEMY_WRATHFUL_SPECTER", "Q8_GYLDREN"], "faction": "Waiqar's Undead Host", "notes": "Physical weapons pass through spectral forms.", "weak_to": { "ENEMY_Q12_SPECTER": [], "ENEMY_SPECTER_1": ["Anemos", "Lumos"], "ENEMY_SPECTER_A2_NAMED": ["Anemos", "Lumos", "Vigos"], "ENEMY_SPECTER_DEATHBORN": ["Anemos", "Lumos", "Umbros"], "ENEMY_SPECTER_RUNEMARKED": ["Anemos", "Lumos", "Umbros"], "ENEMY_SUMMONED_SPECTER": ["Anemos", "Lumos"], "ENEMY_WRATHFUL_SPECTER": ["Aquos", "Terros"], "Q8_GYLDREN": ["Anemos", "Lumos", "Umbros"] } }, "7": { "family_name": "Wight", "cap": 4, "act": 1, "member_ids": ["ENEMY_WIGHT_1", "ENEMY_WIGHT_BLOODGUARD", "ENEMY_EVIL_BRYNN"], "faction": "Waiqar's Undead Host", "notes": "Undead reinforcements, corrupted battlefields.", "weak_to": { "ENEMY_WIGHT_1": ["Crush", "Lumos"], "ENEMY_WIGHT_BLOODGUARD": ["Crush", "Lumos", "Toxos"], "ENEMY_EVIL_BRYNN": ["Crush", "Lumos"] } }, "8": { "family_name": "Hybrid Harbinger", "cap": 4, "act": 1, "member_ids": ["ENEMY_HARBINGER_1", "ENEMY_HARBINGER_BARONIAL_1", "ENEMY_HARBINGER_SELLSWORD", "ENEMY_HARBINGER_VANGUARD_1", "ENEMY_FIREBREATHER", "ENEMY_LT_DRYS", "ENEMY_LT_EIZ", "ENEMY_LT_ZERAI", "ENEMY_BOSS_XAIN", "ENEMY_EVIL_VAERIX"], "faction": "Dragon-Kin", "notes": "Leathery wings are the vulnerability point.", "weak_to": { "ENEMY_HARBINGER_1": ["Pierce", "Umbros"], "ENEMY_HARBINGER_BARONIAL_1": ["Pierce", "Mortos"], "ENEMY_HARBINGER_SELLSWORD": ["Pierce", "Toxos"], "ENEMY_HARBINGER_VANGUARD_1": ["Slash", "Pierce", "Umbros"], "ENEMY_FIREBREATHER": ["Pierce", "Umbros"], "ENEMY_LT_DRYS": ["Pierce", "Umbros"], "ENEMY_LT_EIZ": ["Pierce", "Umbros"], "ENEMY_LT_ZERAI": ["Pierce", "Umbros"], "ENEMY_BOSS_XAIN": ["Slash", "Umbros"], "ENEMY_EVIL_VAERIX": ["Pierce", "Umbros"] } }, "9": { "family_name": "Hybrid Centurion", "cap": 1, "act": 1, "member_ids": ["ENEMY_CENTURIAN_3", "ENEMY_CENTURIAN_VANGUARD_1", "ENEMY_Q13_XENITH", "UNUSED_ENEMY_Q14_XENITH", "ENEMY_Q14_XENITH", "ENEMY_Q7_XENITH", "ENEMY_DRAGON_SCULPT", "ENEMY_BOSS_NAZGESH", "ENEMY_Q8_XENITH"], "faction": "Dragon-Kin", "notes": "Thick plate-like scales.", "weak_to": { "ENEMY_CENTURIAN_3": ["Aquos", "Umbros"], "ENEMY_CENTURIAN_VANGUARD_1": ["Aquos", "Umbros"], "ENEMY_Q13_XENITH": ["Aquos", "Umbros"], "UNUSED_ENEMY_Q14_XENITH": ["Aquos", "Umbros"], "ENEMY_Q14_XENITH": ["Aquos", "Umbros"], "ENEMY_Q7_XENITH": ["Aquos", "Umbros"], "ENEMY_DRAGON_SCULPT": ["Pierce"], "ENEMY_BOSS_NAZGESH": ["Vigos", "Umbros"], "ENEMY_Q8_XENITH": ["Aquos", "Umbros"] } }, "10": { "family_name": "Uthuk Blood Witch", "cap": 4, "act": 1, "member_ids": ["ENEMY_BLOOD_SISTER_1", "ENEMY_BLOOD_SISTER_NIGHT", "ENEMY_BLOOD_SISTER_UNDEAD", "ENEMY_INTRO_BOSS", "ENEMY_BOSS_EURTH", "ENEMY_MISTWITCH", "ENEMY_Q12_NE_KRUL_1", "ENEMY_Q12_NE_KRUL_2", "ENEMY_Q8_BOSS_NE'KRUL", "ENEMY_Q8_E2_BOSS_UTHUK", "ENEMY_Q9_NEKRUL"], "faction": "Uthuk Y'llan", "notes": "Blood/void corruption rituals at ruined strongholds.", "weak_to": { "ENEMY_BLOOD_SISTER_1": ["Slash", "Aquos"], "ENEMY_BLOOD_SISTER_NIGHT": ["Slash", "Aquos", "Terros"], "ENEMY_BLOOD_SISTER_UNDEAD": ["Slash", "Aquos", "Lumos"], "ENEMY_INTRO_BOSS": ["Slash"], "ENEMY_BOSS_EURTH": ["Slash", "Aquos", "Vigos"], "ENEMY_MISTWITCH": ["Slash", "Aquos"], "ENEMY_Q12_NE_KRUL_1": ["Slash", "Aquos"], "ENEMY_Q12_NE_KRUL_2": ["Slash", "Aquos"], "ENEMY_Q8_BOSS_NE'KRUL": ["Slash", "Aquos"], "ENEMY_Q8_E2_BOSS_UTHUK": ["Slash", "Aquos"], "ENEMY_Q9_NEKRUL": ["Slash", "Aquos"] } }, "11": { "family_name": "Doomcaller", "cap": 2, "act": 2, "member_ids": ["ENEMY_DOOMCALLER_1", "ENEMY_NAVOTH_1", "ENEMY_THE_BAILIFF", "ENEMY_BOSS_KHAMPANAX"], "faction": "Waiqar's Undead Host", "notes": "Dark ritualists and death-cult servants channeling necromantic power; light robes, no armor.", "weak_to": { "ENEMY_DOOMCALLER_1": ["Slash", "Umbros", "Mortos"], "ENEMY_NAVOTH_1": ["Umbros", "Mortos"], "ENEMY_THE_BAILIFF": ["Slash", "Fortunos", "Umbros"], "ENEMY_BOSS_KHAMPANAX": ["Slash", "Umbros", "Toxos"] } }, "12": { "family_name": "Dragon", "cap": 1, "act": 2, "member_ids": ["ENEMY_DRAGON_1", "ENEMY_DRAGON_ELDER", "ENEMY_A2Q11_LEVIRAX_A", "ENEMY_A2Q11_LEVIRAX_B", "ENEMY_A2Q11_LEVIRAX_C"], "faction": "Dragon-Kin", "notes": "True dragons and dragonlord-aligned creatures (including the LeViraX line); heavy natural armor.", "weak_to": { "ENEMY_DRAGON_1": ["Pierce", "Vigos"], "ENEMY_DRAGON_ELDER": ["Pierce", "Vigos", "Umbros"], "ENEMY_A2Q11_LEVIRAX_A": ["Vigos"], "ENEMY_A2Q11_LEVIRAX_B": ["Vigos"], "ENEMY_A2Q11_LEVIRAX_C": ["Vigos"] } }, "13": { "family_name": "Salamander", "cap": 2, "act": 2, "member_ids": ["ENEMY_SALAMANDER_1", "ENEMY_SALAMANDER_MOLTEN", "ENEMY_BOSS_ZADIE"], "faction": "Dragon-Kin", "notes": "Fire-elemental reptiles; natural resistance to fire-aligned attacks.", "weak_to": { "ENEMY_SALAMANDER_1": ["Crush", "Mortos"], "ENEMY_SALAMANDER_MOLTEN": ["Crush", "Mortos", "Umbros"], "ENEMY_BOSS_ZADIE": ["Crush", "Umbros"] } }, "14": { "family_name": "Vampire", "cap": 2, "act": 2, "member_ids": ["ENEMY_VAMPIRE_1", "ENEMY_GILLIAM_2", "ENEMY_VAMPIRE_NAMED", "ENEMY_RENEYR_1"], "faction": "Waiqar's Undead Host", "notes": "Undead bloodline creatures; no armor, high mobility.", "weak_to": { "ENEMY_VAMPIRE_1": ["Pierce", "Ignos", "Lumos", "Vigos"], "ENEMY_GILLIAM_2": ["Pierce", "Ignos", "Lumos", "Vigos"], "ENEMY_VAMPIRE_NAMED": ["Pierce", "Lumos", "Vigos"], "ENEMY_RENEYR_1": ["Pierce", "Ignos", "Lumos"] } }, "15": { "family_name": "Reanimate", "cap": 4, "act": 2, "member_ids": ["ENEMY_REANIMATE_1", "ENEMY_REANIMATE_FAMILIAR"], "faction": "Waiqar's Undead Host", "notes": "Reanimated corpses raised as soldiers; brittle, no armor.", "weak_to": { "ENEMY_REANIMATE_1": ["Crush", "Vigos"], "ENEMY_REANIMATE_FAMILIAR": ["Crush", "Ignos", "Vigos"] } }, "16": { "family_name": "Viper Legionnaire", "cap": 4, "act": 2, "member_ids": ["ENEMY_VIPER_1", "ENEMY_BOSS_VRASKHAR", "A2Q01_VRASKHAR", "ENEMY_BOSS_ATHROK"], "faction": "Dragon-Kin", "notes": "Serpentine legionnaires fighting in disciplined formation; moderate natural armor.", "weak_to": { "ENEMY_VIPER_1": ["Slash", "Aquos", "Fortunos"], "ENEMY_BOSS_VRASKHAR": ["Slash", "Aquos", "Fortunos"], "A2Q01_VRASKHAR": ["Slash", "Aquos", "Mortos"], "ENEMY_BOSS_ATHROK": ["Anemos", "Aquos", "Fortunos"] } }, "17": { "family_name": "Mercenary", "cap": 4, "act": 2, "member_ids": ["ENEMY_MERCENARY_1", "ENEMY_MERCENARY_BARONIAL_1", "ENEMY_MERCENARY_BLOODTHIRSTY", "ENEMY_MERCENARY_FALLEN", "ENEMY_MERCENARY_TARNISHED", "ENEMY_MERCENARY_WYRMBOUND", "A2Q02_ENEMY_MORANT", "ENEMY_BOSS_HOARY_FOX", "ENEMY_ZACHARETH_1"], "faction": "Wilds", "notes": "Hired blades and opportunists, same broad grouping as the Act 1 Bandit family; light-to-moderate armor.", "weak_to": { "ENEMY_MERCENARY_1": ["Pierce", "Toxos", "Ignos"], "ENEMY_MERCENARY_BARONIAL_1": ["Pierce", "Ignos", "Mortos"], "ENEMY_MERCENARY_BLOODTHIRSTY": ["Pierce", "Mortos", "Ignos"], "ENEMY_MERCENARY_FALLEN": ["Pierce", "Vigos", "Ignos"], "ENEMY_MERCENARY_TARNISHED": ["Vigos", "Mortos"], "ENEMY_MERCENARY_WYRMBOUND": ["Pierce", "Toxos", "Anemos"], "A2Q02_ENEMY_MORANT": ["Pierce", "Lumos", "Terros"], "ENEMY_BOSS_HOARY_FOX": ["Crush", "Toxos", "Ignos"], "ENEMY_ZACHARETH_1": ["Aquos", "Toxos", "Fortunos"] } } };
     let enemyMechFilter = [];
@@ -2033,7 +2151,7 @@
                 (arr.length > 1 ? '<button data-sharedstep="' + key + '|1" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;cursor:pointer;padding:2px 8px;">&gt;</button>' : '') +
                 '</div>' +
                 (flavor ? '<div style="color:var(--dim);font-size:11px;text-align:center;margin-bottom:6px;line-height:1.3;">' + esc(flavor) + '</div>' : '') +
-                '<div style="margin-top:6px;text-align:center;"><button data-editpart="' + p.id + '" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;">Edit</button></div>' +
+                '<div style="margin-top:6px;text-align:center;"><button class="sm" data-custedit="' + esc(p.id) + (p.custom ? '' : '|' + cls + '|' + slot) + '" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;">' + (p.custom ? 'Edit' : 'Copy') + '</button></div>' +
                 '</div>';
         };
         const ownedShared = sharedVariants('A', rune).some(function (w) { return inStartInv(w.id); }) || inStartInv('WEAPON_PART_B_' + rune) || sharedVariants('C', rune).some(function (w) { return inStartInv(w.id); });
@@ -2308,95 +2426,6 @@
         if (clearBtn)
             clearBtn.addEventListener('click', function () { camp.start.reservedItems = []; renderReservedItemsCategory(); });
     }
-    function renderWeaponInventoryCategory() {
-        const main = overlay.querySelector('#forgeMain');
-        if (!main)
-            return;
-        if (typeof selectedHero === 'undefined' || !selectedHero)
-            selectedHero = (typeof HERO_LABELS !== 'undefined' ? (Object.keys(HERO_LABELS)[0] || 'HERO_BRYNN') : 'HERO_BRYNN');
-        const heroes = (typeof HERO_ORDER !== 'undefined') ? HERO_ORDER : Object.keys((typeof HERO_LABELS !== 'undefined') ? HERO_LABELS : { 'HERO_BRYNN': 'Brynn' });
-        const classes = (typeof HERO_DEFAULT_LOADOUT_CLASSES !== 'undefined') ? (HERO_DEFAULT_LOADOUT_CLASSES[selectedHero] || []) : [];
-        const left = heroes.map(function (h) {
-            const on = h === selectedHero;
-            return '<button data-hero="' + h + '" style="padding:10px 6px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') + ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' + esc((typeof HERO_LABELS !== 'undefined') ? (HERO_LABELS[h] || h) : h) + '</button>';
-        }).join('');
-        function groupRows(cls, slotLetter) {
-            const allowedAct2 = forgeAllowedAct2();
-            const parts = ((typeof DATA !== 'undefined' && Array.isArray(DATA.weaponParts)) ? DATA.weaponParts : []).filter(function (w) {
-                if ((slotLetter === 'B' || slotLetter === 'C') && /_0$/i.test(String(w.id || '')))
-                    return false;
-                if ((typeof itemActOf === 'function') && itemActOf({ id: w.id }) >= 2 && !allowedAct2)
-                    return false;
-                return w.class === cls && w.slot === slotLetter;
-            });
-            const seen = new Set();
-            const families = [];
-            parts.forEach(function (w) { const base = String(w.id || '').replace(/_UPGRADED$/i, ''); if (!seen.has(base)) {
-                seen.add(base);
-                families.push(base);
-            } });
-            families.sort(function (a, b) { return String(a).localeCompare(String(b)); });
-            return families.map(function (baseId) {
-                const plusId = baseId + '_UPGRADED';
-                const basePart = parts.find(function (x) { return x.id === baseId; });
-                const plusPart = parts.find(function (x) { return x.id === plusId; });
-                const g = basePart || plusPart;
-                const baseOwned = inStartInv(baseId);
-                const plusOwned = inStartInv(plusId);
-                const img = '<img src="../img/weapon/' + String(baseId).replace(/_UPGRADED$|_PLUS$/i, '') + '.png" style="width:40px;height:40px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">';
-                const wname = prettyName((g && typeof L === 'function') ? (L(g, 'name') || baseId) : (g && (g.name || g.name_en) || baseId));
-                const flavor = partFlavor(g || {});
-                const partAct = (typeof itemActOf === 'function') ? itemActOf({ id: baseId }) : 1;
-                return '<div style="padding:6px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:8px;">' +
-                    img +
-                    '<div style="flex:1;font-size:12px;word-break:break-all;">' + esc(wname) + (partAct >= 2 ? ' (Act II)' : '') + (flavor && flavor !== wname ? '<div style="color:var(--dim);font-size:11px;">' + esc(flavor) + '</div>' : '') + '<div style="color:var(--dim);font-size:11px;">' + esc(baseId) + '</div></div>' +
-                    '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">' +
-                    (basePart ? '<label style="display:flex;align-items:center;gap:4px;font-size:12px;' + (plusOwned ? 'opacity:.45;' : '') + '"><input type="checkbox" data-startid="' + baseId + '" ' + (baseOwned ? 'checked' : '') + (plusOwned ? ' disabled' : '') + '> Base</label>' : '') +
-                    (plusPart ? '<label style="display:flex;align-items:center;gap:4px;font-size:12px;"><input type="checkbox" data-startid="' + plusId + '" ' + (plusOwned ? 'checked' : '') + '> Upgraded</label>' : '') +
-                    '</div>' +
-                    '</div>';
-            }).join('');
-        }
-        const slotsHtml = classes.map(function (cls, i) {
-            const aRows = groupRows(cls, 'A');
-            const bRows = groupRows(cls, 'B');
-            const cRows = groupRows(cls, 'C');
-            return '<div style="border:1px solid var(--edge);border-radius:8px;padding:8px;margin-bottom:10px;background:var(--panel);">' +
-                '<div style="font-weight:600;margin-bottom:8px;">Slot ' + (i + 1) + ' - ' + esc(cls) + '</div>' +
-                '<div style="margin-bottom:6px;font-size:12px;color:var(--dim);">Part A</div>' + (aRows || '<p style="color:var(--dim);font-size:12px;">No items</p>') +
-                '<div style="margin:8px 0 6px 0;font-size:12px;color:var(--dim);">Part B</div>' + (bRows || '<p style="color:var(--dim);font-size:12px;">No items</p>') +
-                '<div style="margin:8px 0 6px 0;font-size:12px;color:var(--dim);">Part C</div>' + (cRows || '<p style="color:var(--dim);font-size:12px;">No items</p>') +
-                '</div>';
-        }).join('');
-        main.innerHTML =
-            '<div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap;position:static;background:var(--panel2);padding:8px 0;">' +
-                '<button id="forgeInvAddBase" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Add all base</button>' +
-                '<button id="forgeInvAddUpgraded" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;">Add all upgraded</button>' +
-                '<button id="forgeInvClear" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Clear</button>' +
-                '</div>' +
-                '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;height:100%;">' +
-                '<div style="display:flex;flex-direction:column;gap:8px;">' + left + '</div>' +
-                '<div style="min-width:0;"><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">' + slotsHtml + '</div></div>' +
-                '</div>' +
-                '<div id="forgeEditor" style="margin-top:12px;"></div>';
-        main.querySelectorAll('button[data-hero]').forEach(function (b) { b.addEventListener('click', function () { selectedHero = b.getAttribute('data-hero'); renderWeaponInventoryCategory(); }); });
-        main.querySelectorAll('input[data-startid]').forEach(function (cb) { cb.addEventListener('change', function () { var id = cb.getAttribute('data-startid'); if (cb.checked && /_UPGRADED$/i.test(id)) {
-            setStartInv(id.replace(/_UPGRADED$/i, ''), false);
-        } setStartInv(id, cb.checked); renderWeaponInventoryCategory(); }); });
-        const addBaseBtn = main.querySelector('#forgeInvAddBase');
-        if (addBaseBtn)
-            addBaseBtn.addEventListener('click', function () { main.querySelectorAll('input[data-startid]').forEach(function (cb) { const id = cb.getAttribute('data-startid'); if (!id || /_UPGRADED$/i.test(id))
-                return; if ((camp.start.items || []).some(function (i) { return i.id === (id + '_UPGRADED') || i.id === (id + '_PLUS'); }))
-                return; setStartInv(id, true); }); renderWeaponInventoryCategory(); });
-        const addUpgradedBtn = main.querySelector('#forgeInvAddUpgraded');
-        if (addUpgradedBtn)
-            addUpgradedBtn.addEventListener('click', function () { main.querySelectorAll('input[data-startid]').forEach(function (cb) { const id = cb.getAttribute('data-startid'); if (!id || !/_UPGRADED$/i.test(id))
-                return; setStartInv(id, true); setStartInv(id.replace(/_UPGRADED$/i, ''), false); }); renderWeaponInventoryCategory(); });
-        main.querySelectorAll('[data-makeloadout]').forEach(function (b) { b.addEventListener('click', function () { makeHeroLoadout(b.getAttribute('data-makeloadout')); }); });
-        const clearBtn = main.querySelector('#forgeInvClear');
-        if (clearBtn)
-            clearBtn.addEventListener('click', function () { main.querySelectorAll('input[data-startid]').forEach(function (cb) { setStartInv(cb.getAttribute('data-startid'), false); }); renderWeaponInventoryCategory(); });
-    }
     function renderItemPoolCategory() {
         const main = overlay.querySelector('#forgeMain');
         if (!main)
@@ -2504,6 +2533,116 @@
             });
         });
     }
+    function renderWeaponInventoryCategory() {
+  const main = overlay.querySelector('#forgeMain');
+  if (!main) return;
+  if (!selectedHero) selectedHero = 'HERO_BRYNN';
+  const heroes = (typeof HERO_ORDER !== 'undefined') ? HERO_ORDER : Object.keys(HERO_LABELS);
+  const classes = HERO_DEFAULT_LOADOUT_CLASSES[selectedHero] || [];
+  const left = heroes.map(function (h) {
+    const on = h === selectedHero;
+    return '<button data-hero="' + h + '" style="padding:10px 6px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') +
+      ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' + esc(HERO_LABELS[h] || h) + '</button>';
+  }).join('');
+
+  function groupRows(cls, slotLetter) {
+    const allowedAct2 = forgeAllowedAct2();
+    const parts = state.weaponParts.filter(function (w) {
+      if ((slotLetter === 'B' || slotLetter === 'C') && /_0$/i.test(String(w.id || ''))) return false;
+      if (itemActOf({ id: w.id }) >= 2 && !allowedAct2) return false;
+      return w.class === cls && w.slot === slotLetter;
+    });
+    const seen = new Set();
+    const families = [];
+    parts.forEach(function (w) {
+      const base = String(w.id || '').replace(/_UPGRADED$/i, '');
+      if (!seen.has(base)) { seen.add(base); families.push(base); }
+    });
+    families.sort(function (a, b) { return String(a).localeCompare(String(b)); });
+    return families.map(function (baseId) {
+      const plusId = baseId + '_UPGRADED';
+      const basePart = parts.find(function (x) { return x.id === baseId; });
+      const plusPart = parts.find(function (x) { return x.id === plusId; });
+      const g = basePart || plusPart;
+      const baseOwned = inStartInv(baseId);
+      const plusOwned = inStartInv(plusId);
+      const isCustom = /^CUSTOM_/i.test(baseId);
+      const img = '<img src="../img/weapon/' + esc(artBase(baseId)) + '.png" style="width:40px;height:40px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">';
+      const wname = prettyName(g ? (typeof L === 'function' ? (L(g, 'name') || baseId) : (g.name || g.name_en || baseId)) : baseId);
+      const flavor = partFlavor(g || {});
+      const partAct = itemActOf({ id: baseId });
+      return '<div style="padding:6px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:8px;">' +
+        img +
+        '<div style="flex:1;font-size:12px;word-break:break-all;">' + esc(wname) + (partAct >= 2 ? ' (Act II)' : '') +
+        (flavor && flavor !== wname ? '<div style="color:var(--dim);font-size:11px;">' + esc(flavor) + '</div>' : '') +
+        '<div style="color:var(--dim);font-size:11px;">' + esc(baseId) + '</div></div>' +
+        '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">' +
+        (basePart ? '<label style="display:flex;align-items:center;gap:4px;font-size:12px;' + (plusOwned ? 'opacity:.45;' : '') + '"><input type="checkbox" data-startid="' + esc(baseId) + '" ' + (baseOwned ? 'checked' : '') + (plusOwned ? ' disabled' : '') + '> Base</label>' : '') +
+        (plusPart ? '<label style="display:flex;align-items:center;gap:4px;font-size:12px;"><input type="checkbox" data-startid="' + esc(plusId) + '" ' + (plusOwned ? 'checked' : '') + '> Upgraded</label>' : '') +
+        '</div>' +
+        '<button class="sm" data-custedit="' + esc(baseId) + (isCustom ? '' : '|' + cls + '|' + slotLetter) + '" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:4px 8px;cursor:pointer;font-size:11px;">' + (isCustom ? 'Edit' : 'Copy') + '</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  const slotsHtml = classes.map(function (cls, i) {
+    return '<div style="border:1px solid var(--edge);border-radius:8px;padding:8px;margin-bottom:10px;background:var(--panel);">' +
+      '<div style="font-weight:600;margin-bottom:8px;">Slot ' + (i + 1) + ' - ' + esc(cls) + '</div>' +
+      '<div style="margin-bottom:6px;font-size:12px;color:var(--dim);">Part A</div>' + (groupRows(cls, 'A') || '<p style="color:var(--dim);font-size:12px;">No items</p>') +
+      '<div style="margin:8px 0 6px 0;font-size:12px;color:var(--dim);">Part B</div>' + (groupRows(cls, 'B') || '<p style="color:var(--dim);font-size:12px;">No items</p>') +
+      '<div style="margin:8px 0 6px 0;font-size:12px;color:var(--dim);">Part C</div>' + (groupRows(cls, 'C') || '<p style="color:var(--dim);font-size:12px;">No items</p>') +
+      '</div>';
+  }).join('');
+
+  main.innerHTML =
+    '<div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap;position:static;background:var(--panel2);padding:8px 0;">' +
+      '<button id="forgeInvAddBase" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Add all base</button>' +
+      '<button id="forgeInvAddUpgraded" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;">Add all upgraded</button>' +
+      '<button id="forgeInvClear" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Clear</button>' +
+    '</div>' +
+    '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;height:100%;">' +
+      '<div style="display:flex;flex-direction:column;gap:8px;">' + left + '</div>' +
+      '<div style="min-width:0;"><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;">' + slotsHtml + '</div></div>' +
+    '</div>' +
+    '<div id="forgeEditor" style="margin-top:12px;"></div>';
+
+  main.querySelectorAll('button[data-hero]').forEach(function (b) {
+    b.addEventListener('click', function () { selectedHero = b.getAttribute('data-hero'); renderWeaponInventoryCategory(); });
+  });
+  main.querySelectorAll('input[data-startid]').forEach(function (cb) {
+    cb.addEventListener('change', function () {
+      const id = cb.getAttribute('data-startid');
+      if (cb.checked && /_UPGRADED$/i.test(id)) setStartInv(id.replace(/_UPGRADED$/i, ''), false);
+      setStartInv(id, cb.checked);
+      renderWeaponInventoryCategory();
+    });
+  });
+  const addBaseBtn = main.querySelector('#forgeInvAddBase');
+  if (addBaseBtn) addBaseBtn.addEventListener('click', function () {
+    main.querySelectorAll('input[data-startid]').forEach(function (cb) {
+      const id = cb.getAttribute('data-startid');
+      if (!id || /_UPGRADED$/i.test(id)) return;
+      if ((camp.start.items || []).some(function (i) { return i.id === id + '_UPGRADED'; })) return;
+      setStartInv(id, true);
+    });
+    renderWeaponInventoryCategory();
+  });
+  const addUpgradedBtn = main.querySelector('#forgeInvAddUpgraded');
+  if (addUpgradedBtn) addUpgradedBtn.addEventListener('click', function () {
+    main.querySelectorAll('input[data-startid]').forEach(function (cb) {
+      const id = cb.getAttribute('data-startid');
+      if (!id || !/_UPGRADED$/i.test(id)) return;
+      setStartInv(id, true);
+      setStartInv(id.replace(/_UPGRADED$/i, ''), false);
+    });
+    renderWeaponInventoryCategory();
+  });
+  const clearBtn = main.querySelector('#forgeInvClear');
+  if (clearBtn) clearBtn.addEventListener('click', function () {
+    main.querySelectorAll('input[data-startid]').forEach(function (cb) { setStartInv(cb.getAttribute('data-startid'), false); });
+    renderWeaponInventoryCategory();
+  });
+}
     function renderActiveCategory() { if (activeCat === 'weapons')
         renderLoadoutCategory();
     else if (activeCat === 'shared')
@@ -2570,6 +2709,19 @@
     overlay.querySelectorAll('[data-forgecat]').forEach(function (b) {
         b.addEventListener('click', function () { setCat(b.getAttribute('data-forgecat')); });
     });
+    // One delegated listener for every Edit button (weapon carousel, weapon inventory, trinkets).
+    overlay.addEventListener('click', function (e) {
+        const b = e.target.closest ? e.target.closest('[data-custedit]') : null;
+        if (!b) return;
+        const parts = b.getAttribute('data-custedit').split('|');
+        const srcId = parts[0];
+        let id;
+        if (/^CUSTOM_/i.test(srcId)) id = srcId;
+        else if (parts[1] === 'trinket') id = createCustomTrinket(srcId);
+        else id = createCustomWeaponPart(parts[1], parts[2], srcId);
+        if (/^CUSTOM_/i.test(srcId)) openWorkshopFor(id);
+        else renderActiveCategory();
+    });
     overlay.querySelector('#forgeSearch').addEventListener('input', function () { if (activeCat === 'weaponinv')
         renderList(); });
     overlay.querySelector('#forgeNew').addEventListener('click', function () { const c = { id: 'WEAPON_PART_NEW', name: 'New Part', name_en: 'New Part', class: 'Rune', slot: 'A', upgrade: false }; state.weaponParts.push(c); selected = c.id; persist(); renderAll(); });
@@ -2628,6 +2780,15 @@
     else
         openForge(); });
     function showForgeContent() { setCat(activeCat); }
+    // Workshop hooks: the same portrait lookup and the same full enemy editor as the Forge.
+    window.__forgeEnemyPortrait = function (id) {
+        let k = id;
+        const cu = (camp && Array.isArray(camp.customEnemies)) ? camp.customEnemies.find(function (c) { return c.id === id; }) : null;
+        if (cu && cu.base) k = cu.base;
+        const famKey = (typeof ASSETS !== 'undefined' && ASSETS.enemyFamily) ? (ASSETS.enemyFamily[k] || '') : '';
+        return (typeof arte === 'function') ? arte('portraits', famKey) : '';
+    };
+    window.__forgeOpenEnemy = function (id) { openForgeCustomEnemy(id); };
     window.__openForge = openForge;
     window.__setCat = setCat;
     window.addEventListener('resize', function () { if (overlay.style.display === 'block')
