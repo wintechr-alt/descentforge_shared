@@ -126,6 +126,13 @@
             .concat(clone(c.weapons));
         if (typeof DATA !== 'undefined') {
             DATA.weaponParts = state.weaponParts;
+            // One RECIPE_ per custom item, so it can be added to the Item Pool like the built-in ones.
+            const baseRecipes = (DATA.recipes || []).filter(function (r) { return !r.custom; });
+            const recipeFor = function (p) {
+                const src = baseRecipes.find(function (r) { return r.id === 'RECIPE_' + p.imageId; }) || {};
+                return { id: 'RECIPE_' + p.id, name: p.name, name_en: p.name_en, act: src.act || 1, value: src.value || 100, custom: true };
+            };
+            DATA.recipes = baseRecipes.concat(c.weapons.map(recipeFor), c.trinkets.map(recipeFor));
             DATA.gear = (DATA.gear || []).filter(function (g) { return !g.custom; })
                 .concat(clone(c.trinkets).map(function (t) { return Object.assign({ kind: 'trinket' }, t); }));
         }
@@ -2261,7 +2268,7 @@ img.onerror = function () { img.style.display = 'none'; };
         const allItems = ids.map(function (id) { var x = poolById[id] || (typeof DATA !== 'undefined' && DATA.recipes ? DATA.recipes.find(function (r) { return r.id === id; }) : null) || { id: id }; return x; });
         function imageFor(id) {
             id = String(id || '');
-            let base = id.replace(/^RECIPE_/i, '').replace(/_UPGRADED$|_PLUS$/i, '');
+            const _raw = id.replace(/^RECIPE_/i, ''); let base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
             let folder = null;
             if (/ARMOR/.test(id))
                 folder = 'armor';
@@ -2374,7 +2381,7 @@ img.onerror = function () { img.style.display = 'none'; };
         const allItems = ids.map(function (id) { var x = poolById[id] || (typeof DATA !== 'undefined' && DATA.recipes ? DATA.recipes.find(function (r) { return r.id === id; }) : null) || { id: id }; return x; });
         function imageFor(id) {
             id = String(id || '');
-            let base = id.replace(/^RECIPE_/i, '').replace(/_UPGRADED$|_PLUS$/i, '');
+            const _raw = id.replace(/^RECIPE_/i, ''); let base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
             let folder = null;
             if (/ARMOR/.test(id))
                 folder = 'armor';
@@ -2458,7 +2465,7 @@ img.onerror = function () { img.style.display = 'none'; };
         });
         function imageFor(id) {
             id = String(id || '');
-            let base = id.replace(/^RECIPE_/i, '').replace(/_UPGRADED$|_PLUS$/i, '');
+            const _raw = id.replace(/^RECIPE_/i, ''); let base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
             let folder = null;
             if (/ARMOR/.test(id))
                 folder = 'armor';
@@ -2498,7 +2505,7 @@ img.onerror = function () { img.style.display = 'none'; };
                 const cells = items.map(function (x) {
                     const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
                     const img = imageFor(x.id);
-                    return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + img + '<span style="word-break:break-all;flex:1;">' + esc(name) + '</span><button data-reserve="' + x.id + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">RSV</button></div>';
+                    return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + img + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-reserve="' + x.id + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">RSV</button></div>';
                 }).join('');
                 return '<div style="margin-bottom:8px;"><h3 style="margin:0 0 6px 0;font-size:15px;color:var(--text);font-weight:700;">' + esc(gn) + ' (' + items.length + ')</h3><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + cells + '</div></div>';
             }
@@ -2522,7 +2529,7 @@ img.onerror = function () { img.style.display = 'none'; };
                 const cells = its.map(function (x) {
                     const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
                     const img = imageFor(x.id);
-                    return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + img + '<span style="word-break:break-all;flex:1;">' + esc(name) + '</span><button data-reserve="' + x.id + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">RSV</button></div>';
+                    return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + img + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-reserve="' + x.id + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">RSV</button></div>';
                 }).join('');
                 return '<div style="margin-bottom:6px;"><h4 style="margin:0 0 4px 0;font-size:13px;color:var(--text);font-weight:700;">' + esc(label) + ' (' + its.length + ')</h4><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + cells + '</div></div>';
             }).join('');

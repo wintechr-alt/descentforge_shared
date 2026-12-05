@@ -945,8 +945,8 @@
       const b = contentBounds();
       const svgW = svg.clientWidth || window.innerWidth || 800;
       const svgH = svg.clientHeight || window.innerHeight || 600;
-      state.panX = (svgW / 2 / state.zoom) - (b.x + b.w / 2);
-      state.panY = (svgH / 2 / state.zoom) - (b.y + b.h / 2);
+      state.panX = (svgW / 2) - state.zoom * (b.x + b.w / 2);
+      state.panY = (svgH / 2) - state.zoom * (b.y + b.h / 2);
     }
 
     // Purely a camera action: fit the zoom so the whole chart is visible,
@@ -962,8 +962,8 @@
         const fitZoom = Math.min(svgW / b.w, svgH / b.h) || 1;
         state.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, fitZoom));
         // Center the view on the content bounds using the new zoom
-        state.panX = (svgW / 2 / state.zoom) - (b.x + b.w / 2);
-        state.panY = (svgH / 2 / state.zoom) - (b.y + b.h / 2);
+        state.panX = (svgW / 2) - state.zoom * (b.x + b.w / 2);
+        state.panY = (svgH / 2) - state.zoom * (b.y + b.h / 2);
       }
       // Otherwise preserve existing zoom and pan values (don't override them to 1/0)
       clampPan();

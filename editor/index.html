@@ -7616,6 +7616,28 @@ function trgFlowBuild(){
   return {nodes,edges};
 }
 
+/* Reset view: fit every node on screen (not just the far corner), centered, zoom
+   capped so small charts don't blow up. Returns false if the stage has no size yet,
+   so the next redraw tries again instead of centering on nothing. */
+function trgFlowFit(stage,svg){
+  // Triggers without a saved position would all sit at 0,0: lay them out first.
+  if(state.triggers.some(t=>!trgFlow.pos[t.id])){ trgFlowAutoLayout(); return false; }
+  const {nodes}=trgFlowBuild();
+  if(!nodes.length) return false;
+  const rect=stage.getBoundingClientRect();
+  const w=rect.width||stage.clientWidth, hgt=rect.height||stage.clientHeight;
+  if(!(w>0 && hgt>0)) return false;
+  const PAD=40;
+  const x0=Math.min(...nodes.map(n=>n.x))-PAD, y0=Math.min(...nodes.map(n=>n.y))-PAD;
+  const x1=Math.max(...nodes.map(n=>n.x+TRG_NODE_W))+PAD, y1=Math.max(...nodes.map(n=>n.y+TRG_NODE_H))+PAD;
+  const bw=x1-x0, bh=y1-y0;
+  trgFlow.zoom=Math.max(0.35,Math.min(1,w/bw,hgt/bh));
+  trgFlow.panX=(w-bw*trgFlow.zoom)/2-x0*trgFlow.zoom;
+  trgFlow.panY=(hgt-bh*trgFlow.zoom)/2-y0*trgFlow.zoom;
+  trgFlow.hasCentered=true; trgFlowSave();
+  svg.querySelector('g').setAttribute('transform',`translate(${trgFlow.panX},${trgFlow.panY}) scale(${trgFlow.zoom})`);
+  return true;
+}
 function trgFlowAutoLayout(){
   const {nodes,edges}=trgFlowBuild();
   const incoming=new Map(), outgoing=new Map();
@@ -7808,15 +7830,7 @@ function renderTriggersFlow(el){
     trgFlow._win=true;
   }
 
-  if(lista.length && !trgFlow.hasCentered){
-    const {nodes}=trgFlowBuild();
-    const maxX=Math.max(...nodes.map(n=>n.x+TRG_NODE_W),TRG_PAD*2), maxY=Math.max(...nodes.map(n=>n.y+TRG_NODE_H),TRG_PAD*2);
-    const rect=stage.getBoundingClientRect();
-    trgFlow.panX=(rect.width/2)-(maxX/2)*trgFlow.zoom;
-    trgFlow.panY=(rect.height/2)-(maxY/2)*trgFlow.zoom;
-    trgFlow.hasCentered=true; trgFlowSave();
-    svg.querySelector('g').setAttribute('transform',`translate(${trgFlow.panX},${trgFlow.panY}) scale(${trgFlow.zoom})`);
-  }
+  if(lista.length && !trgFlow.hasCentered){ trgFlowFit(stage,svg); }
 
   const setDetail=id=>{ trgFlow.sel=id; trgFlowSave(); renderRight(); };
   const clearDetail=()=>{ trgFlow.sel=null; trgFlowSave(); renderRight(); };
@@ -7940,15 +7954,7 @@ function renderTriggerFlowSVG(container){
     trgFlow._win=true;
   }
   const lista=state.triggers;
-  if(lista.length && !trgFlow.hasCentered){
-    const {nodes}=trgFlowBuild();
-    const maxX=Math.max(...nodes.map(n=>n.x+TRG_NODE_W),TRG_PAD*2), maxY=Math.max(...nodes.map(n=>n.y+TRG_NODE_H),TRG_PAD*2);
-    const rect=stage.getBoundingClientRect();
-    trgFlow.panX=(rect.width/2)-(maxX/2)*trgFlow.zoom;
-    trgFlow.panY=(rect.height/2)-(maxY/2)*trgFlow.zoom;
-    trgFlow.hasCentered=true; trgFlowSave();
-    svg.querySelector('g').setAttribute('transform',`translate(${trgFlow.panX},${trgFlow.panY}) scale(${trgFlow.zoom})`);
-  }
+  if(lista.length && !trgFlow.hasCentered){ trgFlowFit(stage,svg); }
   const setDetail=id=>{ trgFlow.sel=id; trgFlowSave(); renderRight(); };
   const clearDetail=()=>{ trgFlow.sel=null; trgFlowSave(); renderRight(); };
   function wireStage(svg){
@@ -9764,7 +9770,7 @@ function GRUPOS_INICIO(){
   grupos.push(['armor', gear.filter(g=>g.kind==='armor')
     .concat(recipes.filter(r=>/^RECIPE_ARMOR_/.test(r.id||'')))]);
   grupos.push(['trinket', gear.filter(g=>g.kind==='trinket')
-    .concat(recipes.filter(r=>/^RECIPE_TRINKET/.test(r.id||'')))]);
+    .concat(recipes.filter(r=>/^RECIPE_(TRINKET|CUSTOM_TRINKET)/.test(r.id||'')))]);
   grupos.push(['consumables', (DATA.consumables||[])
     .concat(recipes.filter(r=>/^RECIPE_CSM_/.test(r.id||'')))]);
   const porHeroe={};
@@ -9777,7 +9783,7 @@ function GRUPOS_INICIO(){
     if(hero) porHeroe[hero].push(w); else comunes.push(w);
   });
   (recipes||[]).forEach(r=>{
-    if(!/^RECIPE_WEAPON_PART_/.test(r.id||'')) return;
+    if(!/^RECIPE_(WEAPON_PART_|CUSTOM_WEAPON_PART_)/.test(r.id||'')) return;
     const item=recipeToItem(r.id);
     const base=(DATA.weaponParts||[]).find(x=>x.id===item);
     const hero=base? (HERO_FOR_CLASS[base.class]||null) : null;
@@ -10520,6 +10526,37 @@ function completaTextos(){
     if(d&&!(o.text||'').trim()) o.text=fillText(d,o.params);
   });
 }
+/* Item pool de la Forja, tal como la ve el jugador: recetas disponibles que no están
+   reservadas ni en el inventario inicial (mismas reglas que la pestaña Item Pool). */
+function poolRecipeIdsDeCampana(){
+  const items=(camp.start&&Array.isArray(camp.start.items))?camp.start.items:[];
+  const inicioIds=new Set(items.map(i=>String(i.id)));
+  const inicioFam=new Set(items.map(i=>itemFamilyId(i.id)));
+  const reservadas=new Set((camp.start&&Array.isArray(camp.start.reservedItems))?camp.start.reservedItems:[]);
+  const acto2=!!(camp.meta&&(camp.meta.act!=='I'||camp.meta.requiresAct2));
+  const out=[];
+  GRUPOS_INICIO().filter(g=>g&&g[0]!=='loot').forEach(g=>(g[1]||[]).forEach(x=>{
+    const id=String(x.id||'');
+    if(!/^RECIPE_/i.test(id)) return;
+    if(!acto2 && itemActOf(x)>=2) return;
+    if(reservadas.has(id)||inicioIds.has(id)||inicioFam.has(itemFamilyId(id))) return;
+    if(out.indexOf(id)<0) out.push(id);
+  }));
+  return out;
+}
+/* Piezas y abalorios propios de la campaña (Forja). Viajan dentro del .dcamp, igual
+   que el inventario de salida, para que al abrirlo sigan existiendo. Se guardan los
+   dos idiomas: name/name_en y text/text_en. */
+function customsDeCampana(){
+  const limpia=(p,conClase)=>({id:String(p.id||''),
+    ...(conClase?{class:String(p.class||''),slot:String(p.slot||''),upgrade:!!p.upgrade}:{}),
+    name:String(p.name||''),name_en:String(p.name_en||''),
+    text:String(p.text||''),text_en:String(p.text_en||''),
+    imageId:String(p.imageId||''),custom:true});
+  const piezas=(Array.isArray(camp.customWeaponParts)?camp.customWeaponParts:[]).filter(p=>p&&p.id).map(p=>limpia(p,true));
+  const abalorios=(Array.isArray(camp.customTrinkets)?camp.customTrinkets:[]).filter(t=>t&&t.id).map(t=>limpia(t,false));
+  return {...(piezas.length?{customWeaponParts:piezas}:{}),...(abalorios.length?{customTrinkets:abalorios}:{})};
+}
 document.getElementById('btnExport').onclick=()=>{
   if(mode!=='campaign') completaTextos();
   if(mode==='campaign'){
@@ -10537,7 +10574,10 @@ document.getElementById('btnExport').onclick=()=>{
         gold:camp.start.gold||0, items:camp.start.items,
         ...((camp.start.skills||[]).length?{skills:camp.start.skills}:{})}}:{}),
       // los textos por idioma: el editor no los edita, pero no puede perderlos
-      ...(camp.text?{text:camp.text}:{})},
+      ...(camp.text?{text:camp.text}:{}),
+      AvailableRecipeIds: poolRecipeIdsDeCampana(),
+      // piezas y abalorios de la Forja (se escriben siempre que existan)
+      ...customsDeCampana()},
       camp.meta.id+'.dcamp');
     return;
   }
@@ -10697,6 +10737,8 @@ document.getElementById('btnImport').onclick=()=>{
           nodes:d.nodes||[], dialogues:d.dialogues||[],
           shop:{replace:false,items:[],...d.shop}, intro:d.intro||'',
           start:inicioDe(d.start),
+          customWeaponParts:Array.isArray(d.customWeaponParts)?d.customWeaponParts:[],
+          customTrinkets:Array.isArray(d.customTrinkets)?d.customTrinkets:[],
           text:(d.text&&typeof d.text==='object'&&!Array.isArray(d.text))?d.text:undefined});
         camp.nodes.forEach(n=>{ n.spawn=n.spawn||{auto:true,afterNodes:[],afterQuests:[],questsThisAct:0};
           n.rewards=n.rewards||{items:[],materials:0}; n.coords=n.coords||[0,0]; });
@@ -10709,6 +10751,8 @@ document.getElementById('btnImport').onclick=()=>{
         selNode=camp.nodes.length?0:null; selDlg=null;
         setMode('campaign');
         HIST.pasado.length=0; HIST.futuro.length=0;
+        // la Forja lee las piezas propias desde camp: hay que avisarle al cargar
+        if(window.__forgeSyncCustoms) window.__forgeSyncCustoms();
       } else {
         const limpio=JSON.parse(STATE0);
         Object.assign(state,{meta:{...limpio.meta,...d.meta},board:{...limpio.board,...d.board},
