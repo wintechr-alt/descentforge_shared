@@ -124,7 +124,11 @@ const trgModel=(function(){
       (O.failConditions||[]).map(function(o,i){return {list:'failConditions',oi:i,o:o};})
     ).forEach(function(item){
       const o=item.o;
-      objectives.push({id:o.id, list:item.list, oi:item.oi,
+      /* Repeated objective ids (e.g. two "collect_keys") get a suffix so each node stays separate. */
+      const base=String(o.id);
+      const uses=objectives.filter(function(x){ return x.id===base || x.id.indexOf(base+'#')===0; }).length;
+      const uid = uses ? base+'#'+(uses+1) : base;
+      objectives.push({id:uid, list:item.list, oi:item.oi,
                        name:String(o.text||o.id), text:String(o.text||''),
                        params:o.params||{}, type:'objective'});
     });
@@ -274,7 +278,7 @@ const trgModel=(function(){
         var lane = null;
         for(var i = 0; i < ids.length; i++){
           var l = nodeLane.get(ids[i]);
-          if(l && l !== 'unassigned'){ lane = l; break; }
+          if(l && l !== 'unassigned' && l !== 'setup'){ lane = l; break; }
         }
         if(!lane) return;
         ids.forEach(function(id){
@@ -602,6 +606,81 @@ function trgFlowWrapText(text, width, maxLines){
   return lines;
 }
 
+/* Short name for an objective, as the Objectives panel shows it. */
+const TRG_OBJ_TITLES={collect_keys:'Gather the keys', defeat_group:'Defeat a group', defeat_boss:'Defeat the boss', search_shelves:'Search the shelves', all_heroes_defeated:'All heroes defeated'};
+function trgFlowObjTitle(o){
+  const base=String(o.id||'').split('#')[0];
+  if(TRG_OBJ_TITLES[base]) return TRG_OBJ_TITLES[base];
+  const t=base.replace(/_/g,' ');
+  return t.charAt(0).toUpperCase()+t.slice(1);
+}
+
+/* Readable text for names and requirements. */
+function trgFlowHuman(s){
+  return String(s||'').replace(/_L\d+_ch\d+/g,'').replace(/_/g,' ').replace(/\s+/g,' ').trim();
+}
+function trgFlowRequirement(o){
+  const p=o.params||{}, id=String(o.id||'').split('#')[0];
+  if(id==='collect_keys') return 'Gather '+(p.n||'?')+' keys';
+  if(id==='defeat_group') return 'Defeat group '+(p.group||'?');
+  if(id==='defeat_boss') return 'Defeat '+trgFlowHuman(String(p.enemy||'').replace(/^ENEMY_/,'').toLowerCase());
+  if(id==='search_shelves') return 'Search '+(p.n||'?')+' shelves';
+  if(id==='all_heroes_defeated') return 'Fail if all heroes fall';
+  return '';
+}
+
+function trgFlowStoryLayout(el){
+  if(el.open){
+    el.style.width=''; el.style.maxWidth='440px'; el.style.maxHeight='45%'; el.style.padding='6px 10px';
+    el.style.background='#f5efe4'; el.style.border='1px solid #c9b99a'; el.style.boxShadow='0 2px 8px rgba(0,0,0,.15)';
+  } else {
+    el.style.width='max-content'; el.style.maxWidth='none'; el.style.maxHeight='none'; el.style.padding='3px 8px';
+    el.style.background='#f5efe4'; el.style.border='1px solid #c9b99a'; el.style.boxShadow='none';
+  }
+}
+
+/* Quest story: each objective in order, with its requirement and the messages players see. */
+function trgFlowRenderStory(stage, snap, laneResult){
+  let btn=stage.querySelector('.trgflow-storybtn'), el=stage.querySelector('.trgflow-story');
+  if(!btn){
+    btn=document.createElement('div'); btn.className='trgflow-storybtn';
+    btn.style.cssText='position:absolute;left:8px;top:76px;z-index:51;padding:4px 10px;border-radius:6px;background:#f5efe4;border:1px solid #c9b99a;font:bold 12px sans-serif;color:#2a241c;cursor:pointer;user-select:none;width:max-content;';
+    stage.appendChild(btn);
+  }
+  btn.onclick=function(){ trgFlow.storyOpen=!trgFlow.storyOpen; trgFlowSave(); trgFlowRenderStory(stage, snap, laneResult); };
+  if(!el){
+    el=document.createElement('div'); el.className='trgflow-story';
+    el.style.cssText='position:absolute;left:8px;top:104px;z-index:50;max-width:440px;max-height:45%;overflow:auto;background:#f5efe4;border:1px solid #c9b99a;border-radius:6px;padding:6px 10px;font:12px sans-serif;color:#2a241c;box-shadow:0 2px 8px rgba(0,0,0,.15);';
+    stage.appendChild(el);
+  }
+  el.style.display=trgFlow.storyOpen?'block':'none';
+  btn.textContent=(trgFlow.storyOpen?'▾ ':'▸ ')+'Quest story';
+  const esc=function(x){ return String(x).replace(/[&<>]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); };
+  const trigById=new Map(snap.triggers.map(function(t){ return [t.id,t]; }));
+  const objById=new Map(snap.objectives.map(function(o){ return ['obj:'+o.id,o]; }));
+  const names={setup:'Setup',optional:'Optional objective',defeat:'If the heroes fall',victory:'Ending'};
+  const parts=[];
+  laneResult.laneOrder.forEach(function(lane){
+    if(lane.indexOf('unassigned')===0) return;
+    const members=laneResult.lanes.get(lane)||[];
+    const objMember=members.find(function(id){ return objById.has(id); });
+    const msgs=[];
+    members.forEach(function(id){
+      const t=trigById.get(id); if(!t) return;
+      (t.actions||[]).forEach(function(a){ if(a.id==='showMessage' && a.params && a.params.text) msgs.push(String(a.params.text)); });
+    });
+    if(!objMember && !msgs.length) return;
+    let head=names[lane]||'';
+    if(lane.indexOf('primary:')===0) head='Objective '+(+lane.split(':')[1]+1);
+    const o=objMember?objById.get(objMember):null;
+    let html='<div style="margin:6px 0 8px;"><b>'+esc(head)+'</b>';
+    if(o) html+='<div style="font-weight:700;margin-top:2px;">'+esc(o.text||trgFlowObjTitle(o))+'</div>'+(trgFlowRequirement(o)?'<div style="color:#8a6d1f;">▸ '+esc(trgFlowRequirement(o))+'</div>':'');
+    msgs.slice(0,3).forEach(function(m){ html+='<div style="color:#5a4a3a;margin-top:2px;">'+esc(m)+'</div>'; });
+    parts.push(html+'</div>');
+  });
+  el.innerHTML=parts.join('');
+}
+
 function trgFlowGroupedLayout(snapshot, laneResult, opt){
   opt=opt||{};
   const startX=opt.startX||0, startY=opt.startY||0;
@@ -619,7 +698,7 @@ function trgFlowGroupedLayout(snapshot, laneResult, opt){
 
   function layoutLane(lane, frameX, frameY){
     const all=[].concat(lanes.get(lane)||[]);
-    const cardIds=all.filter(function(id){ return id.indexOf('obj:')!==0; });
+    const cardIds=all.slice();
     const objIds=all.filter(function(id){ return id.indexOf('obj:')===0; });
     const inLane=new Set(cardIds);
     // Depth on a DAG: drop back-edges (cycles) found by DFS, then longest path in topological order.
@@ -644,8 +723,12 @@ function trgFlowGroupedLayout(snapshot, laneResult, opt){
     cardIds.forEach(function(id){ const d=depth.get(id); if(!cols.has(d)) cols.set(d,[]); cols.get(d).push(id); });
 
     const objRec=objIds[0] ? snapshot.objectives.find(function(o){ return 'obj:'+o.id===objIds[0]; }) : null;
-    const headerLines=trgFlowWrapText(objRec&&objRec.text ? objRec.text : trgFlowLaneLabel(lane), 40, 4);
-    const headerH=Math.max(CFG_HEADER_H, 22+headerLines.length*15+14);
+    const req=objRec ? trgFlowRequirement(objRec) : '';
+    const titleLines=[objRec ? trgFlowObjTitle(objRec) : trgFlowLaneLabel(lane)].concat(req ? ['▸ '+req] : []);
+    const narrLines=objRec && objRec.text ? trgFlowWrapText(objRec.text, 58, 2) : [];
+    const headerLines=titleLines.concat(narrLines);
+    const headerBold=titleLines.length;
+    const headerH=Math.max(CFG_HEADER_H, 18+headerLines.length*15+16);
     const colStride=CFG_CARD_W+2*CFG_SUB_PAD+CFG_COL_GAP;
     const baseX=frameX+CFG_FRAME_PAD, baseY=frameY+CFG_FRAME_PAD+headerH;
 
@@ -703,7 +786,7 @@ function trgFlowGroupedLayout(snapshot, laneResult, opt){
       fr=Math.max(fr, p.x+CFG_CARD_W+CFG_SUB_PAD+CFG_FRAME_PAD);
       fb=Math.max(fb, p.y+CFG_CARD_H+CFG_SUB_PAD+CFG_FRAME_PAD);
     });
-    frames.set(lane,{x:fx,y:frameY+lo.dy,w:fr-fx,h:fb-(frameY+lo.dy),headerH:headerH,headerLines:headerLines,cardIds:cardIds,objIds:objIds});
+    frames.set(lane,{x:fx,y:frameY+lo.dy,w:fr-fx,h:fb-(frameY+lo.dy),headerH:headerH,headerLines:headerLines,headerBold:headerBold,cardIds:cardIds,objIds:objIds});
     laneGapX.set(lane,{left:fx, right:fr+CFG_GAP_LANE/2});
     return {right:rfr, bottom:frameY+rfb-frameY};
   }
@@ -803,7 +886,7 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
     fr.headerLines.forEach(function(line, i){
       const hText=document.createElementNS('http://www.w3.org/2000/svg','text');
       hText.setAttribute('x',fr.x+CFG_FRAME_PAD+10); hText.setAttribute('y',fr.y+CFG_FRAME_PAD+18+i*15);
-      hText.setAttribute('fill','#f0e6d2'); hText.setAttribute('font-size','13'); hText.setAttribute('font-weight','700');
+      hText.setAttribute('fill','#f0e6d2'); var bold=i<(fr.headerBold||1); hText.setAttribute('font-size',i===0?'14':(bold?'11':'10')); hText.setAttribute('font-weight',bold?'700':'400'); hText.setAttribute('fill',bold?'#f0e6d2':'#d6c9ad');
       hText.textContent=line; content.appendChild(hText);
     });
     const kindText=document.createElementNS('http://www.w3.org/2000/svg','text');
@@ -835,7 +918,7 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
   var aggPairs=new Map();
   var innerAgg=new Map();
   function anchorOf(id){
-    if(id.indexOf('obj:')===0){
+    if(id.indexOf('obj:')===0 && !layout.cardPos.has(id)){
       var lf=laneOfNode(id), fr=lf&&frames.get(lf);
       return fr ? {key:id, x:fr.x, y:fr.y, w:fr.w, h:fr.headerH+2*CFG_FRAME_PAD} : null;
     }
@@ -930,7 +1013,13 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
       lb.setAttribute('x',(x1+x2)/2); lb.setAttribute('y',(y1+y2)/2-6);
       lb.setAttribute('fill','#8a6d1f'); lb.setAttribute('font-size','9'); lb.setAttribute('text-anchor','middle');
       lb.setAttribute('font-weight','700');
-      lb.textContent=ag.labels.slice(0,2).join(', ')+(ag.labels.length>2?' …':'');
+      var lbTxt=ag.labels.slice(0,2).join(', ')+(ag.labels.length>2?' …':'');
+      var lbX=(x1+x2)/2, lbY=(y1+y2)/2-6, lbW=lbTxt.length*6+14;
+      var lbBg=document.createElementNS('http://www.w3.org/2000/svg','rect');
+      lbBg.setAttribute('x',lbX-lbW/2); lbBg.setAttribute('y',lbY-12); lbBg.setAttribute('width',lbW); lbBg.setAttribute('height',16);
+      lbBg.setAttribute('rx','8'); lbBg.setAttribute('fill','#fff7e0'); lbBg.setAttribute('stroke','#8a6d1f'); lbBg.setAttribute('stroke-width','1');
+      content.appendChild(lbBg);
+      lb.textContent=lbTxt; lb.setAttribute('x',lbX); lb.setAttribute('y',lbY);
       content.appendChild(lb);
     }
   });
@@ -955,7 +1044,13 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
       lb.setAttribute('x',(x1+x2)/2); lb.setAttribute('y',(y1+y2)/2-6);
       lb.setAttribute('fill','#5a4a3a'); lb.setAttribute('font-size','9'); lb.setAttribute('text-anchor','middle');
       lb.setAttribute('font-weight','700');
-      lb.textContent=ag.labels.slice(0,2).join(', ')+(ag.labels.length>2?' …':'');
+      var lbTxt=ag.labels.slice(0,2).join(', ')+(ag.labels.length>2?' …':'');
+      var lbX=(x1+x2)/2, lbY=(y1+y2)/2-6, lbW=lbTxt.length*6+14;
+      var lbBg=document.createElementNS('http://www.w3.org/2000/svg','rect');
+      lbBg.setAttribute('x',lbX-lbW/2); lbBg.setAttribute('y',lbY-12); lbBg.setAttribute('width',lbW); lbBg.setAttribute('height',16);
+      lbBg.setAttribute('rx','8'); lbBg.setAttribute('fill','#fff7e0'); lbBg.setAttribute('stroke','#8a6d1f'); lbBg.setAttribute('stroke-width','1');
+      content.appendChild(lbBg);
+      lb.textContent=lbTxt; lb.setAttribute('x',lbX); lb.setAttribute('y',lbY);
       content.appendChild(lb);
     }
   });
@@ -984,12 +1079,6 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
     laneArrow.setAttribute('stroke','#5a4a3a'); laneArrow.setAttribute('stroke-width','3');
     laneArrow.setAttribute('marker-end','url(#flowArrowOrth)');
     content.appendChild(laneArrow);
-    if(laneLabel){
-      const lb=document.createElementNS('http://www.w3.org/2000/svg','text');
-      lb.setAttribute('x',(frA.x+frA.w+frB.x)/2); lb.setAttribute('y',midY-6);
-      lb.setAttribute('fill','#5a4a3a'); lb.setAttribute('font-size','9'); lb.setAttribute('text-anchor','middle');
-      lb.setAttribute('font-weight','700'); lb.textContent=laneLabel; content.appendChild(lb);
-    }
   }
   /* ---- Draw puzzle cluster frames (simple highlight) ---- */
   (clusters||[]).forEach(function(cl){
@@ -1024,27 +1113,43 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
       g.setAttribute('class','trgflow-node'+(sel===cardId?' sel':''));
       g.setAttribute('data-tfid',cardId); g.setAttribute('transform',`translate(${p.x},${p.y})`);
       g.style.cursor='pointer';
+      var isObj=cardId.indexOf('obj:')===0;
       var rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
       rect.setAttribute('width',CFG_CARD_W); rect.setAttribute('height',CFG_CARD_H); rect.setAttribute('rx',CFG_CARD_RX);
-      rect.setAttribute('fill','#f5efe4'); rect.setAttribute('stroke',border);
-      rect.setAttribute('stroke-width',sel===cardId?'2.5':'1.2'); g.appendChild(rect);
-      var name=String(t.name||T('unnamed'));
+      var setsObj=(t.actions||[]).some(function(a){ return a.id==='setObjectiveText'; });
+      if(isObj){
+        var band=document.createElementNS('http://www.w3.org/2000/svg','rect');
+        band.setAttribute('x',0); band.setAttribute('y',0); band.setAttribute('width',CFG_CARD_W); band.setAttribute('height',18);
+        band.setAttribute('rx',CFG_CARD_RX); band.setAttribute('fill','#2f6fbf'); band.setAttribute('class','trgflow-objband');
+        band.style.setProperty('fill','#2f6fbf','important');
+        var bl=document.createElementNS('http://www.w3.org/2000/svg','text');
+        bl.setAttribute('x',10); bl.setAttribute('y',13); bl.setAttribute('fill','#ffffff'); bl.setAttribute('font-size','9'); bl.setAttribute('font-weight','700');
+        bl.textContent='OBJECTIVE';
+      }
+      rect.setAttribute('fill',isObj?'#b9d5f7':'#f5efe4'); rect.setAttribute('stroke',(isObj||setsObj)?'#2f6fbf':border);
+      if(isObj){ rect.style.setProperty('fill','#b9d5f7','important'); rect.style.setProperty('stroke','#2f6fbf','important'); }
+      rect.setAttribute('stroke-width',sel===cardId?'2.5':((isObj||setsObj)?'2.5':'1.2')); g.appendChild(rect);
+      if(isObj){ g.appendChild(band); g.appendChild(bl); }
+      var name=isObj?trgFlowObjTitle(t):trgFlowHuman(t.name||T('unnamed'));
       var disp=name.length>34?name.slice(0,31)+'…':name;
       var t1=document.createElementNS('http://www.w3.org/2000/svg','text');
-      t1.setAttribute('x',10); t1.setAttribute('y',20);
+      t1.setAttribute('x',10); t1.setAttribute('y',isObj?36:20);
       t1.setAttribute('fill','#2a241c'); t1.setAttribute('font-weight','700'); t1.setAttribute('font-size','12');
       t1.textContent=disp; t1.setAttribute('title',name); g.appendChild(t1);
-      var ev=evById[t.event?.id];
-      var evLab=ev?fraseDe(ev,t.event.params||{}):T('noEvent');
-      var t2=document.createElementNS('http://www.w3.org/2000/svg','text');
-      t2.setAttribute('x',10); t2.setAttribute('y',38);
-      t2.setAttribute('fill','#6a5a4a'); t2.setAttribute('font-size','9.5');
-      t2.textContent=evLab.length>46?evLab.slice(0,43)+'…':evLab; g.appendChild(t2);
+      var ev=isObj?null:evById[t.event?.id];
+      var evRaw=ev?fraseDe(ev,t.event.params||{}):T('noEvent');
+      var evLines=isObj?trgFlowWrapText(String(t.text||''),44,3):[String(evRaw).replace(/<[^>]+>/g,'')];
+      evLines.forEach(function(line,li){
+        var t2=document.createElementNS('http://www.w3.org/2000/svg','text');
+        t2.setAttribute('x',10); t2.setAttribute('y',isObj?50+li*11:38+li*12);
+        t2.setAttribute('fill','#6a5a4a'); t2.setAttribute('font-size','9.5');
+        t2.textContent=line.length>46?line.slice(0,43)+'…':line; g.appendChild(t2);
+      });
       var ac=t.actions||[];
       var t3=document.createElementNS('http://www.w3.org/2000/svg','text');
       t3.setAttribute('x',10); t3.setAttribute('y',CFG_CARD_H-12);
       t3.setAttribute('fill','#6a5a4a'); t3.setAttribute('font-size','9.5');
-      t3.textContent=T('actionCount',ac.length)+(t.once?' · '+T('onceOnly'):''); g.appendChild(t3);
+      t3.textContent=isObj?(trgFlowRequirement(t)||'Objective'):(ac.length+' steps'+(t.once?' · '+T('onceOnly'):'')); g.appendChild(t3);
       if(t.once){
         var c=document.createElementNS('http://www.w3.org/2000/svg','circle');
         c.setAttribute('cx',CFG_CARD_W-12); c.setAttribute('cy',18); c.setAttribute('r',6);
@@ -1338,6 +1443,20 @@ function trgFlowSVG(stage,nodes,edges){
   });
   return svg;
 }
+/* Saved node and group positions belong to one map. Switch them when the loaded map changes. */
+function trgFlowMapKey(snap){
+  const str=snap.objectives.map(function(o){ return o.id+'|'+o.text; }).join('#')+'@'+snap.triggers.map(function(t){ return t.id; }).join(',');
+  let h=0; for(let i=0;i<str.length;i++){ h=(h*31+str.charCodeAt(i))|0; }
+  return 'm'+(h>>>0).toString(36);
+}
+function trgFlowActivateMap(snap){
+  const key=trgFlowMapKey(snap);
+  if(trgFlow.mapKey===key) return;
+  trgFlow.maps=trgFlow.maps||{};
+  if(trgFlow.mapKey){ trgFlow.maps[trgFlow.mapKey]={pos:trgFlow.pos||{}, laneOff:trgFlow.laneOff||{}, subOff:trgFlow.subOff||{}}; }
+  const m=trgFlow.maps[key]||{pos:{},laneOff:{},subOff:{}};
+  trgFlow.pos=m.pos; trgFlow.laneOff=m.laneOff; trgFlow.subOff=m.subOff; trgFlow.mapKey=key;
+}
 function trgFlowOffset(type,key){
   const b=(type==='lane'?trgFlow.laneOff:trgFlow.subOff)||{};
   const base=b[key]||{dx:0,dy:0};
@@ -1419,7 +1538,9 @@ function renderTriggersFlow(el){
   hint.textContent=FL('Arrastra el fondo para desplazar · Ctrl + arrastrar un grupo para moverlo (⌘ en Mac)','Drag background to pan · Ctrl + drag a group to move it (⌘ on Mac)');
   stage.appendChild(hint);
   let svg=null;
-  const redraw=()=>{ if(svg) svg.remove(); const snap=trgModel.build(state); const laneResult=trgModel.assignLanes(snap); const edgeResult=trgModel.buildEdges(snap); const clusterResult=trgModel.detectPuzzleClusters(snap); trgFlow.laneResult=laneResult; trgFlow.layout=trgFlowGroupedLayout(snap,laneResult,{edges:edgeResult.edges}); svg=trgFlowGroupedSVG(snap,laneResult,edgeResult.edges,clusterResult.clusters,{zoom:trgFlow.zoom,panX:trgFlow.panX,panY:trgFlow.panY,sel:trgFlow.sel,layout:trgFlow.layout}); stage.appendChild(svg); wireStage(svg); return svg; };
+  const redraw=()=>{ if(svg) svg.remove(); const snap=trgModel.build(state); const laneResult=trgModel.assignLanes(snap); const edgeResult=trgModel.buildEdges(snap); const clusterResult=trgModel.detectPuzzleClusters(snap); trgFlow.laneResult=laneResult; trgFlowActivateMap(snap);
+    trgFlow.layout=trgFlowGroupedLayout(snap,laneResult,{edges:edgeResult.edges});
+    trgFlowRenderStory(stage, snap, laneResult); svg=trgFlowGroupedSVG(snap,laneResult,edgeResult.edges,clusterResult.clusters,{zoom:trgFlow.zoom,panX:trgFlow.panX,panY:trgFlow.panY,sel:trgFlow.sel,layout:trgFlow.layout}); stage.appendChild(svg); wireStage(svg); return svg; };
   trgFlow._redraw=function(){ svg=redraw(); };
   svg=redraw();
 
@@ -1454,7 +1575,7 @@ function renderTriggersFlow(el){
 
   if(lista.length && !trgFlow.hasCentered){ trgFlowFitGrouped(stage,svg,trgFlow.laneResult,trgFlow.layout); }
 
-  const setDetail=id=>{ trgFlow.sel=id; trgFlowSave(); renderRight(); };
+  const setDetail=id=>{ if(id.indexOf('obj:')===0) return; trgFlow.sel=id; trgFlowSave(); renderRight(); };
   const clearDetail=()=>{ trgFlow.sel=null; trgFlowSave(); renderRight(); };
 
   function wireStage(svg){
@@ -1544,7 +1665,9 @@ function renderTriggerFlowSVG(container){
   hint.textContent=FL('Arrastra el fondo para desplazar · Ctrl + arrastrar un grupo para moverlo (⌘ en Mac)','Drag background to pan · Ctrl + drag a group to move it (⌘ on Mac)');
   stage.appendChild(hint);
   let svg=null;
-  const redraw=()=>{ if(svg) svg.remove(); const snap=trgModel.build(state); const laneResult=trgModel.assignLanes(snap); const edgeResult=trgModel.buildEdges(snap); const clusterResult=trgModel.detectPuzzleClusters(snap); trgFlow.laneResult=laneResult; trgFlow.layout=trgFlowGroupedLayout(snap,laneResult,{edges:edgeResult.edges}); svg=trgFlowGroupedSVG(snap,laneResult,edgeResult.edges,clusterResult.clusters,{zoom:trgFlow.zoom,panX:trgFlow.panX,panY:trgFlow.panY,sel:trgFlow.sel,layout:trgFlow.layout}); stage.appendChild(svg); wireStage(svg); return svg; };
+  const redraw=()=>{ if(svg) svg.remove(); const snap=trgModel.build(state); const laneResult=trgModel.assignLanes(snap); const edgeResult=trgModel.buildEdges(snap); const clusterResult=trgModel.detectPuzzleClusters(snap); trgFlow.laneResult=laneResult; trgFlowActivateMap(snap);
+    trgFlow.layout=trgFlowGroupedLayout(snap,laneResult,{edges:edgeResult.edges});
+    trgFlowRenderStory(stage, snap, laneResult); svg=trgFlowGroupedSVG(snap,laneResult,edgeResult.edges,clusterResult.clusters,{zoom:trgFlow.zoom,panX:trgFlow.panX,panY:trgFlow.panY,sel:trgFlow.sel,layout:trgFlow.layout}); stage.appendChild(svg); wireStage(svg); return svg; };
   trgFlow._redraw=function(){ svg=redraw(); };
   svg=redraw();
   if(!trgFlow._win){
@@ -1596,7 +1719,7 @@ function renderTriggerFlowSVG(container){
   }
   const lista=state.triggers;
   if(lista.length && !trgFlow.hasCentered){ trgFlowFitGrouped(stage,svg,trgFlow.laneResult,trgFlow.layout); }
-  const setDetail=id=>{ trgFlow.sel=id; trgFlowSave(); renderRight(); };
+  const setDetail=id=>{ if(id.indexOf('obj:')===0) return; trgFlow.sel=id; trgFlowSave(); renderRight(); };
   const clearDetail=()=>{ trgFlow.sel=null; trgFlowSave(); renderRight(); };
   function wireStage(svg){
     trgFlow.curSvg=svg; trgFlow.curContent=svg.querySelector('g');
