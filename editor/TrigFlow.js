@@ -1992,6 +1992,8 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
       }
       rect.setAttribute('fill',isObj?'#b9d5f7':'#f5efe4'); rect.setAttribute('stroke',(isObj||setsObj)?'#2f6fbf':border);
       if(isObj){ rect.style.setProperty('fill','#b9d5f7','important'); rect.style.setProperty('stroke','#2f6fbf','important'); }
+      /* A trigger with no actions yet (e.g. from + New trigger) gets a mild red so it stands out. */
+      if(!isObj && !isArea && !(t.actions||[]).length){ rect.setAttribute('fill','#f6d5d0'); rect.setAttribute('stroke','#6e1a12'); rect.setAttribute('stroke-width','2.5'); rect.style.setProperty('fill','#f6d5d0','important'); rect.style.setProperty('stroke','#6e1a12','important'); }
       if(isArea){ rect.setAttribute('fill','#d4efe8'); rect.setAttribute('stroke','#2a7f6f'); rect.style.setProperty('fill','#d4efe8','important'); rect.style.setProperty('stroke','#2a7f6f','important'); }
       rect.setAttribute('stroke-width',sel===cardId?'2.5':((isObj||setsObj||isArea)?'2.5':'1.2')); g.appendChild(rect);
       if(isObj){ g.appendChild(band); g.appendChild(bl); }
@@ -2731,6 +2733,7 @@ function renderTriggerFlowSVG(container){
   const modeBtn=mkBtn(trgFlow.detail==='advanced'?FL('Modo: avanzado','Mode: advanced'):FL('Modo: básico','Mode: basic'),'trgflow-btn-mode',FL('Alternar entre básico y avanzado','Toggle basic and advanced'));
   mkBtn(FL('Exportar PNG','Export PNG'),'trgflow-btn-png',FL('Guardar el diagrama como imagen','Save the chart as an image'));
   mkBtn(FL('+ Nuevo trigger','+ New trigger'),'trgflow-btn-add primary',FL('Nuevo trigger','New trigger'));
+  toolbar.querySelector('.trgflow-btn-add').onclick=()=>{ cambio(()=>state.triggers.push({id:'t'+Date.now().toString(36),name:T('newTrigger'),once:true,event:{id:'mapStart',params:{}},conditions:[],actions:[]})); trgFlow.sel=null; if(trgFlow._redraw){ trgFlow._redraw(); } renderRight(); };
   mkBtn(FL('× Cerrar','× Close'),'trgflow-btn-close',FL('Cerrar el diagrama de flujo','Close flow chart'));
   const hint=document.createElement('div'); hint.className='trgflow-hint';
   hint.style.cssText='position:absolute;left:8px;top:44px;z-index:50;font:11px sans-serif;color:var(--dim);background:var(--panel);padding:3px 8px;border-radius:4px;pointer-events:none;';
