@@ -2528,7 +2528,15 @@ function showObjectiveDetailInRightPanel(oi){
   bindParams(detail);
 }
 
+/* Remember which trigger is open, so the editor can be reopened after a picker closes. */
+function reselectTrgFlow(){
+  if(trgFlow.selIdx==null || !state.triggers[trgFlow.selIdx] || !document.getElementById('rpanel')) return false;
+  if(trgFlow._redraw) trgFlow._redraw();
+  showTriggerDetailInRightPanel(trgFlow.selIdx);
+  return true;
+}
 function showTriggerDetailInRightPanel(idx){
+  trgFlow.selIdx=idx;
   const t=state.triggers[idx]; if(!t) return;
   const rpanel=document.getElementById('rpanel'); if(!rpanel) return;
   // Quitar detalle previo si existe
@@ -2541,7 +2549,18 @@ function showTriggerDetailInRightPanel(idx){
   trgFlowDetail(detail,idx);
   // Sobrescribir los botones que llaman a renderRight() para que refresquen el panel derecho
   const tfDel=detail.querySelector('#tfDel'); if(tfDel) tfDel.onclick=()=>{ cambio(()=>{ state.triggers.splice(idx,1); }); trgFlow.sel=null; detail.remove(); renderRight(); };
-  const tfAdv=detail.querySelector('#tfAdv'); if(tfAdv) tfAdv.onclick=()=>{ ponerModoTrg('advanced'); trgOpen=idx; renderRight(); };
+  /* Name: each keystroke updates the trigger; leaving the field saves it and refreshes the chart. */
+  const nameIn=detail.querySelector('input[data-pk="trg|'+idx+'|name"]');
+  if(nameIn){
+    nameIn.oninput=()=>{ state.triggers[idx].name=nameIn.value; };
+    nameIn.onchange=()=>{ cambio(()=>{ state.triggers[idx].name=nameIn.value; }); if(trgFlow._redraw) trgFlow._redraw(); };
+  }
+  /* Change: saves the name first, then opens the full editor. */
+  const tfAdv=detail.querySelector('#tfAdv'); if(tfAdv) tfAdv.onclick=()=>{
+    const v=nameIn ? nameIn.value : null;
+    cambio(()=>{ if(v!==null) state.triggers[idx].name=v; });
+    ponerModoTrg('advanced'); trgOpen=idx; renderRight();
+  };
   detail.querySelectorAll('[data-tfcdel]').forEach(b=>{ b.onclick=()=>{ const [i,ci]=b.dataset.tfcdel.split('|').map(Number); cambio(()=>{ state.triggers[i].conditions.splice(ci,1); }); showTriggerDetailInRightPanel(i); }; });
   detail.querySelectorAll('[data-tfadel]').forEach(b=>{ b.onclick=()=>{ const [i,ai]=b.dataset.tfadel.split('|').map(Number); cambio(()=>{ state.triggers[i].actions.splice(ai,1); }); showTriggerDetailInRightPanel(i); }; });
   detail.querySelectorAll('[data-tfaup]').forEach(b=>{ b.onclick=()=>{ const [i,ai]=b.dataset.tfaup.split('|').map(Number); const A=state.triggers[i].actions; cambio(()=>{ [A[ai-1],A[ai]]=[A[ai],A[ai-1]]; }); showTriggerDetailInRightPanel(i); }; });

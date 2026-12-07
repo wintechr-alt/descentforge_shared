@@ -6747,13 +6747,13 @@ function pickerHTML(items,attr,ph){
     <div class="objlist" id="plist"></div>`;
 }
 function wirePicker(items,attr,onPick){
-  const list=document.getElementById('plist'); let cf='',q='';
+  const list=document.getElementById('plist'); let cf='',q=''; const inFlowDetail=!!document.querySelector('.trgflow-right-detail');
   const paint=()=>{ list.innerHTML=items.filter(x=>(!cf||x.cat===cf)&&(!q||L(x,'name').toLowerCase().includes(q)))
       .map(x=>`<button class="objitem" ${attr}="${esc(x.id)}">
         <div class="bd"><b>${esc(L(x,'name'))}</b>${x.engine?`<small>${esc(x.engine)}</small>`:''}</div>
         ${x.mod==='mesa'?`<span class="tag w" title="${esc(T('accionMesaHelp'))}">${T('accionMesa')}</span>`:''}
         <span class="cat">${esc(L(x,'cat'))}</span></button>`).join('')||`<p class="empty">${T('noResults')}</p>`;
-    list.querySelectorAll(`[${attr}]`).forEach(b=>b.onclick=()=>{ cambio(()=>onPick(b.getAttribute(attr))); dlg.close(); renderRight(); }); };
+    list.querySelectorAll(`[${attr}]`).forEach(b=>b.onclick=()=>{ cambio(()=>onPick(b.getAttribute(attr))); dlg.close(); if(inFlowDetail && typeof reselectTrgFlow==='function' && reselectTrgFlow()) return; renderRight(); }); };
   list.onclick=e=>{ const w=e.target.closest('[data-ckey]'); if(!w) return;
     keyGatherWizard(); }
   document.querySelectorAll('[data-cf]').forEach(b=>b.onclick=()=>{
@@ -6762,6 +6762,7 @@ function wirePicker(items,attr,onPick){
   paint();
 }
 function openEventPicker(ti){
+  trgOpen=ti; rtab='trg';
   openDlg(T('dlgWhen'),pickerHTML(TRG.events,'data-ev',T('searchEvent')));
   wirePicker(TRG.events,'data-ev',id=>{ const d=evById[id];
     state.triggers[ti].event={id,params:defParams(d)}; });
@@ -6770,11 +6771,13 @@ function openEventPicker(ti){
    «solo si»). La segunda lista no existe hasta que se le añade algo, para que un
    disparador sin «si no» se exporte igual que siempre. */
 function openActionPicker(ti,rama='actions'){
+  trgOpen=ti; rtab='trg';
   openDlg(T('dlgWhat'),pickerHTML(TRG.actions.filter(a=>!a.hidden),'data-ac',T('searchAction')));
   wirePicker(TRG.actions.filter(a=>!a.hidden),'data-ac',id=>{ const d=acById[id], t=state.triggers[ti];
     (t[rama]=t[rama]||[]).push({id,params:defParams(d)}); });
 }
 function openCondPicker(ti){
+  trgOpen=ti; rtab='trg';
   openDlg(T('dlgCond'),pickerHTML(TRG.conditions,'data-cd',T('searchCond')));
   wirePicker(TRG.conditions,'data-cd',id=>{ const d=cdById[id];
     state.triggers[ti].conditions.push({id,params:defParams(d)}); });
