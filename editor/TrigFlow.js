@@ -1932,7 +1932,7 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
     var xs=[], ys=[];
     ids.forEach(function(id){ var p=cardPos.get(id); if(p){ xs.push(p.x); ys.push(p.y); } });
     if(xs.length===0) return;
-    var minX=Math.min.apply(null,xs)-8, minY=Math.min.apply(null,ys)-8;
+    var minX=Math.min.apply(null,xs)-8, minY=Math.min.apply(null,ys)-30; /* room for the title above the cards */
     var maxX=Math.max.apply(null,xs)+CFG_CARD_W+8, maxY=Math.max.apply(null,ys)+CFG_CARD_H+8;
     var g=document.createElementNS('http://www.w3.org/2000/svg','g');
     g.setAttribute('class','trgflow-cluster'); g.setAttribute('data-cid',cl.id);
