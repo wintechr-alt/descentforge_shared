@@ -1658,13 +1658,26 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
   });
 
   /* ---- Group boxes: cards that feed the same targets from the same column ---- */
+  var pendingLabels=[];
   layout.groupBoxes.forEach(function(gb){
     var r=document.createElementNS('http://www.w3.org/2000/svg','rect');
     r.setAttribute('x',gb.x); r.setAttribute('y',gb.y); r.setAttribute('width',gb.w); r.setAttribute('height',gb.h);
     r.setAttribute('rx',CFG_CARD_RX+2); r.setAttribute('fill','#f3e7c9'); r.setAttribute('fill-opacity','0.9');
     r.setAttribute('data-group','gbox'); r.setAttribute('data-key',gb.key); r.style.cursor='move';
     if(gb.kind==='collect'){ r.setAttribute('fill','#fbf1d6'); r.setAttribute('fill-opacity','1'); r.setAttribute('stroke','#8a6d1f'); r.setAttribute('stroke-width','2.5'); r.setAttribute('stroke-dasharray','none'); }
-    if(gb.label){ var gt=document.createElementNS('http://www.w3.org/2000/svg','text'); gt.setAttribute('x',gb.x+8); gt.setAttribute('y',gb.y+14); gt.setAttribute('fill','#5a4a3a'); gt.setAttribute('font-size','10'); gt.setAttribute('font-weight','700'); gt.textContent=gb.label; content.appendChild(gt); }
+    if(gb.label){
+      var lg=document.createElementNS('http://www.w3.org/2000/svg','g');
+      var lw=Math.min(gb.w-16, gb.label.length*6.4+14);
+      var lb=document.createElementNS('http://www.w3.org/2000/svg','rect');
+      lb.setAttribute('x',gb.x+6); lb.setAttribute('y',gb.y+2); lb.setAttribute('width',lw); lb.setAttribute('height',17); lb.setAttribute('rx',4);
+      lb.setAttribute('fill','#fff8e8'); lb.setAttribute('stroke','#8a6d1f'); lb.setAttribute('stroke-width','1');
+      lg.appendChild(lb);
+      var gt=document.createElementNS('http://www.w3.org/2000/svg','text');
+      gt.setAttribute('x',gb.x+12); gt.setAttribute('y',gb.y+14); gt.setAttribute('font-size','11'); gt.setAttribute('font-weight','700');
+      gt.style.setProperty('fill','#2a241c','important'); gt.style.setProperty('opacity','1','important');
+      gt.textContent=gb.label; lg.appendChild(gt);
+      pendingLabels.push(lg);
+    }
     r.setAttribute('stroke','#8a6d1f'); r.setAttribute('stroke-width','1.2'); r.setAttribute('stroke-dasharray','5 3');
     content.appendChild(r);
   });
@@ -1672,9 +1685,14 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
   /* ---- Draw orthogonal edges (before nodes) ---- */
   const edgeCount=new Map();
   /* Links inside one group box are already shown by the box, so they aren't drawn again. */
+  /* A link that crosses a group edge (group to group, group to node, or node to group) is drawn
+     from the box, not from the card inside it. */
+  const bothGrouped=function(e){
+    const a=layout.groupOf && layout.groupOf.get(e.from), b=layout.groupOf && layout.groupOf.get(e.to);
+    return (!!a || !!b) && a!==b;
+  };
   const sameGroupEdge=function(e){
-    const a=layout.groupOf && layout.groupOf.get(e.from);
-    if(!!a && a===layout.groupOf.get(e.to)) return true;
+    if(bothGrouped(e)) return true; /* drawn box to box below */
     /* A variable link that points back to an earlier card is state wiring, not flow: hide it. */
     const pf=trgFlowGroupedNodePos(e.from,layout,laneResult), pt=trgFlowGroupedNodePos(e.to,layout,laneResult);
     return e.type!=='obj' && !!pf && !!pt && pt.x<pf.x;
@@ -1747,20 +1765,17 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
     }
     if(fL && fL===tL){
       var sameBr=layout.subOf.get(e.from) && layout.subOf.get(e.from)===layout.subOf.get(e.to);
-      if(sameBr){
-        var bk=layout.subOf.get(e.from)+'|'+e.type+'|'+e.label;
-        if(!brBundles.has(bk)) brBundles.set(bk,{from:new Set(), to:new Set(), label:String(e.label||'')});
-        brBundles.get(bk).from.add(e.from); brBundles.get(bk).to.add(e.to);
+      /* Same-branch links are drawn one by one below; only links that cross branches use arcs. */
+      if(!sameBr){
+        var fa=anchorOf(e.from), ta=anchorOf(e.to);
+        if(fa && ta && fa.key!==ta.key){
+          var ik=fa.key+'>'+ta.key;
+          if(!innerAgg.has(ik)) innerAgg.set(ik,{from:fa,to:ta,labels:[]});
+          var il=innerAgg.get(ik).labels;
+          if(e.label && il.indexOf(e.label)<0) il.push(e.label);
+        }
         return;
       }
-      var fa=anchorOf(e.from), ta=anchorOf(e.to);
-      if(fa && ta && fa.key!==ta.key){
-        var ik=fa.key+'>'+ta.key;
-        if(!innerAgg.has(ik)) innerAgg.set(ik,{from:fa,to:ta,labels:[]});
-        var il=innerAgg.get(ik).labels;
-        if(e.label && il.indexOf(e.label)<0) il.push(e.label);
-      }
-      return;
     }
     var sameLane=false;
     laneOrder.forEach(function(lane){
@@ -1927,7 +1942,8 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
     content.appendChild(laneArrow);
   }
   /* ---- Draw puzzle cluster frames (simple highlight) ---- */
-  (clusters||[]).forEach(function(cl){
+  /* Cluster frames are not drawn: the choice group box covers the same cards. */
+  (clusters||[]).forEach(function(cl){ if(true) return;
     var ids=cl.members||[];
     var xs=[], ys=[];
     ids.forEach(function(id){ var p=cardPos.get(id); if(p){ xs.push(p.x); ys.push(p.y); } });
@@ -2089,6 +2105,37 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
       content.appendChild(g);
     });
   });
+  /* Group to group: one arrow per pair of boxes, from the first box's right side to the second's left. */
+  (function(){
+    const anchorOf=function(id){
+      const g=layout.groupOf.get(id);
+      if(g){ const gb=layout.groupBoxes.get(g); return gb ? {key:g, x:gb.x, y:gb.y, w:gb.w, h:gb.h} : null; }
+      const pos=trgFlowGroupedNodePos(id,layout,laneResult);
+      return pos ? {key:id, x:pos.x, y:pos.y, w:pos.w||CFG_CARD_W, h:pos.h||CFG_CARD_H} : null;
+    };
+    const pairs=new Map();
+    edges.forEach(function(e){
+      if(!bothGrouped(e)) return;
+      const fk=layout.groupOf.get(e.from)||e.from, tk=layout.groupOf.get(e.to)||e.to;
+      const k=fk+'>'+tk;
+      if(!pairs.has(k)) pairs.set(k,{from:e.from, to:e.to});
+    });
+    pairs.forEach(function(pr){
+      const A=anchorOf(pr.from), B=anchorOf(pr.to);
+      if(!A||!B||B.x<A.x+A.w-1) return;
+      const x1=A.x+A.w, y1=A.y+A.h/2, x2=B.x, y2=B.y+B.h/2;
+      const el=document.createElementNS('http://www.w3.org/2000/svg','path');
+      el.setAttribute('d',trgFlowCurve(x1,y1,x2,y2,trgFlowGroupBulge(y1,y2)));
+      el.setAttribute('fill','none'); el.setAttribute('stroke','#8a6d1f'); el.setAttribute('stroke-width','2');
+      el.setAttribute('marker-end','url(#flowArrowOrth)'); el.setAttribute('class','trgflow-edge');
+      el.setAttribute('data-from',A.key); el.setAttribute('data-to',B.key);
+      content.appendChild(el);
+    });
+  })();
+
+  /* Group titles go on top of everything, so no box or frame can cover them. */
+  pendingLabels.forEach(function(t){ content.appendChild(t); });
+
   /* Every link gets a hover label and a hit area on its stroke, so any arrow can be identified. */
   svg.querySelectorAll('path.trgflow-edge, path[data-from]').forEach(function(p){
     if(!p.querySelector('title')){
