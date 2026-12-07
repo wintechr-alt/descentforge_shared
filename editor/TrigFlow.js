@@ -321,6 +321,29 @@ const trgModel=(function(){
       });
     })();
 
+    /* Stray triggers: a card alone in a lane with no objective joins the lane of the
+       trigger that unlocks its door, or the trigger that writes the variable it reads. */
+    (function(){
+      const countIn=new Map();
+      snapshot.triggers.forEach(function(t){ const l=nodeLane.get(t.id); countIn.set(l,(countIn.get(l)||0)+1); });
+      const hasObj=function(l){ return Array.from(nodeLane.keys()).some(function(k){ return String(k).indexOf('obj:')===0 && nodeLane.get(k)===l; }); };
+      snapshot.triggers.forEach(function(t){
+        const l=nodeLane.get(t.id);
+        if(!l || countIn.get(l)!==1 || hasObj(l)) return;
+        const ev=t.event||{}, ep=ev.params||{};
+        let target;
+        if(ev.id==='doorOpened' && ep.interactable!==undefined){
+          const u=snapshot.triggers.find(function(x){ return x.id!==t.id && (x.actions||[]).some(function(a){ return a.id==='unlockDoor' && a.params && a.params.interactable===ep.interactable; }); });
+          if(u) target=nodeLane.get(u.id);
+        }
+        if(!target && ev.id==='variableAbove' && ep.var!==undefined){
+          const w=snapshot.triggers.find(function(x){ return x.id!==t.id && (x.actions||[]).some(function(a){ return (a.id==='addVariable'||a.id==='setVariable') && a.params && a.params.var===ep.var; }); });
+          if(w) target=nodeLane.get(w.id);
+        }
+        if(target && target!==l && target!=='unassigned'){ nodeLane.set(t.id, target); }
+      });
+    })();
+
     /* A trigger that reveals or spawns a group joins the lane of the objective for that group. */
     snapshot.triggers.forEach(function(t){
       if(nodeLane.get(t.id)!=='unassigned') return;
@@ -414,6 +437,75 @@ const trgModel=(function(){
         members.forEach(function(id){ nodeLane.set(id, name); });
       });
     }
+
+    /* Enemy triggers: a trigger that acts on an enemy, or on a group an objective is about,
+       joins that objective's lane. A choice prompt then joins the lane of its outcomes. */
+    (function(){
+      const ENEMY_ACTS=new Set(['spawnEnemyAt','damageEnemy','healEnemy','removeEnemy','addWeakness','addResistance']);
+      const isUn=function(id){ const l=nodeLane.get(id); return !!l && l.indexOf('unassigned')===0; };
+      const moveTo=function(id,tgt){
+        const old=nodeLane.get(id);
+        if(lanes.has(old)) lanes.set(old, lanes.get(old).filter(function(x){ return x!==id; }));
+        lanes.get(tgt).push(id); nodeLane.set(id,tgt);
+      };
+      const laneForEnemy=function(eid){
+        const e=(snapshot.enemies||[]).find(function(x){ return x.enemy===eid; });
+        const grp=e ? e.group : undefined;
+        const ob=(snapshot.objectives||[]).find(function(o){
+          const p=o.params||{};
+          return (p.enemy!==undefined && String(p.enemy)===String(eid)) || (grp!==undefined && p.group!==undefined && String(p.group)===String(grp));
+        });
+        return ob ? nodeLane.get('obj:'+ob.id) : undefined;
+      };
+      snapshot.triggers.forEach(function(t){
+        if(!isUn(t.id)) return;
+        const ev=t.event||{}, ep=ev.params||{};
+        let tgt;
+        if(ev.id==='groupDefeated' && ep.group!==undefined){
+          const ob=(snapshot.objectives||[]).find(function(o){ return (o.params||{}).group!==undefined && String(o.params.group)===String(ep.group); });
+          if(ob) tgt=nodeLane.get('obj:'+ob.id);
+          if(!tgt){ const m=(snapshot.enemies||[]).find(function(x){ return String(x.group)===String(ep.group); }); if(m) tgt=laneForEnemy(m.enemy); }
+        }
+        if(!tgt) (t.actions||[]).forEach(function(a){
+          const p=a.params||{};
+          if(!tgt && ENEMY_ACTS.has(a.id) && p.enemy!==undefined) tgt=laneForEnemy(p.enemy);
+        });
+        if(tgt && lanes.has(tgt) && tgt.indexOf('unassigned')!==0) moveTo(t.id,tgt);
+      });
+      snapshot.triggers.forEach(function(t){
+        if(!isUn(t.id)) return;
+        const prompts=(t.actions||[]).filter(function(a){ return a.id==='askYesNo' && a.params && a.params.var!==undefined; });
+        if(!prompts.length) return;
+        const v=prompts[0].params.var;
+        const out=snapshot.triggers.find(function(x){ return (x.event||{}).id==='varChanged' && ((x.event||{}).params||{}).var===v && !isUn(x.id); });
+        if(out){ const tgt=nodeLane.get(out.id); if(lanes.has(tgt)) moveTo(t.id,tgt); }
+      });
+    })();
+
+    /* Stray triggers: a lone trigger in an unassigned lane joins the lane of the trigger
+       that unlocks its door, or the trigger that writes the variable it reads. */
+    (function(){
+      Array.from(lanes.keys()).filter(function(k){ return k.indexOf('unassigned')===0; }).forEach(function(k){
+        const mem=lanes.get(k);
+        if(!mem || mem.length!==1) return;
+        const t=snapshot.triggers.find(function(x){ return x.id===mem[0]; });
+        if(!t) return;
+        const ev=t.event||{}, ep=ev.params||{};
+        let tgt;
+        if(ev.id==='doorOpened' && ep.interactable!==undefined){
+          const u=snapshot.triggers.find(function(x){ return x.id!==t.id && (x.actions||[]).some(function(a){ return a.id==='unlockDoor' && a.params && a.params.interactable===ep.interactable; }); });
+          if(u) tgt=nodeLane.get(u.id);
+        }
+        if(!tgt && ev.id==='variableAbove' && ep.var!==undefined){
+          const w=snapshot.triggers.find(function(x){ return x.id!==t.id && (x.actions||[]).some(function(a){ return (a.id==='addVariable'||a.id==='setVariable') && a.params && a.params.var===ep.var; }); });
+          if(w) tgt=nodeLane.get(w.id);
+        }
+        if(tgt && tgt.indexOf('unassigned')!==0 && lanes.has(tgt)){
+          lanes.set(k,[]); lanes.get(tgt).push(t.id); nodeLane.set(t.id,tgt);
+        }
+      });
+      Array.from(lanes.keys()).filter(function(k){ return k.indexOf('unassigned')===0 && lanes.get(k).length===0; }).forEach(function(k){ lanes.delete(k); });
+    })();
 
     /* Deterministic lane order: setup, primary by index, optional, defeat, victory, unassigned groups. */
     var laneOrder = [];
@@ -730,6 +822,48 @@ const trgModel=(function(){
     return out;
   }
 
+  /* Summary cards: triggers in one lane with the same event and actions become one card.
+     The card lists each member, and each line opens that trigger in the right panel. */
+  function applyMerges(snap, laneResult, edgeResult){
+    const nodeLane=laneResult.nodeLane, lanes=laneResult.lanes;
+    const sig=function(t){ return (t.event&&t.event.id)+'|'+JSON.stringify((t.actions||[]).map(function(a){ return [a.id,a.params]; })); };
+    const groups=new Map();
+    snap.triggers.forEach(function(t){
+      if(!t.event || t.event.id==='mapStart') return;
+      const l=nodeLane.get(t.id); if(!l || l==='setup') return;
+      const k=l+'|'+sig(t); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(t);
+    });
+    const remap=new Map(), drop=new Set(), added=[];
+    groups.forEach(function(ms){
+      if(ms.length<2) return;
+      const first=ms[0], id='merge:'+first.id, lane=nodeLane.get(first.id);
+      const msg=(first.actions||[]).find(function(a){ return a.id==='showMessage'; });
+      const title=msg ? 'Messages' : String(((first.actions||[])[0]||{}).id||'Triggers');
+      added.push({lane:lane, summary:{id:id, name:(first.name||title)+' x'+ms.length, merged:true, members:ms.map(function(m){ return m.id; }),
+        event:first.event, actions:first.actions, conditions:[], once:first.once}});
+      ms.forEach(function(m){ remap.set(m.id,id); drop.add(m.id); });
+    });
+    if(!added.length) return;
+    snap.triggers=snap.triggers.filter(function(t){ return !drop.has(t.id); }).concat(added.map(function(a){ return a.summary; }));
+    const baseById=snap.triggerById;
+    snap.triggerById=function(id){ const s=added.find(function(a){ return a.summary.id===id; }); return s ? s.summary : baseById(id); };
+    added.forEach(function(a){ nodeLane.set(a.summary.id, a.lane); });
+    lanes.forEach(function(ids,l){
+      const out=[], seen=new Set();
+      ids.forEach(function(id){ const r=remap.has(id)?remap.get(id):id; if(!seen.has(r)){ seen.add(r); out.push(r); } });
+      lanes.set(l,out);
+    });
+    const seenE=new Set(), edges=[];
+    edgeResult.edges.forEach(function(e){
+      const f=remap.get(e.from)||e.from, t=remap.get(e.to)||e.to;
+      if(f===t) return;
+      const key=f+'|'+t+'|'+e.type+'|'+(e.label||'');
+      if(seenE.has(key)) return; seenE.add(key);
+      edges.push(Object.assign({}, e, {from:f, to:t}));
+    });
+    edgeResult.edges=edges;
+  }
+
   function detectPatternGroups(snap){
     const trigs=snap.triggers||[];
     const claimed=new Set(), groups=[];
@@ -852,7 +986,7 @@ const trgModel=(function(){
     return {clusters: clusters, triggerCluster: triggerCluster};
   }
 
-  return {build: build, assignLanes: assignLanes, buildEdges: buildEdges, detectPhaseVariable: detectPhaseVariable, detectPuzzleClusters: detectPuzzleClusters, detectPatternGroups: detectPatternGroups, timerEdges: timerEdges, K_VAR: K_VAR, K_GROUP: K_GROUP, K_INT: K_INT, K_OBJ: K_OBJ, K_CHOICE: K_CHOICE};
+  return {build: build, assignLanes: assignLanes, buildEdges: buildEdges, detectPhaseVariable: detectPhaseVariable, detectPuzzleClusters: detectPuzzleClusters, detectPatternGroups: detectPatternGroups, timerEdges: timerEdges, applyMerges: applyMerges, K_VAR: K_VAR, K_GROUP: K_GROUP, K_INT: K_INT, K_OBJ: K_OBJ, K_CHOICE: K_CHOICE};
 })();
 
 /* ================= Trigger flow chart: grouped layout (finish.md) =================
@@ -1395,6 +1529,55 @@ function trgFlowTokenIcon(t){
   return null;
 }
 
+/* Summary card: one card for several triggers. Each line opens that trigger in the right panel. */
+function trgFlowMemberLabel(m){
+  const ev=m.event||{};
+  const def=(typeof evById!=='undefined') ? evById[ev.id] : null;
+  let raw='';
+  try { raw = def ? String(fraseDe(def, ev.params||{})).replace(/<[^>]+>/g,'') : ''; } catch(e) { raw=''; }
+  return raw || ev.id || m.name || m.id;
+}
+function trgFlowDrawMerged(content, cardId, t, p, border){
+  const NS='http://www.w3.org/2000/svg';
+  const g=document.createElementNS(NS,'g');
+  g.setAttribute('class','trgflow-node trgflow-merged'); g.setAttribute('data-tfid',cardId);
+  g.setAttribute('transform',`translate(${p.x},${p.y})`);
+  const outer=document.createElementNS(NS,'rect');
+  outer.setAttribute('width',CFG_CARD_W); outer.setAttribute('height',CFG_CARD_H); outer.setAttribute('rx',CFG_CARD_RX);
+  outer.setAttribute('fill','#efe5cc'); outer.setAttribute('stroke',border||'#8a6d1f'); outer.setAttribute('stroke-width','2');
+  g.appendChild(outer);
+  const text=function(x,y,size,fill,weight,txt){
+    const el=document.createElementNS(NS,'text');
+    el.setAttribute('x',x); el.setAttribute('y',y); el.setAttribute('font-size',size); el.setAttribute('fill',fill);
+    if(weight) el.setAttribute('font-weight',weight);
+    el.textContent=txt; return el;
+  };
+  g.appendChild(text(10,18,'12','#2a241c','700',t.name));
+  const members=(t.members||[]).map(function(id){ return state.triggers.find(function(x){ return x.id===id; }); }).filter(Boolean);
+  const rowH=24, gap=4, top=28;
+  const room=Math.max(1, Math.floor((CFG_CARD_H-top-6)/(rowH+gap)));
+  const shown=members.slice(0, members.length>room ? room-1 : room);
+  shown.forEach(function(m,i){
+    const idx=state.triggers.indexOf(m);
+    const y=top+i*(rowH+gap);
+    const row=document.createElementNS(NS,'rect');
+    row.setAttribute('x',6); row.setAttribute('y',y); row.setAttribute('width',CFG_CARD_W-12); row.setAttribute('height',rowH); row.setAttribute('rx',4);
+    row.setAttribute('fill','#fdf9f0'); row.setAttribute('stroke','#8a6d1f'); row.setAttribute('stroke-width','1');
+    row.style.cursor='pointer';
+    row.addEventListener('mousedown', function(ev){ ev.stopPropagation(); });
+    row.addEventListener('click', function(ev){ ev.stopPropagation(); showTriggerDetailInRightPanel(idx); });
+    g.appendChild(row);
+    const lab=text(12, y+15, '9.5', '#3a2e22', '', (i+1)+'. '+trgFlowMemberLabel(m));
+    lab.style.pointerEvents='none';
+    g.appendChild(lab);
+  });
+  if(members.length>shown.length){
+    const y=top+shown.length*(rowH+gap);
+    g.appendChild(text(10, y+12, '9.5', '#6a5a4a', '', '+'+(members.length-shown.length)+' more'));
+  }
+  content.appendChild(g);
+}
+
 function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
   trgFlowSizeCards(snapshot);
   opt=opt||{};
@@ -1488,7 +1671,16 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
 
   /* ---- Draw orthogonal edges (before nodes) ---- */
   const edgeCount=new Map();
+  /* Links inside one group box are already shown by the box, so they aren't drawn again. */
+  const sameGroupEdge=function(e){
+    const a=layout.groupOf && layout.groupOf.get(e.from);
+    if(!!a && a===layout.groupOf.get(e.to)) return true;
+    /* A variable link that points back to an earlier card is state wiring, not flow: hide it. */
+    const pf=trgFlowGroupedNodePos(e.from,layout,laneResult), pt=trgFlowGroupedNodePos(e.to,layout,laneResult);
+    return e.type!=='obj' && !!pf && !!pt && pt.x<pf.x;
+  };
   edges.forEach(function(e){
+    if(sameGroupEdge(e)) return;
     var key=e.from+'|'+e.to;
     var c=(edgeCount.get(key)||0)+1; edgeCount.set(key,c);
   });
@@ -1533,7 +1725,7 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
       var vx=f.x+f.w/2, tx=t.x+t.w/2, vy1=f.y+f.h, vy2=t.y, vmid=(vy1+vy2)/2, vp=document.createElementNS('http://www.w3.org/2000/svg','path');
       vp.setAttribute('d','M'+vx+' '+vy1+' C'+vx+' '+vmid+' '+tx+' '+vmid+' '+tx+' '+vy2);
       vp.setAttribute('fill','none'); vp.setAttribute('stroke','#8a6d1f'); vp.setAttribute('stroke-width','2');
-      vp.setAttribute('marker-end','url(#flowArrowOrth)'); vp.setAttribute('class','trgflow-edge');
+      vp.setAttribute('marker-end','url(#flowArrowOrth)'); vp.setAttribute('class','trgflow-edge'); vp.setAttribute('data-from',e.from); vp.setAttribute('data-to',e.to);
       vp.setAttribute('data-from',e.from); vp.setAttribute('data-to',e.to);
       var vt=document.createElementNS('http://www.w3.org/2000/svg','title'); vt.textContent=e.label; vp.appendChild(vt);
       content.appendChild(vp);
@@ -1602,12 +1794,14 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
     if(softEdge){ pathEl.setAttribute('stroke','#6d6152'); pathEl.setAttribute('stroke-opacity','0.55'); }
     pathEl.setAttribute('marker-end','url(#flowArrowOrth)');
     pathEl.setAttribute('class','trgflow-edge'); pathEl.setAttribute('data-from',e.from); pathEl.setAttribute('data-to',e.to);
+    (function(){ var tl=document.createElementNS('http://www.w3.org/2000/svg','title'); tl.textContent='link: '+e.from+' -> '+e.to+' ('+e.type+(e.label?' '+e.label:'')+')'; pathEl.appendChild(tl); })();
     const title=document.createElementNS('http://www.w3.org/2000/svg','title'); title.textContent=e.label; pathEl.appendChild(title);
     content.appendChild(pathEl);
   });
 
   /* ---- One arrow per sub-group pair inside a lane ---- */
   innerAgg.forEach(function(ag){
+    if(ag.to.x < ag.from.x) return; /* backward arcs are state wiring */
     /* Objective links are already drawn per edge; an aggregate arc on top doubles them. */
     if(String(ag.to.key||'').indexOf('obj:')>=0 || String(ag.from.key||'').indexOf('obj:')>=0) return;
     var x1=ag.from.x+ag.from.w, y1=ag.from.y+ag.from.h/2, x2=ag.to.x, y2=ag.to.y+ag.to.h/2;
@@ -1643,12 +1837,20 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
     return {x:x1, y:y1, w:x2-x1, h:y2-y1};
   }
   brBundles.forEach(function(b){
+    if(true) return; /* bundle boxes spanned several columns and drew loops; each link is drawn on its own */
+    /* Drop only the targets that sit left of the sources: those links are state wiring. */
+    var srcIds=Array.from(b.from);
+    var minSrcX=Math.min.apply(null, srcIds.map(function(id){ var p=trgFlowGroupedNodePos(id,layout,laneResult); return p?p.x:Infinity; }));
+    var keepTo=Array.from(b.to).filter(function(id){ var p=trgFlowGroupedNodePos(id,layout,laneResult); return !!p && p.x>=minSrcX; });
+    if(!keepTo.length) return;
+    b.to=new Set(keepTo);
     var A=bundleBox(b.from), B=bundleBox(b.to);
+    if(B.x < A.x) return;
     var x1=A.x+A.w, y1=A.y+A.h/2, x2=B.x, y2=B.y+B.h/2;
     var pathEl=document.createElementNS('http://www.w3.org/2000/svg','path');
     pathEl.setAttribute('d',trgFlowCurve(x1,y1,x2,y2,trgFlowGroupBulge(y1,y2)));
     pathEl.setAttribute('fill','none'); pathEl.setAttribute('stroke','#8a6d1f'); pathEl.setAttribute('stroke-width','2.25');
-    pathEl.setAttribute('marker-end','url(#flowArrowOrth)'); pathEl.setAttribute('class','trgflow-edge');
+    pathEl.setAttribute('marker-end','url(#flowArrowOrth)'); pathEl.setAttribute('class','trgflow-edge'); var lst=function(x){ return (x && typeof x.forEach==='function' && !(x instanceof Map)) ? Array.from(x).map(String).join(',') : String(x); }; pathEl.setAttribute('data-from',lst(b.from)); pathEl.setAttribute('data-to',lst(b.to));
     content.appendChild(pathEl);
     if(b.label){
       var lbTxt=b.label.length>24?b.label.slice(0,23)+'…':b.label;
@@ -1669,6 +1871,7 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
   aggPairs.forEach(function(ag){
     var A=frames.get(ag.from), B=frames.get(ag.to);
     if(!A||!B) return;
+    if(B.x < A.x) return; /* backward lane arcs are state wiring */
     aggKeys.add(ag.from+'|'+ag.to);
     var x1=A.x+A.w, y1=A.y+A.h/2, x2=B.x, y2=B.y+B.h/2;
     var pathEl=document.createElementNS('http://www.w3.org/2000/svg','path');
@@ -1708,6 +1911,7 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
       var f=trgFlowGroupedNodePos(e.from,layout,laneResult);
       var t=trgFlowGroupedNodePos(e.to,layout,laneResult);
       if(!f||!t) return;
+      if(e.type!=='obj' && t.x<f.x) return; /* backward links are state wiring */
       var fInA=frA.cardIds.indexOf(e.from)>=0 || frA.objIds.indexOf(e.from)>=0;
       var tInB=frB.cardIds.indexOf(e.to)>=0 || frB.objIds.indexOf(e.to)>=0;
       if(fInA && tInB && e.label){ laneLabel=e.label; }
@@ -1715,6 +1919,8 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
     const laneArrow=document.createElementNS('http://www.w3.org/2000/svg','path');
     var yA=midY, yB=frB.y+frB.h/2;
     laneArrow.setAttribute('d',trgFlowCurve(frA.x+frA.w,yA,frB.x,yB,trgFlowGroupBulge(yA,yB)));
+    laneArrow.setAttribute('class','trgflow-edge'); laneArrow.setAttribute('data-from',lA); laneArrow.setAttribute('data-to',lB);
+    (function(){ var tl=document.createElementNS('http://www.w3.org/2000/svg','title'); tl.textContent='lane link: '+lA+' -> '+lB; laneArrow.appendChild(tl); })();
     laneArrow.setAttribute('fill','none');
     laneArrow.setAttribute('stroke','#5a4a3a'); laneArrow.setAttribute('stroke-width','3');
     laneArrow.setAttribute('marker-end','url(#flowArrowOrth)');
@@ -1749,6 +1955,7 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
       var p=cardPos.get(cardId); if(!p) return;
       var t=nodeById.get(cardId);
       if(!t) return;
+      if(t.merged){ trgFlowDrawMerged(content, cardId, t, p, border); return; }
       var g=document.createElementNS('http://www.w3.org/2000/svg','g');
       g.setAttribute('class','trgflow-node'+(sel===cardId?' sel':''));
       g.setAttribute('data-tfid',cardId); g.setAttribute('transform',`translate(${p.x},${p.y})`);
@@ -1881,6 +2088,16 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
       }
       content.appendChild(g);
     });
+  });
+  /* Every link gets a hover label and a hit area on its stroke, so any arrow can be identified. */
+  svg.querySelectorAll('path.trgflow-edge, path[data-from]').forEach(function(p){
+    if(!p.querySelector('title')){
+      var tl=document.createElementNS('http://www.w3.org/2000/svg','title');
+      var f=p.getAttribute('data-from'), tt=p.getAttribute('data-to');
+      tl.textContent = (f||tt) ? 'link: '+(f||'?')+' -> '+(tt||'?') : 'link (no endpoints)';
+      p.appendChild(tl);
+    }
+    p.style.pointerEvents='visibleStroke';
   });
   return svg;
 }
@@ -2302,7 +2519,7 @@ function renderTriggersFlow(el){
   hint.textContent=FL('Arrastra el fondo para desplazar · Ctrl + arrastrar un grupo para moverlo (⌘ en Mac)','Drag background to pan · Ctrl + drag a group to move it (⌘ on Mac)');
   stage.appendChild(hint);
   let svg=null;
-  const redraw=()=>{ if(svg) svg.remove(); const snap=trgModel.build(state); const laneResult=trgModel.assignLanes(snap); const edgeResult=trgModel.buildEdges(snap); edgeResult.edges=edgeResult.edges.concat(trgModel.timerEdges(snap, laneResult)); const clusterResult=trgModel.detectPuzzleClusters(snap); trgFlow.laneResult=laneResult; trgFlowActivateMap(snap);
+  const redraw=()=>{ if(svg) svg.remove(); const snap=trgModel.build(state); const laneResult=trgModel.assignLanes(snap); const edgeResult=trgModel.buildEdges(snap); edgeResult.edges=edgeResult.edges.concat(trgModel.timerEdges(snap, laneResult)); trgModel.applyMerges(snap, laneResult, edgeResult); const clusterResult=trgModel.detectPuzzleClusters(snap); trgFlow.laneResult=laneResult; trgFlowActivateMap(snap);
     trgFlow.layout=trgFlowGroupedLayout(snap,laneResult,{edges:edgeResult.edges});
     trgFlowRenderStory(stage, snap, laneResult); svg=trgFlowGroupedSVG(snap,laneResult,trgFlowVisibleEdges(edgeResult.edges),clusterResult.clusters,{zoom:trgFlow.zoom,panX:trgFlow.panX,panY:trgFlow.panY,sel:trgFlow.sel,layout:trgFlow.layout}); stage.appendChild(svg); wireStage(svg); return svg; };
   trgFlow._redraw=function(){ svg=redraw(); };
@@ -2473,7 +2690,7 @@ function renderTriggerFlowSVG(container){
   hint.textContent=FL('Arrastra el fondo para desplazar · Ctrl + arrastrar un grupo para moverlo (⌘ en Mac)','Drag background to pan · Ctrl + drag a group to move it (⌘ on Mac)');
   stage.appendChild(hint);
   let svg=null;
-  const redraw=()=>{ if(svg) svg.remove(); const snap=trgModel.build(state); const laneResult=trgModel.assignLanes(snap); const edgeResult=trgModel.buildEdges(snap); edgeResult.edges=edgeResult.edges.concat(trgModel.timerEdges(snap, laneResult)); const clusterResult=trgModel.detectPuzzleClusters(snap); trgFlow.laneResult=laneResult; trgFlowActivateMap(snap);
+  const redraw=()=>{ if(svg) svg.remove(); const snap=trgModel.build(state); const laneResult=trgModel.assignLanes(snap); const edgeResult=trgModel.buildEdges(snap); edgeResult.edges=edgeResult.edges.concat(trgModel.timerEdges(snap, laneResult)); trgModel.applyMerges(snap, laneResult, edgeResult); const clusterResult=trgModel.detectPuzzleClusters(snap); trgFlow.laneResult=laneResult; trgFlowActivateMap(snap);
     trgFlow.layout=trgFlowGroupedLayout(snap,laneResult,{edges:edgeResult.edges});
     trgFlowRenderStory(stage, snap, laneResult); svg=trgFlowGroupedSVG(snap,laneResult,trgFlowVisibleEdges(edgeResult.edges),clusterResult.clusters,{zoom:trgFlow.zoom,panX:trgFlow.panX,panY:trgFlow.panY,sel:trgFlow.sel,layout:trgFlow.layout}); stage.appendChild(svg); wireStage(svg); return svg; };
   trgFlow._redraw=function(){ svg=redraw(); };
