@@ -64,6 +64,12 @@
                letter-spacing:.07em;text-transform:uppercase;color:var(--dim)}
   .tabs button.on{color:var(--torch);box-shadow:inset 0 -2px 0 var(--torch);font-weight:600;background:transparent}
   .scroll{overflow-y:auto;padding:10px;flex:1;min-height:0}
+  /* La cabecera de Triggers (título + Sencillo/Avanzado/Flujo) se queda fija
+     arriba al bajar por la lista. Va con el fondo del panel para que las
+     tarjetas que pasan por debajo no se vean a través. */
+  #rpanel .trghead{position:sticky;top:-10px;z-index:5;background:var(--panel);
+                   margin:-10px -10px 0;padding:10px 10px 8px;
+                   border-bottom:1px solid var(--edge)}
 
   /* `minmax(0,1fr)` y no `1fr` a secas: `1fr` no baja del ancho mínimo de lo que
      lleva dentro, y la miniatura de una loseta es más ancha que un tercio del
@@ -6618,14 +6624,14 @@ function renderTriggers(el){
   // traduce, y una local con ese nombre la tapaba: la pestaña entera reventaba
   // con «T is not a function» y en su sitio salía el panel de selección.
   // Mode selector always renders so user can switch between Simple/Advanced/Flow
-  el.innerHTML=`    <h3>${T('triggers')} ${selectorModoTrg()}</h3>
+  el.innerHTML=`    <h3 class="trghead">${T('triggers')} ${selectorModoTrg()}</h3>
     <div style="display:flex;gap:6px;margin:0 0 6px;"><button class="sm" id="t_tpl">${T('template')}</button> <button class="sm" id="t_add">${T('new')}</button></div>\n    <p class=\"objtext\">${T('trgHelp')}</p>\n`;
   if(trgModo==='simple'){ showRightPanel(); return renderTriggersSimple(el); }
   if(trgModo==='advanced'){ showRightPanel(); }
   if(trgModo==='flow'){ showTriggerFlowInCenter(); return; }
   const lista=state.triggers;
   el.innerHTML=`
-    <h3>${T('triggers')} ${selectorModoTrg()}</h3>
+    <h3 class="trghead">${T('triggers')} ${selectorModoTrg()}</h3>
     <div style="display:flex;gap:6px;margin:0 0 6px;"><button class="sm" id="t_tpl">${T('template')}</button> <button class="sm" id="t_add">${T('new')}</button></div>
     <p class="objtext">${T('trgHelp')}</p>
     ${lista.length?lista.map((t,i)=>{
@@ -6962,7 +6968,7 @@ const pasoAbierto=new Set();     // rutas de los pasos desplegados
 function renderTriggersSimple(el){
   const lista=state.triggers;
   el.innerHTML=`
-    <h3>${T('triggers')} ${selectorModoTrg()}</h3>
+    <h3 class="trghead">${T('triggers')} ${selectorModoTrg()}</h3>
     <p class="objtext">${T('sHelp')}</p>
     ${lista.length?lista.map((t,i)=>tarjetaSencilla(t,i)).join(''):`<p class="empty">${T('noTriggers')}</p>`}
     <div class="sadd"><button class="sm" id="s_tadd">${T('sNewTrigger')}</button>
