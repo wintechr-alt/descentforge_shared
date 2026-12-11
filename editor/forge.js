@@ -210,8 +210,8 @@
             '<button data-forgecat="reserved" data-t="reserved" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Reserved</button>' +
             '<button data-forgecat="startinv" data-t="startingInventory" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Starting Inventory</button>' +
             '<button data-forgecat="enemies" data-t="enemies" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Enemies</button>' +
-            '<button data-forgecat="hero" data-t="hero" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Hero</button>' +
-            '<button data-forgecat="party" data-t="party" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Party</button>' +
+            '<button data-forgecat="hero" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Hero</button>' +
+            '<button data-forgecat="party" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Party</button>' +
             '</div>' +
             '<div id="forgeMain" style="overflow:auto;height:calc(100% - 106px);padding:10px 18px;">' +
             '<div id="forgeSearchWrap">' +
@@ -2498,10 +2498,28 @@ img.onerror = function () { img.style.display = 'none'; };
         if (!main || !st) return;
         if (HERO_NAMES.indexOf(selectedHero) < 0) selectedHero = 'HERO_BRYNN';
         const h = selectedHero;
-        const skillsAll = ((typeof DATA !== 'undefined' && DATA && DATA.skills) || []).filter(function (s) { return s.hero === h; })
+        const allSkills = (typeof DATA !== 'undefined' && DATA && DATA.skills) || [];
+        const skillsAll = allSkills.filter(function (s) { return s.hero === h; })
             .sort(function (a, b) { return (a.n || 0) - (b.n || 0); });
         const skills = Array.isArray(st.skills) ? st.skills : [];
         const feats = Array.isArray(st.feats) ? st.feats : [];
+        const btn = function (id, label, primary) {
+            return '<button id="' + id + '" type="button" style="' + (primary
+                ? 'background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;'
+                : 'background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;') +
+                '">' + label + '</button>';
+        };
+        const toolbar =
+            '<div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:10px;background:var(--panel2);padding:8px 0;">' +
+            '<span style="font-weight:600;min-width:52px;text-align:right;">Skills</span>' +
+            btn('fgSkAll', 'Add All', true) + btn('fgSkAllHeroes', 'Add All (All Heros)', true) +
+            btn('fgSkClear', 'Clear All') + btn('fgSkClearHeroes', 'Clear All (All Heros)') +
+            '</div>' +
+            '<div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:10px;background:var(--panel2);padding:8px 0;">' +
+            '<span style="font-weight:600;min-width:52px;text-align:right;">Feats</span>' +
+            btn('fgFtAll', 'Add All', true) + btn('fgFtAllHeroes', 'Add All (All Heros)', true) +
+            btn('fgFtClear', 'Clear All') + btn('fgFtClearHeroes', 'Clear All (All Heros)') +
+            '</div>';
         const left = HERO_NAMES.map(function (x) {
             const on = x === h;
             return '<button data-hero="' + x + '" style="display:flex;flex-direction:column;align-items:center;width:100%;padding:8px 6px;margin-bottom:8px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') + ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' +
@@ -2515,13 +2533,14 @@ img.onerror = function () { img.style.display = 'none'; };
             const id = fgFeatId(h, n);
             featRows += '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + id + '</span></label>';
         }
-        main.innerHTML =
+        main.innerHTML = toolbar +
             '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">' +
             '<div>' + left + '</div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 8px 0;"><h2 style="margin:0;font-size:16px;">Skills</h2><button id="fgAddSkills" type="button" style="padding:4px 10px;">Add all skills (all heroes)</button> <button id="fgClearSkills" type="button" style="padding:4px 10px;">Clear all skills (all heroes)</button></div>' + skillRows + '</div>' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 8px 0;"><h2 style="margin:0;font-size:16px;">Feats</h2><button id="fgAddFeats" type="button" style="padding:4px 10px;">Add all feats</button> <button id="fgClearFeats" type="button" style="padding:4px 10px;">Clear all feats</button></div>' + featRows + '</div>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:16px 0 8px 0;font-size:16px;">Skills</h2>' + skillRows + '</div>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:16px 0 8px 0;font-size:16px;">Feats</h2>' + featRows + '</div>' +
             '</div></div>';
+
         main.querySelectorAll('[data-hero]').forEach(function (b) {
             b.addEventListener('click', function () { selectedHero = b.getAttribute('data-hero'); renderHeroCategory(); });
         });
@@ -2536,43 +2555,6 @@ img.onerror = function () { img.style.display = 'none'; };
                 });
             });
         });
-        const addSkills = main.querySelector('#fgAddSkills');
-        if (addSkills) addSkills.addEventListener('click', function () {
-            fgChange(function () {
-                const S = fgStart();
-                const arr = S.skills || (S.skills = []);
-                ((typeof DATA !== 'undefined' && DATA && DATA.skills) || []).forEach(function (sk) { if (arr.indexOf(sk.id) < 0) arr.push(sk.id); });
-            });
-            renderHeroCategory();
-        });
-        const addFeats = main.querySelector('#fgAddFeats');
-        if (addFeats) addFeats.addEventListener('click', function () {
-            fgChange(function () {
-                const S = fgStart();
-                const arr = S.feats || (S.feats = []);
-                for (let n = 1; n <= 11; n++) { const id = fgFeatId(selectedHero, n); if (arr.indexOf(id) < 0) arr.push(id); }
-            });
-            renderHeroCategory();
-        });
-        const clearSkills = main.querySelector('#fgClearSkills');
-        if (clearSkills) clearSkills.addEventListener('click', function () {
-            fgChange(function () {
-                const S = fgStart();
-                const ids = new Set(((typeof DATA !== 'undefined' && DATA && DATA.skills) || []).map(function (sk) { return sk.id; }));
-                S.skills = (S.skills || []).filter(function (x) { return !ids.has(x); });
-            });
-            renderHeroCategory();
-        });
-        const clearFeats = main.querySelector('#fgClearFeats');
-        if (clearFeats) clearFeats.addEventListener('click', function () {
-            fgChange(function () {
-                const S = fgStart();
-                const ids = new Set();
-                for (let n = 1; n <= 11; n++) ids.add(fgFeatId(selectedHero, n));
-                S.feats = (S.feats || []).filter(function (x) { return !ids.has(x); });
-            });
-            renderHeroCategory();
-        });
         main.querySelectorAll('[data-fgfeat]').forEach(function (cb) {
             cb.addEventListener('change', function () {
                 const id = cb.getAttribute('data-fgfeat');
@@ -2584,13 +2566,92 @@ img.onerror = function () { img.style.display = 'none'; };
                 });
             });
         });
+
+        // Skills: "this hero" = the skills of the selected hero; "All Heros" = every hero's skills.
+        const skillIdsFor = function (allHeroes) {
+            return allSkills.filter(function (s) { return allHeroes || s.hero === h; }).map(function (s) { return s.id; });
+        };
+        const featIdsFor = function (allHeroes) {
+            const out = [];
+            (allHeroes ? HERO_NAMES : [h]).forEach(function (x) { for (let n = 1; n <= 11; n++) out.push(fgFeatId(x, n)); });
+            return out;
+        };
+        const editList = function (key, ids, add) {
+            fgChange(function () {
+                const S = fgStart();
+                const arr = S[key] || (S[key] = []);
+                if (add) { ids.forEach(function (id) { if (arr.indexOf(id) < 0) arr.push(id); }); }
+                else { const drop = new Set(ids); S[key] = arr.filter(function (x) { return !drop.has(x); }); }
+            });
+            renderHeroCategory();
+        };
+        const wire = function (id, fn) { const el = main.querySelector('#' + id); if (el) el.addEventListener('click', fn); };
+        wire('fgSkAll', function () { editList('skills', skillIdsFor(false), true); });
+        wire('fgSkAllHeroes', function () { editList('skills', skillIdsFor(true), true); });
+        wire('fgSkClear', function () { editList('skills', skillIdsFor(false), false); });
+        wire('fgSkClearHeroes', function () { editList('skills', skillIdsFor(true), false); });
+        wire('fgFtAll', function () { editList('feats', featIdsFor(false), true); });
+        wire('fgFtAllHeroes', function () { editList('feats', featIdsFor(true), true); });
+        wire('fgFtClear', function () { editList('feats', featIdsFor(false), false); });
+        wire('fgFtClearHeroes', function () { editList('feats', featIdsFor(true), false); });
     }
     function renderPartyCategory() {
         const main = overlay.querySelector('#forgeMain');
         const st = fgStart();
         if (!main || !st) return;
-        const mats = (typeof DATA !== 'undefined' && DATA && DATA.materials) || [];
-        const matRows = mats.map(function (m) {
+        const btn = function (id, label, primary) {
+            return '<button id="' + id + '" type="button" style="' + (primary
+                ? 'background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;'
+                : 'background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;') +
+                '">' + label + '</button>';
+        };
+        // Consumables: families (base + _PLUS), grouped by act, with BASE / UPGRADED checkboxes like the Armor page.
+        const csm = (typeof DATA !== 'undefined' && DATA && Array.isArray(DATA.consumables)) ? DATA.consumables : [];
+        const families = [];
+        const seen = new Set();
+        csm.forEach(function (c) {
+            const base = String(c.id || '').replace(/_PLUS$/i, '');
+            if (!seen.has(base)) { seen.add(base); families.push(base); }
+        });
+        const rowFor = function (base) {
+            const plusId = base + '_PLUS';
+            const data = csm.find(function (x) { return x.id === base; }) || csm.find(function (x) { return x.id === plusId; }) || {};
+            const name = data.name_en || data.name || base;
+            const baseOwned = inStartInv(base);
+            const plusOwned = inStartInv(plusId);
+            const hasPlus = csm.some(function (x) { return x.id === plusId; });
+            const act = data.act || 1;
+            return { act: act, html:
+                '<div style="padding:8px;margin-bottom:6px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+                '<img src="../img/csm/' + esc(base) + '.png" alt="" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;" onerror="this.style.display=\'none\'">' +
+                '<div style="flex:1;min-width:140px;">' + esc(name) + '<br><span style="color:var(--dim);font-size:11px;">' + esc(base) + '</span></div>' +
+                '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">' +
+                '<label style="display:flex;align-items:center;gap:4px;font-size:12px;' + (plusOwned ? 'opacity:.45;' : '') + '"><input type="checkbox" data-fgcsm="' + esc(base) + '" data-fgcsmkind="base"' + (baseOwned ? ' checked' : '') + (plusOwned ? ' disabled' : '') + '> Base</label>' +
+                (hasPlus ? '<label style="display:flex;align-items:center;gap:4px;font-size:12px;"><input type="checkbox" data-fgcsm="' + esc(plusId) + '" data-fgcsmkind="plus"' + (plusOwned ? ' checked' : '') + '> Upgraded</label>' : '') +
+                '</div></div>' };
+        };
+        // Special consumables: not starting potions. Listed below the page, with no checkboxes.
+        const SPECIAL_NAMES = ['Endurance Potion', 'Invisibility Potion', 'Mud Potion', 'Mutation Potion', 'Phoenix Ash Potion', 'Slayer Potion', 'Caution Serum', 'Knack Juice'];
+        const isSpecialFam = function (base) {
+            const d = csm.find(function (x) { return x.id === base; }) || csm.find(function (x) { return x.id === base + '_PLUS'; }) || {};
+            return SPECIAL_NAMES.indexOf(String(d.name_en || d.name || '').replace(/ Plus$/, '')) >= 0;
+        };
+        const specialFams = families.filter(isSpecialFam);
+        const specialHtml = specialFams.length ?
+            '<div style="margin-top:12px;padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 8px 0;font-size:16px;">Special Consumables - Limited</h2>' +
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' +
+            specialFams.map(function (base) {
+                const d = csm.find(function (x) { return x.id === base; }) || csm.find(function (x) { return x.id === base + '_PLUS'; }) || {};
+                return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;display:flex;align-items:center;gap:10px;">' +
+                    '<img src="../img/csm/' + esc(base) + '.png" alt="" style="width:48px;height:48px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;" onerror="this.style.display=\'none\'">' +
+                    '<div>' + esc(d.name_en || d.name || base) + '<br><span style="color:var(--dim);font-size:11px;">' + esc(base) + '</span></div></div>';
+            }).join('') + '</div></div>' : '';
+        const mainFams = families.filter(function (b) { return !isSpecialFam(b); });
+        const rows = mainFams.map(rowFor);
+        const act1 = rows.filter(function (r) { return r.act < 2; }).map(function (r) { return r.html; }).join('');
+        const act2 = rows.filter(function (r) { return r.act >= 2; }).map(function (r) { return r.html; }).join('');
+        const allowedAct2 = forgeAllowedAct2();
+        const matRows = ((typeof DATA !== 'undefined' && DATA && DATA.materials) || []).map(function (m) {
             const img = (typeof imagenInicio === 'function') ? imagenInicio(m.id) : '';
             const q = (typeof cantidadMaterialInicio === 'function') ? cantidadMaterialInicio(m.id) : 0;
             return '<div style="display:flex;gap:6px;align-items:center;padding:4px 0;">' +
@@ -2598,15 +2659,28 @@ img.onerror = function () { img.style.display = 'none'; };
                 '<span style="flex:1;">' + esc(m.name_en || m.name || m.id) + '</span>' +
                 '<input type="number" min="0" value="' + esc(q) + '" data-fgmat="' + esc(m.id) + '" style="max-width:70px;"></div>';
         }).join('');
+
         main.innerHTML =
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;max-width:900px;margin:0 auto;">' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' +
-                '<label style="display:block;margin-bottom:8px;">XP <input id="fgXp" type="number" min="0" value="' + esc(st.xp || 0) + '" style="max-width:90px;"></label>' +
-                '<label style="display:block;margin-bottom:8px;">Gold <input id="fgGold" type="number" min="0" value="' + esc(st.gold || 0) + '" style="max-width:90px;"></label>' +
-                '<button id="fgInitial" type="button" style="padding:4px 10px;">Add initial</button>' +
+            // top row: XP, gold and the initial button, centred above the two columns
+            '<div style="display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:12px;background:var(--panel2);padding:8px 0;">' +
+            '<label style="display:flex;gap:6px;align-items:center;">XP <input id="fgXp" type="number" min="0" value="' + esc(st.xp || 0) + '" style="max-width:90px;"></label>' +
+            '<label style="display:flex;gap:6px;align-items:center;">Gold <input id="fgGold" type="number" min="0" value="' + esc(st.gold || 0) + '" style="max-width:90px;"></label>' +
+            btn('fgInitial', 'Add initial') +
             '</div>' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 8px 0;font-size:16px;">Materials</h2>' + (matRows || '<p style="color:var(--dim);">None</p>') + '</div>' +
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:12px;align-items:start;justify-content:center;margin:0 auto;">' +
+            // first column: consumables
+            '<div>' +
+            '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">' +
+            btn('fgCsmAddBase', 'Add all base') + btn('fgCsmAddUpgraded', 'Add all upgraded', true) + btn('fgCsmClear', 'Clear') +
+            '</div>' +
+            '<h2 style="margin:0 0 8px 0;font-size:16px;">Consumables - Act I</h2>' +
+            '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;">' + (act1 || '<p style="color:var(--dim);">No items found.</p>') + '</div>' +
+            (allowedAct2 ? '<h2 style="margin:0 0 8px 0;font-size:16px;">Consumables - Act II</h2><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">' + (act2 || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') + specialHtml +
+            '</div>' +
+            // second column: materials
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;min-width:260px;"><h2 style="margin:0 0 8px 0;font-size:16px;">Materials</h2>' + (matRows || '<p style="color:var(--dim);">None</p>') + '</div>' +
             '</div>';
+
         const xp = main.querySelector('#fgXp');
         if (xp) xp.addEventListener('change', function () { fgChange(function () { fgStart().xp = Math.max(0, Math.round(+xp.value || 0)); }); });
         const gold = main.querySelector('#fgGold');
@@ -2616,12 +2690,32 @@ img.onerror = function () { img.style.display = 'none'; };
             if (typeof setInitialMaterials === 'function') fgChange(function () { setInitialMaterials(); });
             renderPartyCategory();
         });
+        // consumable checkboxes: a family holds either its base or its upgraded version
+        main.querySelectorAll('[data-fgcsm]').forEach(function (cb) {
+            cb.addEventListener('change', function () {
+                const id = cb.getAttribute('data-fgcsm');
+                const base = id.replace(/_PLUS$/i, '');
+                fgChange(function () {
+                    if (cb.checked) setStartInv(id.replace(/_PLUS$/i, '') === id ? base + '_PLUS' : base, false);
+                    setStartInv(id, cb.checked);
+                });
+                renderPartyCategory();
+            });
+        });
+        const setFamilies = function (fn) {
+            fgChange(function () { mainFams.forEach(function (base) { fn(base); }); });
+            renderPartyCategory();
+        };
+        wireBtn(main, 'fgCsmAddBase', function () { setFamilies(function (base) { setStartInv(base, true); setStartInv(base + '_PLUS', false); }); });
+        wireBtn(main, 'fgCsmAddUpgraded', function () { setFamilies(function (base) { setStartInv(base + '_PLUS', true); setStartInv(base, false); }); });
+        wireBtn(main, 'fgCsmClear', function () { setFamilies(function (base) { setStartInv(base, false); setStartInv(base + '_PLUS', false); }); });
         main.querySelectorAll('[data-fgmat]').forEach(function (inp) {
             inp.addEventListener('change', function () {
                 fgChange(function () { if (typeof setCantidadMaterialInicio === 'function') setCantidadMaterialInicio(inp.getAttribute('data-fgmat'), +inp.value); });
             });
         });
     }
+    function wireBtn(root, id, fn) { const el = root.querySelector('#' + id); if (el) el.addEventListener('click', fn); }
     function renderActiveCategory() {
         const as = overlay.querySelector('#forgeActSel');
         if (as && typeof camp !== 'undefined' && camp && camp.meta) as.value = camp.meta.act || 'I';
