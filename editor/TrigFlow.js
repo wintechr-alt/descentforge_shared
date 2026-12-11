@@ -21,6 +21,24 @@ function trgFlowHighlightTrigger(id){
   if(!id) return;
   trgFlow.sel=id; trgFlowSave();
   const ov=document.getElementById('trgflowOverlay');
+  if(!ov || ov.style.display==='none') return;
+  renderTriggerFlowSVG(ov);                       // deja al día el diseño (trgFlow.layout)
+  const pos=trgFlow.layout && trgFlowGroupedNodePos(id, trgFlow.layout, trgFlow.laneResult);
+  const stage=ov.querySelector('.trgflow-stage');
+  if(pos && stage){
+    const W=stage.clientWidth, H=stage.clientHeight;
+    const z=Math.min(3, Math.max(trgFlow.zoom, 0.55));  // un acercamiento suave
+    trgFlow.zoom=z;
+    trgFlow.panX=W/2 - z*(pos.x+pos.w/2);
+    trgFlow.panY=H/2 - z*(pos.y+pos.h/2);
+    trgFlow.hasCentered=true;
+    trgFlowSave();
+  }
+  renderTriggerFlowSVG(ov);                       // se vuelve a dibujar ya centrado
+}
+/* Vuelve a dibujar el diagrama si está abierto (cambios hechos en la lista). */
+function trgFlowRefresh(){
+  const ov=document.getElementById('trgflowOverlay');
   if(ov && ov.style.display!=='none') renderTriggerFlowSVG(ov);
 }
 function trgFlowSave(){
@@ -1984,6 +2002,13 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
       g.setAttribute('class','trgflow-node'+(sel===cardId?' sel':''));
       g.setAttribute('data-tfid',cardId); g.setAttribute('transform',`translate(${p.x},${p.y})`);
       g.style.cursor='pointer';
+      if(sel===cardId){
+        var halo=document.createElementNS('http://www.w3.org/2000/svg','rect');
+        halo.setAttribute('x',-16); halo.setAttribute('y',-16);
+        halo.setAttribute('width',CFG_CARD_W+32); halo.setAttribute('height',CFG_CARD_H+32);
+        halo.setAttribute('rx',CFG_CARD_RX+12); halo.setAttribute('fill','#ffe600'); halo.setAttribute('opacity','0.9');
+        halo.setAttribute('pointer-events','none'); g.appendChild(halo);
+      }
       var isObj=cardId.indexOf('obj:')===0;
       var isArea=cardId.indexOf('area:')===0;
       var rect=document.createElementNS('http://www.w3.org/2000/svg','rect');
@@ -2503,7 +2528,7 @@ function trgFlowDetail(el,idx){
     <div class="slbl" style="margin-top:10px;">${T('then')}</div>
     ${acts.map((a,ai)=>{const d=acById[a.id]; return `<div style="display:flex;gap:6px;align-items:center;margin:4px 0;border:1px solid var(--edge);border-radius:4px;padding:4px 6px;background:var(--panel);"><div style="flex:1;"><strong style="font-size:11.5px;">${esc(d?L(d,'name'):a.id)}</strong>${d&&d.params.length?`<div style="font-size:10.5px;color:var(--dim);margin-top:3px;">${d.params.map(p=>paramField(p,a.params||(a.params={}),`trg|${idx}|act|${ai}`)).join('')}</div>`:''}</div><div style="display:flex;gap:4px;align-items:center;"><button class="sm" data-tfaup="${idx}|${ai}" ${ai===0?'disabled':''}>↑</button><button class="sm" data-tfadel="${idx}|${ai}">✕</button></div></div>`;}).join('')||`<p class="empty" style="margin:6px 0;">${T('noActions')}</p>`}
     <button class="sm" data-tfaadd="${idx}" style="width:100%;margin-top:6px;">${T('sAddStep')}</button>
-    <div style="margin-top:10px;border-top:1px solid var(--edge);padding-top:8px;"><button class="primary sm" id="tfAdv" style="width:100%;">${T('change')}</button></div>
+    <div style="margin-top:10px;border-top:1px solid var(--edge);padding-top:8px;"><button class="primary sm" id="tfAdv" style="width:100%;">${TS('Actualizar','Update')}</button></div>
   </div>`;
   el.innerHTML=h;
   bindParams(el);
@@ -2563,11 +2588,12 @@ function showTriggerDetailInRightPanel(idx){
     nameIn.oninput=()=>{ state.triggers[idx].name=nameIn.value; };
     nameIn.onchange=()=>{ cambio(()=>{ state.triggers[idx].name=nameIn.value; }); if(trgFlow._redraw) trgFlow._redraw(); };
   }
-  /* Change: saves the name first, then opens the full editor. */
+  /* Update: guarda lo escrito, refresca el nodo y se queda en la misma pantalla. */
   const tfAdv=detail.querySelector('#tfAdv'); if(tfAdv) tfAdv.onclick=()=>{
     const v=nameIn ? nameIn.value : null;
     cambio(()=>{ if(v!==null) state.triggers[idx].name=v; });
-    ponerModoTrg('advanced'); trgOpen=idx; renderRight();
+    trgFlowRefresh();
+    showTriggerDetailInRightPanel(idx);
   };
   detail.querySelectorAll('[data-tfcdel]').forEach(b=>{ b.onclick=()=>{ const [i,ci]=b.dataset.tfcdel.split('|').map(Number); cambio(()=>{ state.triggers[i].conditions.splice(ci,1); }); showTriggerDetailInRightPanel(i); }; });
   detail.querySelectorAll('[data-tfadel]').forEach(b=>{ b.onclick=()=>{ const [i,ai]=b.dataset.tfadel.split('|').map(Number); cambio(()=>{ state.triggers[i].actions.splice(ai,1); }); showTriggerDetailInRightPanel(i); }; });
@@ -2810,8 +2836,8 @@ function renderTriggerFlowSVG(container){
   }
   const lista=state.triggers;
   if(lista.length && !trgFlow.hasCentered){ trgFlowFitGrouped(stage,svg,trgFlow.laneResult,trgFlow.layout); }
-  const setDetail=id=>{ if(id.indexOf('area:')===0) return; if(id.indexOf('obj:')===0){ const objId=id.slice(4).split('#')[0]; const P=(state.objectives&&state.objectives.primary)||[]; const oi=P.findIndex(o=>o.id===objId); if(oi>=0){ trgFlow.sel=null; sel={k:'objective',i:oi}; rtab='trg'; syncTabs(); const rpanel=document.getElementById('rpanel'); if(rpanel){ const old=rpanel.querySelector('.trgflow-right-detail'); if(old) old.remove(); } showObjectiveDetailInRightPanel(oi); } return; } trgFlow.sel=id; trgFlowSave(); const tIdx=state.triggers.findIndex(t=>t.id===id); if(tIdx<0) return; if(trgModo!=='flow'){ trgOpen=tIdx; rtab='trg'; syncTabs(); renderRight(); const card=document.querySelector('#rpanel [data-topen="'+tIdx+'"]'); if(card){ const c=card.closest('.card')||card; c.style.scrollMarginTop='70px'; c.scrollIntoView({block:'start',behavior:'smooth'}); } return; } showTriggerDetailInRightPanel(tIdx); };
-  const clearDetail=()=>{ trgFlow.sel=null; trgFlowSave(); sel=null; rtab='sel'; syncTabs(); const rpanel=document.getElementById('rpanel'); if(rpanel){ const old=rpanel.querySelector('.trgflow-right-detail'); if(old) old.remove(); } renderRight(); };
+  const setDetail=id=>{ if(id.indexOf('area:')===0) return; if(id.indexOf('obj:')===0){ const objId=id.slice(4).split('#')[0]; const P=(state.objectives&&state.objectives.primary)||[]; const oi=P.findIndex(o=>o.id===objId); if(oi>=0){ trgFlow.sel=null; sel={k:'objective',i:oi}; renderTriggerFlowSVG(container); rtab='trg'; syncTabs(); const rpanel=document.getElementById('rpanel'); if(rpanel){ const old=rpanel.querySelector('.trgflow-right-detail'); if(old) old.remove(); } showObjectiveDetailInRightPanel(oi); } return; } trgFlow.sel=id; trgFlowSave(); renderTriggerFlowSVG(container); const tIdx=state.triggers.findIndex(t=>t.id===id); if(tIdx<0) return; if(trgModo!=='flow'){ trgOpen=tIdx; rtab='trg'; syncTabs(); renderRight(); const card=document.querySelector('#rpanel [data-topen="'+tIdx+'"]'); if(card){ const c=card.closest('.card')||card; c.style.scrollMarginTop='70px'; c.scrollIntoView({block:'start',behavior:'smooth'}); } return; } showTriggerDetailInRightPanel(tIdx); };
+  const clearDetail=()=>{ if(trgFlow.sel==null) return; trgFlow.sel=null; trgFlowSave(); const rpanel=document.getElementById('rpanel'); if(rpanel){ const old=rpanel.querySelector('.trgflow-right-detail'); if(old) old.remove(); } renderTriggerFlowSVG(container); };
   function wireStage(svg){
     trgFlow.curSvg=svg; trgFlow.curContent=svg.querySelector('g');
     const content=trgFlow.curContent;

@@ -67,6 +67,10 @@
   /* La cabecera de Triggers (título + Sencillo/Avanzado/Flujo) se queda fija
      arriba al bajar por la lista. Va con el fondo del panel para que las
      tarjetas que pasan por debajo no se vean a través. */
+  /* Los botones de la barra del diagrama de flujo llevan fondo opaco: sin él,
+     el mapa se ve detrás y cuesta leerlos. El primario (+ Nuevo trigger) conserva su color. */
+  .trgflow-toolbar button:not(.primary){background:var(--panel);border-color:var(--edge);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .trgflow-toolbar button:not(.primary):hover{background:var(--panel2)}
   #rpanel .trghead{position:sticky;top:-10px;z-index:5;background:var(--panel);
                    margin:-10px -10px 0;padding:10px 10px 8px;
                    border-bottom:1px solid var(--edge)}
@@ -6626,10 +6630,17 @@ function renderTriggers(el){
   // Mode selector always renders so user can switch between Simple/Advanced/Flow
   el.innerHTML=`    <h3 class="trghead">${T('triggers')} ${selectorModoTrg()}</h3>
     <div style="display:flex;gap:6px;margin:0 0 6px;"><button class="sm" id="t_tpl">${T('template')}</button> <button class="sm" id="t_add">${T('new')}</button></div>\n    <p class=\"objtext\">${T('trgHelp')}</p>\n`;
+  if(trgModo!=='flow') trgFlowRefresh();  // el diagrama sigue los cambios hechos en la lista
   bindModoTrg(el);  // sin esto, los botones Sencillo/Avanzado no respondían desde el modo Flujo
   if(trgModo==='simple'){ showRightPanel(); return renderTriggersSimple(el); }
   if(trgModo==='advanced'){ showRightPanel(); }
-  if(trgModo==='flow'){ showTriggerFlowInCenter(); return; }
+  if(trgModo==='flow'){
+    showTriggerFlowInCenter();
+    // Si hay un disparador elegido, su editor vuelve al panel tras cada cambio (condiciones, pasos…).
+    const fi=trgFlow.sel ? state.triggers.findIndex(t=>t.id===trgFlow.sel) : -1;
+    if(fi>=0) showTriggerDetailInRightPanel(fi);
+    return;
+  }
   const lista=state.triggers;
   el.innerHTML=`
     <h3 class="trghead">${T('triggers')} ${selectorModoTrg()}</h3>
@@ -6700,7 +6711,7 @@ function renderTriggers(el){
   el.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{
     cambio(()=>lista.splice(+b.dataset.tdel,1)); trgOpen=-1; renderRight(); draw(); });
   el.querySelectorAll('[data-tname]').forEach(inp=>inp.oninput=()=>{
-    lista[+inp.dataset.tname].name=inp.value; });
+    lista[+inp.dataset.tname].name=inp.value; trgFlowRefresh(); });
   el.querySelectorAll('[data-tonce]').forEach(inp=>inp.onchange=()=>{
     lista[+inp.dataset.tonce].once=inp.checked; renderRight(); });
   el.querySelectorAll('[data-tev]').forEach(b=>b.onclick=()=>openEventPicker(+b.dataset.tev));
@@ -7054,7 +7065,7 @@ function bindSencillo(el){
     const i=+b.dataset.topen; trgOpen=(trgOpen===i?-1:i); if(trgOpen===i) trgFlowHighlightTrigger(state.triggers[i]?.id); renderRight(); });
   el.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{
     cambio(()=>state.triggers.splice(+b.dataset.tdel,1)); trgOpen=-1; renderRight(); draw(); });
-  el.querySelectorAll('[data-tname]').forEach(inp=>inp.oninput=()=>{ state.triggers[+inp.dataset.tname].name=inp.value; });
+  el.querySelectorAll('[data-tname]').forEach(inp=>inp.oninput=()=>{ state.triggers[+inp.dataset.tname].name=inp.value; trgFlowRefresh(); });
   el.querySelectorAll('[data-tonce]').forEach(inp=>inp.onchange=()=>{
     state.triggers[+inp.dataset.tonce].once=inp.checked; renderRight(); });
   el.querySelectorAll('[data-scuando]').forEach(b=>b.onclick=()=>openCuando(+b.dataset.scuando));
@@ -7299,6 +7310,7 @@ function bindParams(root){
       // al elegir un enemigo concreto, su tipo va con él: no hay que elegirlo dos veces
       if(key==='slot'&&tgt[key]){ const x=entradasDeEnemigos().find(y=>y.v===tgt[key]); if(x) tgt.enemy=x.e.enemy; }
       if(inp.tagName==='SELECT'||inp.type==='checkbox') renderRight();
+      if(path.indexOf('trg|')===0) trgFlowRefresh();  // el diagrama de flujo sigue lo que se escribe
       draw();
     };
     inp.onchange=handler;
