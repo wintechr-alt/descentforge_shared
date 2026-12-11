@@ -9304,9 +9304,11 @@ document.getElementById('btnExport').onclick=()=>{
       shop:{replace:!!camp.shop.replace, items:(camp.shop.items||[]).map(i=>({id:i.id}))}, intro:camp.intro||'',
       // solo si hay algo: una campaña sin inventario de salida se exporta como siempre.
       // Las habilidades también cuentan: antes, unas habilidades solas se perdían
-      ...((camp.start.gold||camp.start.items.length||(camp.start.skills||[]).length)?{start:{
+      ...((camp.start.gold||camp.start.items.length||(camp.start.skills||[]).length||(camp.start.feats||[]).length||camp.start.xp)?{start:{
         gold:camp.start.gold||0, items:camp.start.items,
-        ...((camp.start.skills||[]).length?{skills:camp.start.skills}:{})}}:{}),
+        ...((camp.start.skills||[]).length?{skills:camp.start.skills}:{}),
+        ...((camp.start.feats||[]).length?{feats:camp.start.feats}:{}),
+        ...(camp.start.xp?{xp:camp.start.xp}:{})}}:{}),
       // los textos por idioma: el editor no los edita, pero no puede perderlos
       ...(camp.text?{text:camp.text}:{}),
       AvailableRecipeIds: poolRecipeIdsDeCampana(),
@@ -9445,7 +9447,9 @@ function inicioDe(s){
     .map(i=>({id:String((i&&(i.id||i.item))||''),qty:Math.max(1,numero(i&&i.qty,1))}))
     .filter(i=>i.id);
   const fuera=s&&Array.isArray(s.skills)?s.skills.filter(x=>typeof x==='string'):[];
-  return {gold:Math.max(0,numero(s&&s.gold)),items,...(fuera.length?{skills:fuera}:{})};
+  const feats=s&&Array.isArray(s.feats)?s.feats.filter(x=>typeof x==='string'):[];
+  const xp=Math.max(0,numero(s&&s.xp));
+  return {gold:Math.max(0,numero(s&&s.gold)),items,...(fuera.length?{skills:fuera}:{}),...(feats.length?{feats}:{}),...(xp?{xp}:{})};
 }
 function sanearCampana(c){
   const hc=Array.isArray(c.meta.heroCount)?c.meta.heroCount:[MIN_HEROES,MAX_HEROES];

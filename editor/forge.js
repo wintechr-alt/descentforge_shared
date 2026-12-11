@@ -210,6 +210,8 @@
             '<button data-forgecat="reserved" data-t="reserved" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Reserved</button>' +
             '<button data-forgecat="startinv" data-t="startingInventory" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Starting Inventory</button>' +
             '<button data-forgecat="enemies" data-t="enemies" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Enemies</button>' +
+            '<button data-forgecat="hero" data-t="hero" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Hero</button>' +
+            '<button data-forgecat="party" data-t="party" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Party</button>' +
             '</div>' +
             '<div id="forgeMain" style="overflow:auto;height:calc(100% - 106px);padding:10px 18px;">' +
             '<div id="forgeSearchWrap">' +
@@ -2477,11 +2479,121 @@ img.onerror = function () { img.style.display = 'none'; };
     renderWeaponInventoryCategory();
   });
 }
+
+    /* ---- Hero and Party pages ---- */
+    function fgStart() {
+        if (typeof camp === 'undefined' || !camp) return null;
+        camp.start = camp.start || { gold: 0, items: [], skills: [] };
+        return camp.start;
+    }
+    function fgChange(fn) { if (typeof cambio === 'function') cambio(fn); else fn(); }
+    function fgHeroPortrait(h) {
+        const base = '../img/heros/' + (HERO_LABELS[h] || h);
+        return '<img src="' + base + '.jpeg" data-alt="' + base + '.png" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 4px;" onerror="if(this.dataset.alt){var a=this.dataset.alt;this.dataset.alt=\'\';this.src=a;}else{this.style.display=\'none\';}">';
+    }
+    function fgFeatId(h, n) { return 'FEAT_' + String(HERO_LABELS[h] || h).toUpperCase() + '_' + n; }
+    function renderHeroCategory() {
+        const main = overlay.querySelector('#forgeMain');
+        const st = fgStart();
+        if (!main || !st) return;
+        if (HERO_NAMES.indexOf(selectedHero) < 0) selectedHero = 'HERO_BRYNN';
+        const h = selectedHero;
+        const skillsAll = ((typeof DATA !== 'undefined' && DATA && DATA.skills) || []).filter(function (s) { return s.hero === h; })
+            .sort(function (a, b) { return (a.n || 0) - (b.n || 0); });
+        const skills = Array.isArray(st.skills) ? st.skills : [];
+        const feats = Array.isArray(st.feats) ? st.feats : [];
+        const left = HERO_NAMES.map(function (x) {
+            const on = x === h;
+            return '<button data-hero="' + x + '" style="display:flex;flex-direction:column;align-items:center;width:100%;padding:8px 6px;margin-bottom:8px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') + ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' +
+                fgHeroPortrait(x) + '<span>' + esc(HERO_LABELS[x] || x) + '</span></button>';
+        }).join('');
+        const skillRows = skillsAll.length ? skillsAll.map(function (s) {
+            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgskill="' + esc(s.id) + '"' + (skills.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + esc(s.id) + ' · Act ' + (s.act || 1) + ' · ' + (s.xp || 0) + ' XP</span></label>';
+        }).join('') : '<p style="color:var(--dim);">None</p>';
+        let featRows = '';
+        for (let n = 1; n <= 11; n++) {
+            const id = fgFeatId(h, n);
+            featRows += '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + id + '</span></label>';
+        }
+        main.innerHTML =
+            '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">' +
+            '<div>' + left + '</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 8px 0;font-size:16px;">Skills</h2>' + skillRows + '</div>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 8px 0;font-size:16px;">Feats</h2>' + featRows + '</div>' +
+            '</div></div>';
+        main.querySelectorAll('[data-hero]').forEach(function (b) {
+            b.addEventListener('click', function () { selectedHero = b.getAttribute('data-hero'); renderHeroCategory(); });
+        });
+        main.querySelectorAll('[data-fgskill]').forEach(function (cb) {
+            cb.addEventListener('change', function () {
+                const id = cb.getAttribute('data-fgskill');
+                fgChange(function () {
+                    const S = fgStart();
+                    const arr = S.skills || (S.skills = []);
+                    if (cb.checked) { if (arr.indexOf(id) < 0) arr.push(id); }
+                    else { S.skills = arr.filter(function (x) { return x !== id; }); }
+                });
+            });
+        });
+        main.querySelectorAll('[data-fgfeat]').forEach(function (cb) {
+            cb.addEventListener('change', function () {
+                const id = cb.getAttribute('data-fgfeat');
+                fgChange(function () {
+                    const S = fgStart();
+                    const arr = S.feats || (S.feats = []);
+                    if (cb.checked) { if (arr.indexOf(id) < 0) arr.push(id); }
+                    else { S.feats = arr.filter(function (x) { return x !== id; }); }
+                });
+            });
+        });
+    }
+    function renderPartyCategory() {
+        const main = overlay.querySelector('#forgeMain');
+        const st = fgStart();
+        if (!main || !st) return;
+        const mats = (typeof DATA !== 'undefined' && DATA && DATA.materials) || [];
+        const matRows = mats.map(function (m) {
+            const img = (typeof imagenInicio === 'function') ? imagenInicio(m.id) : '';
+            const q = (typeof cantidadMaterialInicio === 'function') ? cantidadMaterialInicio(m.id) : 0;
+            return '<div style="display:flex;gap:6px;align-items:center;padding:4px 0;">' +
+                (img ? '<img src="' + img + '" alt="" style="width:28px;height:28px;object-fit:contain;" onerror="this.style.display=\'none\'">' : '') +
+                '<span style="flex:1;">' + esc(m.name_en || m.name || m.id) + '</span>' +
+                '<input type="number" min="0" value="' + esc(q) + '" data-fgmat="' + esc(m.id) + '" style="max-width:70px;"></div>';
+        }).join('');
+        main.innerHTML =
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;max-width:900px;margin:0 auto;">' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' +
+                '<label style="display:block;margin-bottom:8px;">XP <input id="fgXp" type="number" min="0" value="' + esc(st.xp || 0) + '" style="max-width:90px;"></label>' +
+                '<label style="display:block;margin-bottom:8px;">Gold <input id="fgGold" type="number" min="0" value="' + esc(st.gold || 0) + '" style="max-width:90px;"></label>' +
+                '<button id="fgInitial" type="button" style="padding:4px 10px;">Add initial</button>' +
+            '</div>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 8px 0;font-size:16px;">Materials</h2>' + (matRows || '<p style="color:var(--dim);">None</p>') + '</div>' +
+            '</div>';
+        const xp = main.querySelector('#fgXp');
+        if (xp) xp.addEventListener('change', function () { fgChange(function () { fgStart().xp = Math.max(0, Math.round(+xp.value || 0)); }); });
+        const gold = main.querySelector('#fgGold');
+        if (gold) gold.addEventListener('change', function () { fgChange(function () { fgStart().gold = Math.max(0, Math.round(+gold.value || 0)); }); });
+        const initial = main.querySelector('#fgInitial');
+        if (initial) initial.addEventListener('click', function () {
+            if (typeof setInitialMaterials === 'function') fgChange(function () { setInitialMaterials(); });
+            renderPartyCategory();
+        });
+        main.querySelectorAll('[data-fgmat]').forEach(function (inp) {
+            inp.addEventListener('change', function () {
+                fgChange(function () { if (typeof setCantidadMaterialInicio === 'function') setCantidadMaterialInicio(inp.getAttribute('data-fgmat'), +inp.value); });
+            });
+        });
+    }
     function renderActiveCategory() {
         const as = overlay.querySelector('#forgeActSel');
         if (as && typeof camp !== 'undefined' && camp && camp.meta) as.value = camp.meta.act || 'I';
         if (activeCat === 'weapons')
         renderLoadoutCategory();
+    else if (activeCat === 'hero')
+        renderHeroCategory();
+    else if (activeCat === 'party')
+        renderPartyCategory();
     else if (activeCat === 'shared')
         renderSharedCategory();
     else if (activeCat === 'itempool')
