@@ -2519,8 +2519,8 @@ img.onerror = function () { img.style.display = 'none'; };
             '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">' +
             '<div>' + left + '</div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 8px 0;font-size:16px;">Skills</h2>' + skillRows + '</div>' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 8px 0;font-size:16px;">Feats</h2>' + featRows + '</div>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 8px 0;"><h2 style="margin:0;font-size:16px;">Skills</h2><button id="fgAddSkills" type="button" style="padding:4px 10px;">Add all skills (all heroes)</button> <button id="fgClearSkills" type="button" style="padding:4px 10px;">Clear all skills (all heroes)</button></div>' + skillRows + '</div>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 8px 0;"><h2 style="margin:0;font-size:16px;">Feats</h2><button id="fgAddFeats" type="button" style="padding:4px 10px;">Add all feats</button> <button id="fgClearFeats" type="button" style="padding:4px 10px;">Clear all feats</button></div>' + featRows + '</div>' +
             '</div></div>';
         main.querySelectorAll('[data-hero]').forEach(function (b) {
             b.addEventListener('click', function () { selectedHero = b.getAttribute('data-hero'); renderHeroCategory(); });
@@ -2535,6 +2535,43 @@ img.onerror = function () { img.style.display = 'none'; };
                     else { S.skills = arr.filter(function (x) { return x !== id; }); }
                 });
             });
+        });
+        const addSkills = main.querySelector('#fgAddSkills');
+        if (addSkills) addSkills.addEventListener('click', function () {
+            fgChange(function () {
+                const S = fgStart();
+                const arr = S.skills || (S.skills = []);
+                ((typeof DATA !== 'undefined' && DATA && DATA.skills) || []).forEach(function (sk) { if (arr.indexOf(sk.id) < 0) arr.push(sk.id); });
+            });
+            renderHeroCategory();
+        });
+        const addFeats = main.querySelector('#fgAddFeats');
+        if (addFeats) addFeats.addEventListener('click', function () {
+            fgChange(function () {
+                const S = fgStart();
+                const arr = S.feats || (S.feats = []);
+                for (let n = 1; n <= 11; n++) { const id = fgFeatId(selectedHero, n); if (arr.indexOf(id) < 0) arr.push(id); }
+            });
+            renderHeroCategory();
+        });
+        const clearSkills = main.querySelector('#fgClearSkills');
+        if (clearSkills) clearSkills.addEventListener('click', function () {
+            fgChange(function () {
+                const S = fgStart();
+                const ids = new Set(((typeof DATA !== 'undefined' && DATA && DATA.skills) || []).map(function (sk) { return sk.id; }));
+                S.skills = (S.skills || []).filter(function (x) { return !ids.has(x); });
+            });
+            renderHeroCategory();
+        });
+        const clearFeats = main.querySelector('#fgClearFeats');
+        if (clearFeats) clearFeats.addEventListener('click', function () {
+            fgChange(function () {
+                const S = fgStart();
+                const ids = new Set();
+                for (let n = 1; n <= 11; n++) ids.add(fgFeatId(selectedHero, n));
+                S.feats = (S.feats || []).filter(function (x) { return !ids.has(x); });
+            });
+            renderHeroCategory();
         });
         main.querySelectorAll('[data-fgfeat]').forEach(function (cb) {
             cb.addEventListener('change', function () {

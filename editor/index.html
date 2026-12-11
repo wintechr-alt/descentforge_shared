@@ -9305,10 +9305,9 @@ document.getElementById('btnExport').onclick=()=>{
       // solo si hay algo: una campaña sin inventario de salida se exporta como siempre.
       // Las habilidades también cuentan: antes, unas habilidades solas se perdían
       ...((camp.start.gold||camp.start.items.length||(camp.start.skills||[]).length||(camp.start.feats||[]).length||camp.start.xp)?{start:{
-        gold:camp.start.gold||0, items:camp.start.items,
+        gold:camp.start.gold||0, ...(camp.start.xp?{xp:camp.start.xp}:{}), items:camp.start.items,
         ...((camp.start.skills||[]).length?{skills:camp.start.skills}:{}),
-        ...((camp.start.feats||[]).length?{feats:camp.start.feats}:{}),
-        ...(camp.start.xp?{xp:camp.start.xp}:{})}}:{}),
+        ...((camp.start.feats||[]).length?{feats:camp.start.feats}:{})}}:{}),
       // los textos por idioma: el editor no los edita, pero no puede perderlos
       ...(camp.text?{text:camp.text}:{}),
       AvailableRecipeIds: poolRecipeIdsDeCampana(),
