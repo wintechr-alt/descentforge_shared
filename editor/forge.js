@@ -2491,6 +2491,197 @@ img.onerror = function () { img.style.display = 'none'; };
         const base = '../img/heros/' + (HERO_LABELS[h] || h);
         return '<img src="' + base + '.jpeg" data-alt="' + base + '.png" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 4px;" onerror="if(this.dataset.alt){var a=this.dataset.alt;this.dataset.alt=\'\';this.src=a;}else{this.style.display=\'none\';}">';
     }
+    /* Names of the skills and feats for every hero (from the in-game lists). */
+const FG_SKILL_NAMES = {
+        "SKILL_BRYNN_1": "Rallying Cry / Battle Cry",
+        "SKILL_BRYNN_2": "Taunt / Field Medicine",
+        "SKILL_BRYNN_3": "Bracing Presence / Righteous Vengeance",
+        "SKILL_BRYNN_4": "Reprieve / Stout-Hearted",
+        "SKILL_BRYNN_5": "Whirlwind / Adaptive Tactics",
+        "SKILL_BRYNN_6": "Inspiring Fighter / Vigilant Watch",
+        "SKILL_BRYNN_7": "Coordination / Into the Fray",
+        "SKILL_BRYNN_8": "Stand Fast / Interpose",
+        "SKILL_BRYNN_9": "Counterswing / Challenge",
+        "SKILL_BRYNN_10": "Crashing Wave / Proud Stature",
+        "SKILL_BRYNN_11": "Second Wind / Diehard",
+        "SKILL_SYRUS_1": "Shared Pain / Shared Energy",
+        "SKILL_SYRUS_2": "Cold Snap / Wings of Wind",
+        "SKILL_SYRUS_3": "Pursuit of Knowledge / Verge of Breakthrough",
+        "SKILL_SYRUS_4": "Phoenix Cry / Flames and Fury",
+        "SKILL_SYRUS_5": "Bound in Battle / Synchronous Bond",
+        "SKILL_SYRUS_6": "Helpful Companion / Sworn Companion",
+        "SKILL_SYRUS_7": "Invoke Lightning / Entreat Darkness",
+        "SKILL_SYRUS_8": "Cloud Cover / Magnetism",
+        "SKILL_SYRUS_9": "Bonded Blast / Concerted Effort",
+        "SKILL_SYRUS_10": "Feed on Life / Feed on Fire",
+        "SKILL_SYRUS_11": "Phoenix Friendship Flare / Phoenix Friendship Unity",
+        "SKILL_GALADEN_1": "Bloodwood Sap / Seasoned Hunter",
+        "SKILL_GALADEN_2": "Prowess / Flow",
+        "SKILL_GALADEN_3": "Blackroot Toxin / Backflip",
+        "SKILL_GALADEN_4": "Confer / Precision",
+        "SKILL_GALADEN_5": "Quickdraw / Outflank",
+        "SKILL_GALADEN_6": "Flourish / Footwork",
+        "SKILL_GALADEN_7": "Last Mercy / Death's Shadow",
+        "SKILL_GALADEN_8": "Unwavering / Twin-Bloom Venom",
+        "SKILL_GALADEN_9": "Seize the Moment / Hunter's Instinct",
+        "SKILL_GALADEN_10": "Controlled Breathing / Press the Attack",
+        "SKILL_GALADEN_11": "Wind of Blades / Pinpoint Targeting",
+        "SKILL_VAERIX_1": "Destiny's Call / Fate's Embrace",
+        "SKILL_VAERIX_2": "Passing Illness / Poultice",
+        "SKILL_VAERIX_3": "Greater Purpose / Call to Greatness",
+        "SKILL_VAERIX_4": "Encourage / Embolden",
+        "SKILL_VAERIX_5": "Reassurance / Resilience",
+        "SKILL_VAERIX_6": "Improved Methodology / Kind Words",
+        "SKILL_VAERIX_7": "Zealous Fire / Fire Breath",
+        "SKILL_VAERIX_8": "Mend / Calming Presence",
+        "SKILL_VAERIX_9": "Shatter / Ever Forward",
+        "SKILL_VAERIX_10": "Shape / Unyielding",
+        "SKILL_VAERIX_11": "Speaker / Dreamer",
+        "SKILL_KEHLI_1": "Try This / Try That",
+        "SKILL_KEHLI_2": "Fixed It! / Again?",
+        "SKILL_KEHLI_3": "I Got This / A Word of Caution",
+        "SKILL_KEHLI_4": "Let's Do That Again / Can't Keep Me Down",
+        "SKILL_KEHLI_5": "Trueforged / Pouch of Stardust",
+        "SKILL_KEHLI_6": "Improvised Concoction / While the Iron's Hot",
+        "SKILL_KEHLI_7": "Unstable Elements / Risky Design",
+        "SKILL_KEHLI_8": "Stroke of Genius / Strip it for Parts",
+        "SKILL_KEHLI_9": "Shield Construct / Nuts and Bolts",
+        "SKILL_KEHLI_10": "Fire-Thrower Sentry / Spit and Baling Wire",
+        "SKILL_KEHLI_11": "Temporal Reservoir / A Hope and a Prayer",
+        "SKILL_CHANCE_1": "Disguise / Careful",
+        "SKILL_CHANCE_2": "Fury / Lucky Strike",
+        "SKILL_CHANCE_3": "Sleight of Hand / Shifty",
+        "SKILL_CHANCE_4": "Distraction / Hidden Plans",
+        "SKILL_CHANCE_5": "Underhanded / Hand of Fortune",
+        "SKILL_CHANCE_6": "Out of the Shadows / Slip Through",
+        "SKILL_CHANCE_7": "Hidden Blade / Contingency Plans",
+        "SKILL_CHANCE_8": "Flickering Shadows / Draining Chill",
+        "SKILL_CHANCE_9": "Dark Shift / Umbral Burst",
+        "SKILL_CHANCE_10": "Hands of Night / Blades of Night",
+        "SKILL_CHANCE_11": "Endless Void / Lie in Wait"
+    };
+const FG_FEAT_NAMES = {
+        "FEAT_BRYNN_1": "Stand Ready: Attack with your sword in two consecutive rounds (5)",
+        "FEAT_BRYNN_2": "Double Jeopardy: Attack one enemy two times with your hammer in the same round (5)",
+        "FEAT_BRYNN_3": "Protector: Finish a round while enemies are on the map without any other hero having an injury (4)",
+        "FEAT_BRYNN_4": "Keep the Peace: Deal damage to zealots and bandits with your attacks (25)",
+        "FEAT_BRYNN_5": "Vanguard: Become wounded (1)",
+        "FEAT_BRYNN_6": "On My Count: Open a door or gate before any hero attacks or interacts during a round (1)",
+        "FEAT_BRYNN_7": "Backslash: Attack two different enemies with your sword during one round (5)",
+        "FEAT_BRYNN_8": "Final Judgement: Defeat an enemy with your hammer (3)",
+        "FEAT_BRYNN_9": "Necessary Sacrifice: Become wounded while no other hero has an injury (2)",
+        "FEAT_BRYNN_10": "Just Reward: Deal damage to zealots and bandits with your attacks (50)",
+        "FEAT_BRYNN_11": "Vanguard II: Win a quest with an injury (1)",
+        "FEAT_BRYNN_12": "A Time for War: Attack three times during a round (2)",
+        "FEAT_BRYNN_13": "United Front: Finish a round where all heroes attacked and dealt damage (3)",
+        "FEAT_BRYNN_14": "Finish the Fight: Using your hammer, defeat an enemy that at least 1 other hero has damaged (2)",
+        "FEAT_BRYNN_15": "Clean Up a Mess: Using your sword, defeat an enemy that at least 1 other hero has damaged (2)",
+        "FEAT_BRYNN_16": "Stand Strong: Finish a round with 3 or more enemies in play (3)",
+        "FEAT_BRYNN_17": "Hit Where it Hurts: Deal additional damage using enemy weaknesses (16)",
+        "FEAT_BRYNN_18": "Too Stubborn to Die: Win a quest with a major injury (1)",
+        "FEAT_BRYNN_19": "Ask for Trouble: Open a door or gate while there are enemies in play (2)",
+        "FEAT_BRYNN_20": "In Adelynn's Name: Deal damage to dragonkind enemies with your attacks (75)",
+        "FEAT_SYRUS_1": "Frontline Fighter: Attack an enemy you have not attacked before (6)",
+        "FEAT_SYRUS_2": "Versatile: Attack then interact during the same round (2)",
+        "FEAT_SYRUS_3": "Magic Touch: Attack fae and specters with your wand (5)",
+        "FEAT_SYRUS_4": "Deconstructing a Mystery: Attack one or more animus with your staff (3)",
+        "FEAT_SYRUS_5": "Lost Knowledge: Interact with a shelf (5)",
+        "FEAT_SYRUS_6": "Dangerous Knowledge: Interact with a lectern while enemies are on the map (1)",
+        "FEAT_SYRUS_7": "Keen Observation: In one round, attack two enemies you have not attacked before (4)",
+        "FEAT_SYRUS_8": "On a Mission: Interact twice during the same round (3)",
+        "FEAT_SYRUS_9": "Gate Keeper: Deal 20 damage to a fae or specter during a single attack with your wand (3)",
+        "FEAT_SYRUS_10": "Dying Breath: Defeat an animus with your staff (2)",
+        "FEAT_SYRUS_11": "Archivist: Interact with a shelf (8)",
+        "FEAT_SYRUS_12": "Greater Purpose: Become wounded during a round in which you did not attack (1)",
+        "FEAT_SYRUS_13": "Lesson Learned: Become wounded (2)",
+        "FEAT_SYRUS_14": "Time to Reflect: Do not attack during a round (3)",
+        "FEAT_SYRUS_15": "Intrinsic Bond: Interact with a fire (3)",
+        "FEAT_SYRUS_16": "Gathering Information: Interact in three consecutive rounds (2)",
+        "FEAT_SYRUS_17": "Ancient Lore: Interact with a statue (3)",
+        "FEAT_SYRUS_18": "Enkindled Bond: Three enemies are defeated by damage from affliction in the same round (1)",
+        "FEAT_SYRUS_19": "Rune Magic: Deal damage by attacking with a Rune weapon (60)",
+        "FEAT_SYRUS_20": "Mastery: Defeat an enemy with 3 or more statuses (3)",
+        "FEAT_GALADEN_1": "Deterrence: Defeat an enemy that has a tactic (1)",
+        "FEAT_GALADEN_2": "Be Aggressive: Attack an undamaged enemy with your blades (6)",
+        "FEAT_GALADEN_3": "Hunting Party: Any hero attacks an exposed enemy (5)",
+        "FEAT_GALADEN_4": "Blood Debt: Deal damage to blood witches or berserkers with your attacks (25)",
+        "FEAT_GALADEN_5": "Pathfinder: Activate a sight token (2)",
+        "FEAT_GALADEN_6": "Weapon Master: Attack with both your blades and bow in one round (2)",
+        "FEAT_GALADEN_7": "Lone Wolf: Single handedly defeat an enemy (2)",
+        "FEAT_GALADEN_8": "Hail of Arrows: Attack an undamaged enemy with your bow (8)",
+        "FEAT_GALADEN_9": "Death Omen: Any hero defeats an exposed enemy (5)",
+        "FEAT_GALADEN_10": "Blood Debt II: Deal damage to blood witches or berserkers with your attacks (50)",
+        "FEAT_GALADEN_11": "Trailblazer: Activate a sight token before any hero attacks or interacts during a round (2)",
+        "FEAT_GALADEN_12": "Tactical Awareness: Attack different enemies with both your blades and bow in one round (1)",
+        "FEAT_GALADEN_13": "Pile On: Attack an enemy that has 4 or more statuses (4)",
+        "FEAT_GALADEN_14": "Stand Clear: Using your bow, attack a confused enemy (3)",
+        "FEAT_GALADEN_15": "No More: Interact with a shrine (1)",
+        "FEAT_GALADEN_16": "Singular Attention: Attack with your blades in three consecutive rounds (1)",
+        "FEAT_GALADEN_17": "Easy Prey: Attack an enfeebled enemy (4)",
+        "FEAT_GALADEN_18": "Tireless: Attack 4 times in the same round (2)",
+        "FEAT_GALADEN_19": "Lay of the Land: Activate a sight token while there are enemies on the map (3)",
+        "FEAT_GALADEN_20": "Lead the Strike: Attack an enemy before any hero attacks or interacts during a round (3)",
+        "FEAT_VAERIX_1": "Enduring Light: Resolve an enemy activation without any hero being wounded (10)",
+        "FEAT_VAERIX_2": "Every Advantage: Deal additional damage using enemy weaknesses (8)",
+        "FEAT_VAERIX_3": "Unquenchable Thirst: Interact with a well (3)",
+        "FEAT_VAERIX_4": "Call of Repentance: Deal damage to harbingers and centurions with your warbell (25)",
+        "FEAT_VAERIX_5": "Something to Prove: Attack two different enemies with your spear during one round (2)",
+        "FEAT_VAERIX_6": "Purging Fire: An enemy is defeated by damage from affliction (1)",
+        "FEAT_VAERIX_7": "New Designs: Gain a recipe during your interactions (2)",
+        "FEAT_VAERIX_8": "Excessive Measures: Deal additional damage past zero health using enemy weaknesses (15)",
+        "FEAT_VAERIX_9": "Another Path: Do not attack during a round in which each other hero attacks (3)",
+        "FEAT_VAERIX_10": "Resounding Judgement: Deal damage to harbingers and centurions with your warbell (50)",
+        "FEAT_VAERIX_11": "Sudden Strikes: Attack an enemy with your spear who has not been attacked that round (9)",
+        "FEAT_VAERIX_12": "Coup de Grâce: Defeat an enemy with at least five statuses (1)",
+        "FEAT_VAERIX_13": "Know Thy Enemy: Deal additional damage using enemy weaknesses (12)",
+        "FEAT_VAERIX_14": "Veteran of Ancient Wars: Deal at least 50 damage with a single attack (1)",
+        "FEAT_VAERIX_15": "See it Through: Win a quest while no heroes are injured (1)",
+        "FEAT_VAERIX_16": "Contemplation: Do not attack during a round when there are enemies on the map (2)",
+        "FEAT_VAERIX_17": "Dragon's Magic: Interact with a bell (2)",
+        "FEAT_VAERIX_18": "Untold Tales: Interact with terrain a hero has already interacted with (5)",
+        "FEAT_VAERIX_19": "Deny the Advantage: Interact with a shrine (1)",
+        "FEAT_VAERIX_20": "Deliberate Action: Attack the same enemy with two different weapons in the same round (3)",
+        "FEAT_KEHLI_1": "Over the Top: Defeat an enemy who has two or more statuses (2)",
+        "FEAT_KEHLI_2": "Born Leader: Be the first hero to interact or attack during a round (7)",
+        "FEAT_KEHLI_3": "Unyielding: Attack an enemy with your hammer while you have an injury (3)",
+        "FEAT_KEHLI_4": "Pick a Fight: Attack an undamaged enemy (3)",
+        "FEAT_KEHLI_5": "Just a Sip: Interact with a cauldron (1)",
+        "FEAT_KEHLI_6": "Rapid Reload: Attack one enemy two times with your crossbow in the same round (5)",
+        "FEAT_KEHLI_7": "Supply Run: Any hero gains crafting materials from interacting and attacking (144)",
+        "FEAT_KEHLI_8": "Clear the Way: Defeat an enemy during the first attack that round, before any other hero has interacted (2)",
+        "FEAT_KEHLI_9": "Audacity: Attack an enemy with your hammer while you have a major injury (3)",
+        "FEAT_KEHLI_10": "Rabble-rouser: Attack an undamaged enemy (6)",
+        "FEAT_KEHLI_11": "Bottle Collection: Any hero gains a consumable during a quest (3)",
+        "FEAT_KEHLI_12": "Pincushion: Single handedly defeat an enemy with your crossbow (2)",
+        "FEAT_KEHLI_13": "Right Tool for the Job: Deal additional damage using enemy weaknesses (12)",
+        "FEAT_KEHLI_14": "Add Injury to Insult: Attack an enemy that has 2 or more statuses (4)",
+        "FEAT_KEHLI_15": "Simple Mechanics: Interact with a wagon (3)",
+        "FEAT_KEHLI_16": "Chaos is a Ladder: Interact with a fire (3)",
+        "FEAT_KEHLI_17": "Boundless Enthusiasm: Interact before any hero attacks or interacts during a round (4)",
+        "FEAT_KEHLI_18": "Varied Interests: During the same round, attack an enemy, then interact with a piece of terrain no hero has interacted with (4)",
+        "FEAT_KEHLI_19": "What's Next?: During the same round, open a door or gate after attacking (2)",
+        "FEAT_KEHLI_20": "\"Hello There!\": Attack an undamaged enemy with your crossbow (4)",
+        "FEAT_CHANCE_1": "Snake Eyes: Attack two different enemies with your knives during one round (3)",
+        "FEAT_CHANCE_2": "Undercover: Interact while there are enemies on the map, or perform an interaction that causes enemies to spawn (5)",
+        "FEAT_CHANCE_3": "Prowler: Interact with a token or piece of terrain that no hero has interacted with before (6)",
+        "FEAT_CHANCE_4": "Turncoat: Attack a bandit (5)",
+        "FEAT_CHANCE_5": "Thief: Open a chest (2)",
+        "FEAT_CHANCE_6": "Personal Touch: Defeat an enemy with your Clawed Gauntlet (2)",
+        "FEAT_CHANCE_7": "Double Trouble: Defeat two different enemies with your knives during one round (1)",
+        "FEAT_CHANCE_8": "Priority Target: Interact while there are three or more enemies on the map (3)",
+        "FEAT_CHANCE_9": "Prowler II: Interact with a token or piece of terrain that no hero has interacted with before (8)",
+        "FEAT_CHANCE_10": "Master of Shadows: Win a quest without having an injury (1)",
+        "FEAT_CHANCE_11": "Requisitionist: Open a chest (4)",
+        "FEAT_CHANCE_12": "Dodge This: Defeat a bandit with your Clawed Gauntlet (1)",
+        "FEAT_CHANCE_13": "High Perch: Interact with a statue (3)",
+        "FEAT_CHANCE_14": "Decisive Strike: Deal at least 30 damage with one attack (1)",
+        "FEAT_CHANCE_15": "Finders, Keepers: Open a chest (4)",
+        "FEAT_CHANCE_16": "Escape Notice: Finish a round while another hero is wounded but you are not (3)",
+        "FEAT_CHANCE_17": "On the Backfoot: Attack an enemy that has 2 or more statuses (4)",
+        "FEAT_CHANCE_18": "At Home in the Dark: Remove a fire by interacting with it (2)",
+        "FEAT_CHANCE_19": "Slip Past Them: Interact while there are 3 or more enemies on the map (4)",
+        "FEAT_CHANCE_20": "Stinging Swarm: Attack with your knives 3 times in a single round (2)"
+    };
     function fgFeatId(h, n) { return 'FEAT_' + String(HERO_LABELS[h] || h).toUpperCase() + '_' + n; }
     function renderHeroCategory() {
         const main = overlay.querySelector('#forgeMain');
@@ -2501,6 +2692,8 @@ img.onerror = function () { img.style.display = 'none'; };
         const allSkills = (typeof DATA !== 'undefined' && DATA && DATA.skills) || [];
         const skillsAll = allSkills.filter(function (s) { return s.hero === h; })
             .sort(function (a, b) { return (a.n || 0) - (b.n || 0); });
+        const skillsAct1 = skillsAll.filter(function (s) { return (s.act || 1) < 2; });
+        const skillsAct2 = skillsAll.filter(function (s) { return (s.act || 1) >= 2; });
         const skills = Array.isArray(st.skills) ? st.skills : [];
         const feats = Array.isArray(st.feats) ? st.feats : [];
         const btn = function (id, label, primary) {
@@ -2525,20 +2718,26 @@ img.onerror = function () { img.style.display = 'none'; };
             return '<button data-hero="' + x + '" style="display:flex;flex-direction:column;align-items:center;width:100%;padding:8px 6px;margin-bottom:8px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') + ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' +
                 fgHeroPortrait(x) + '<span>' + esc(HERO_LABELS[x] || x) + '</span></button>';
         }).join('');
-        const skillRows = skillsAll.length ? skillsAll.map(function (s) {
-            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgskill="' + esc(s.id) + '"' + (skills.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + esc(s.id) + ' · Act ' + (s.act || 1) + ' · ' + (s.xp || 0) + ' XP</span></label>';
-        }).join('') : '<p style="color:var(--dim);">None</p>';
-        let featRows = '';
-        for (let n = 1; n <= 11; n++) {
+        const actHead = function (t) { return '<h3 style="margin:14px 0 6px 0;font-size:14px;color:var(--torch);">' + t + '</h3>'; };
+        const none = '<p style="color:var(--dim);">None</p>';
+        const skillRow = function (s) {
+            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgskill="' + esc(s.id) + '"' + (skills.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_SKILL_NAMES[s.id] || s.id) + '<br><small style="opacity:.7;">' + esc(s.id) + ' · ' + (s.xp || 0) + ' XP</small></span></label>';
+        };
+        const featRow = function (n) {
             const id = fgFeatId(h, n);
-            featRows += '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + id + '</span></label>';
-        }
+            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + '<br><small style="opacity:.7;">' + id + '</small></span></label>';
+        };
+        let feats1 = '', feats2 = '';
+        for (let n = 1; n <= 20; n++) { if (n <= 11) feats1 += featRow(n); else feats2 += featRow(n); }
         main.innerHTML = toolbar +
             '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">' +
             '<div>' + left + '</div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:16px 0 8px 0;font-size:16px;">Skills</h2>' + skillRows + '</div>' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:16px 0 8px 0;font-size:16px;">Feats</h2>' + featRows + '</div>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:16px 0 0 0;font-size:16px;">Skills</h2>' +
+                actHead('Act 1') + (skillsAct1.map(skillRow).join('') || none) +
+                actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none) + '</div>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:16px 0 0 0;font-size:16px;">Feats</h2>' +
+                actHead('Act 1') + feats1 + actHead('Act 2') + feats2 + '</div>' +
             '</div></div>';
 
         main.querySelectorAll('[data-hero]').forEach(function (b) {
@@ -2567,13 +2766,13 @@ img.onerror = function () { img.style.display = 'none'; };
             });
         });
 
-        // Skills: "this hero" = the skills of the selected hero; "All Heros" = every hero's skills.
+        // Skills: "Add/Clear All" = the selected hero; "(All Heros)" = every hero.
         const skillIdsFor = function (allHeroes) {
             return allSkills.filter(function (s) { return allHeroes || s.hero === h; }).map(function (s) { return s.id; });
         };
         const featIdsFor = function (allHeroes) {
             const out = [];
-            (allHeroes ? HERO_NAMES : [h]).forEach(function (x) { for (let n = 1; n <= 11; n++) out.push(fgFeatId(x, n)); });
+            (allHeroes ? HERO_NAMES : [h]).forEach(function (x) { for (let n = 1; n <= 20; n++) out.push(fgFeatId(x, n)); });
             return out;
         };
         const editList = function (key, ids, add) {
