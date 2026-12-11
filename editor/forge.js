@@ -786,10 +786,20 @@ img.onerror = function () { img.style.display = 'none'; };
         if (!main)
             return;
         const classes = HERO_weapons[selectedHero] || [];
+        const heroImgMap = {
+            'HERO_BRYNN': 'Brynn.jpeg',
+            'HERO_SYRUS': 'Syrus.jpeg',
+            'HERO_GALADEN': 'Galaden.jpeg',
+            'HERO_VAERIX': 'Vaerix.jpeg',
+            'HERO_KEHLI': 'Kehli.jpeg',
+            'HERO_CHANCE': 'Chance.jpeg'
+        };
         const left = '<div style="display:flex;flex-direction:column;gap:8px;width:120px;">' +
             HERO_NAMES.map(function (h) {
                 const on = h === selectedHero;
-                return '<button data-hero="' + h + '" style="padding:10px 6px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') + ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' + HERO_LABELS[h] + '</button>';
+                const imgSrc = '../img/heros/' + (heroImgMap[h] || 'placeholder.jpeg');
+                const imgHtml = '<img src="' + imgSrc + '" style="width:24px;height:24px;margin-bottom:4px;display:block;">';
+                return '<button data-hero="' + h + '" style="display:flex;flex-direction:column;align-items:center;padding:10px 6px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') + ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' + imgHtml + '<span style="font-size:12px;">' + HERO_LABELS[h] + '</span></button>';
             }).join('') +
             '</div>';
         const columns = classes.map(function (cls) {
@@ -1830,7 +1840,12 @@ img.onerror = function () { img.style.display = 'none'; };
                 '</div>';
         }).join('');
         const famNav = '<div style="width:180px;max-width:100%;display:flex;flex-direction:column;gap:4px;position:sticky;top:8px;height:calc(100vh - 220px);overflow-y:auto;padding:6px;border:1px solid var(--edge);border-radius:6px;background:var(--panel);">' +
-            (order || []).map(function (f) { return '<button type="button" data-famjump="' + esc(f) + '" style="display:block;width:100%;padding:4px 6px;border:1px solid var(--edge);border-radius:4px;background:var(--panel2);color:var(--text);cursor:pointer;font-size:11px;text-align:left;">' + esc(f) + '</button>'; }).join('') +
+            (order || []).map(function (f) {
+                const famList = byFam[f] || [];
+                const famImg = famList.length ? portrait(famList[0]) : '';
+                const imgHtml = famImg ? '<img src="' + famImg + '" style="width:22px;height:22px;object-fit:contain;margin-right:5px;border-radius:3px;">' : '';
+                return '<button type="button" data-famjump="' + esc(f) + '" style="display:flex;align-items:center;width:100%;padding:4px 6px;border:1px solid var(--edge);border-radius:4px;background:var(--panel2);color:var(--text);cursor:pointer;font-size:11px;">' + imgHtml + esc(f) + '</button>';
+            }).join('') +
             '</div>';
         const mechOpts = Array.from(new Set(filteredBase.reduce(function (acc, x) { if (Array.isArray(x.mech))
             x.mech.forEach(function (t) { if (['Base', 'Mini', 'Boss', 'Common'].indexOf(t) < 0)
