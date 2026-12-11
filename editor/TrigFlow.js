@@ -2586,8 +2586,11 @@ function showTriggerDetailInRightPanel(idx){
   const nameIn=detail.querySelector('input[data-pk="trg|'+idx+'|name"]');
   if(nameIn){
     nameIn.oninput=()=>{ state.triggers[idx].name=nameIn.value; };
-    nameIn.onchange=()=>{ cambio(()=>{ state.triggers[idx].name=nameIn.value; }); if(trgFlow._redraw) trgFlow._redraw(); };
+    nameIn.onchange=()=>{ cambio(()=>{ state.triggers[idx].name=nameIn.value; }); trgFlowRefresh(); };
   }
+  /* Antes de que cualquier botón del editor (condiciones, pasos…) vuelva a dibujar el panel,
+     el nombre escrito ya está guardado en el disparador. */
+  detail.addEventListener('pointerdown',()=>{ if(nameIn && state.triggers[idx]) state.triggers[idx].name=nameIn.value; },true);
   /* Update: guarda lo escrito, refresca el nodo y se queda en la misma pantalla. */
   const tfAdv=detail.querySelector('#tfAdv'); if(tfAdv) tfAdv.onclick=()=>{
     const v=nameIn ? nameIn.value : null;
@@ -2848,7 +2851,7 @@ function renderTriggerFlowSVG(container){
       });
     });
     svg.addEventListener('click',ev=>{
-      if(!ev.target.closest('.trgflow-node')&&!ev.target.closest('.trgflow-edge')) clearDetail();
+      /* Un clic en el fondo (p. ej. al terminar de arrastrar para mover el diagrama) no quita el editor. */
     });
     svg.addEventListener('wheel',ev=>{
       ev.preventDefault(); const pt=trgFlowSvgPt(svg,ev); const old=trgFlow.zoom; let nz=old; if(ev.deltaY<0) nz=Math.min(3,old*1.1); else if(ev.deltaY>0) nz=Math.max(0.05,old/1.1); if(nz===old) return; trgFlow.zoom=nz; trgFlow.panX=pt.x-(pt.x-trgFlow.panX)/old*nz; trgFlow.panY=pt.y-(pt.y-trgFlow.panY)/old*nz; trgFlowSave(); content.setAttribute('transform',`translate(${trgFlow.panX},${trgFlow.panY}) scale(${trgFlow.zoom})`); });
