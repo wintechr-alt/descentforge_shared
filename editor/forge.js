@@ -192,6 +192,9 @@
     overlay.innerHTML =
         '<div style="padding:10px 18px;background:var(--panel2);border-bottom:1px solid var(--edge);display:flex;align-items:center;justify-content:flex-start;position:relative;">' +
             '<h1 style="margin:0;font-size:18px;">Forge</h1>' +
+            '<label style="display:flex;align-items:center;gap:6px;margin-left:14px;font-size:12px;">' + (forgeLanguage() === 'es' ? 'Acto' : 'Act') +
+            '<select id="forgeActSel" style="padding:4px 6px;border:1px solid var(--edge);border-radius:4px;background:var(--panel);color:var(--text);">' +
+            '<option value="I">Act I</option><option value="II">Act II</option><option value="III">Act III</option></select></label>' +
             '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:6px;">' +
             '<button id="forgeTopAddAll" data-t="addAllUpgSelectedAct" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 10px;cursor:pointer;font-weight:600;font-size:12px;">Add all upgraded (selected act)</button>' +
             '<button id="forgeTopDefaultStart" data-t="defaultStartInventory" style="background:var(--gold);color:var(--ink);border:0;border-radius:4px;padding:6px 10px;cursor:pointer;font-weight:600;font-size:12px;">Default Starting Inventory</button>' +
@@ -695,214 +698,6 @@ img.onerror = function () { img.style.display = 'none'; };
         if (withImg.length)
             arr = withImg;
         return arr.length ? arr[0].id : null;
-    }
-    function renderHeroPortraits() {
-        const el = overlay.querySelector('#forgeMain');
-        if (!el)
-            return;
-        // keep hero list in left column via separate container
-    }
-    function carouselHTML(cls, slot, showImage) {
-        const arr = carouselItems(cls, slot);
-        if (!arr.length)
-            return '<div style="color:var(--dim);font-size:12px;text-align:center;padding:8px 0;">none</div>';
-        let idx = carIdx[carKey(cls, slot)];
-        if (idx == null || idx < 0 || idx >= arr.length) {
-            const def = arr.find(function (w) { return isDefaultPart(cls, slot, w.id); });
-            const withFlavor = arr.filter(function (w) { return partFlavor(w); });
-            if (def)
-                idx = arr.indexOf(def);
-            else if (withFlavor.length)
-                idx = arr.indexOf(withFlavor[0]);
-            else
-                idx = 0;
-        }
-        const p = arr[idx];
-        const name = prettyName((typeof L === 'function') ? L(p, 'name') : (p.name || p.name_en || p.id));
-        const flavor = prettyName(partFlavor(p));
-        const owned = arr.filter(function (w) { return inStartInv(w.id); }).length;
-        const imgBaseId = artBase(p.id);
-        const imgTag = showImage ? '<img src="../img/weapon/' + imgBaseId + '.png" style="width:100%;max-width:180px;aspect-ratio:1/1;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:6px;margin-bottom:6px;" onerror="this.style.display=&quot;none&quot;;">' : '';
-        return '<div style="border:1px solid var(--edge);background:var(--panel);border-radius:6px;padding:8px;width:100%;max-width:240px;">' +
-            '<div style="font-size:11px;color:var(--dim);margin-bottom:4px;">' + slot + ' part (' + (idx + 1) + '/' + arr.length + ')</div>' +
-            (imgTag ? (imgTag + '<div style="margin-bottom:4px;"></div>') : '') +
-            '<div style="display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:6px;">' +
-            (arr.length > 1 ? '<button data-step="' + cls + '|' + slot + '|-1" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;cursor:pointer;padding:2px 8px;">&lt;</button>' : '') +
-            '<div style="flex:1;text-align:center;font-size:13px;word-break:break-word;">' + esc(name) + '</div>' +
-            (arr.length > 1 ? '<button data-step="' + cls + '|' + slot + '|1" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;cursor:pointer;padding:2px 8px;">&gt;</button>' : '') +
-            '</div>' +
-            (flavor ? '<div style="color:var(--dim);font-size:11px;text-align:center;margin-bottom:6px;line-height:1.3;">' + esc(flavor) + '</div>' : '') +
-            '<div style="margin-top:6px;text-align:center;"><button class="sm" data-custedit="' + esc(p.id) + (p.custom ? "" : "|" + cls + "|" + slot) + '" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;">' + (p.custom ? 'Edit' : 'Copy') + '</button></div>' +
-            '</div>';
-    }
-    function currentCarouselPart(cls, slot) {
-        const arr = carouselItems(cls, slot);
-        if (!arr.length)
-            return null;
-        let idx = carIdx[carKey(cls, slot)];
-        if (idx == null || idx < 0 || idx >= arr.length) {
-            const def = arr.find(function (w) { return isDefaultPart(cls, slot, w.id); });
-            const wf = arr.filter(function (w) { return partFlavor(w); });
-            if (def)
-                idx = arr.indexOf(def);
-            else if (wf.length)
-                idx = arr.indexOf(wf[0]);
-            else
-                idx = 0;
-        }
-        return arr[idx] || null;
-    }
-    function makeHeroLoadout(cls) {
-        try {
-            if (typeof ensureCampLoadout !== 'function') {
-                alert(translateForgeText('Loadout editor not available.'));
-                return;
-            }
-            const classes = (typeof HERO_DEFAULT_LOADOUT_CLASSES !== 'undefined') ? (HERO_DEFAULT_LOADOUT_CLASSES[selectedHero] || []) : [];
-            const slotIndex = classes.indexOf(cls);
-            if (slotIndex < 0) {
-                alert(translateForgeText('This weapon is not one of the selected hero default slots.'));
-                return;
-            }
-            const a = currentCarouselPart(cls, 'A');
-            const b = currentCarouselPart(cls, 'B');
-            const c = currentCarouselPart(cls, 'C');
-            const L = ensureCampLoadout(selectedHero);
-            L.slots[slotIndex].a = a ? a.id : '';
-            L.slots[slotIndex].b = b ? b.id : '';
-            L.slots[slotIndex].c = c ? c.id : '';
-            if (typeof renderRight === 'function')
-                renderRight();
-            renderHeroWeapons();
-            alert(forgeLanguage() === 'es' ? 'Equipamiento actualizado para ' + selectedHero + ', ranura ' + (slotIndex + 1) + '.' : 'Loadout updated for ' + selectedHero + ', slot ' + (slotIndex + 1) + '.');
-        }
-        catch (e) {
-            console.error('MAKE_LOADOUT_ERR', e && (e.stack || e));
-            alert((forgeLanguage() === 'es' ? 'Error: ' : 'Failed: ') + (e && e.message || e));
-        }
-    }
-    function renderHeroWeapons() {
-        const main = overlay.querySelector('#forgeMain');
-        if (!main)
-            return;
-        const classes = HERO_weapons[selectedHero] || [];
-        const heroImgMap = {
-            'HERO_BRYNN': 'Brynn.jpeg',
-            'HERO_SYRUS': 'Syrus.jpeg',
-            'HERO_GALADEN': 'Galaden.jpeg',
-            'HERO_VAERIX': 'Vaerix.jpeg',
-            'HERO_KEHLI': 'Kehli.jpeg',
-            'HERO_CHANCE': 'Chance.jpeg'
-        };
-        const left = '<div style="display:flex;flex-direction:column;gap:8px;width:120px;">' +
-            HERO_NAMES.map(function (h) {
-                const on = h === selectedHero;
-                const imgSrc = '../img/heros/' + (heroImgMap[h] || 'placeholder.jpeg');
-                const imgHtml = '<img src="' + imgSrc + '" style="width:24px;height:24px;margin-bottom:4px;display:block;">';
-                return '<button data-hero="' + h + '" style="display:flex;flex-direction:column;align-items:center;padding:10px 6px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') + ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' + imgHtml + '<span style="font-size:12px;">' + HERO_LABELS[h] + '</span></button>';
-            }).join('') +
-            '</div>';
-        const columns = classes.map(function (cls) {
-            return '<div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:8px;">' +
-                '<div style="font-weight:600;margin-bottom:6px;">' + cls + '</div>' +
-                carouselHTML(cls, 'A', true) +
-                '<div style="height:6px"></div>' +
-                carouselHTML(cls, 'B') +
-                '<div style="height:6px"></div>' +
-                carouselHTML(cls, 'C') +
-                '<div style="margin-top:6px;text-align:center;"><button data-makeloadout="' + cls + '" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:600;">click to make hero\'s loadout</button></div>' +
-                '</div>';
-        }).join('');
-        main.innerHTML =
-            '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;justify-content:center;position:static;background:var(--panel2);padding:8px 0;">' +
-                '<button id="forgeAddAllAct" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;">Add all upgraded for selected Acts</button>' +
-                '<button id="forgeManageStart" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Manage Starting Inventory</button>' +
-                '</div>' +
-                '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;height:100%;">' +
-                '<div style="display:flex;flex-direction:column;gap:8px;">' + left + '</div>' +
-                '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:12px;align-content:start;">' + columns + '</div>' +
-                '</div>' +
-                '<div id="forgeEditor" style="margin-top:12px;"></div>';
-        main.querySelectorAll('[data-hero]').forEach(function (btn) {
-            btn.addEventListener('click', function () { selectedHero = btn.getAttribute('data-hero'); renderHeroWeapons(); });
-        });
-        main.querySelectorAll('[data-selpart]').forEach(function (img) {
-            img.addEventListener('click', function () { selected = img.getAttribute('data-selpart'); renderEditorTarget(); });
-        });
-        main.querySelectorAll('[data-step]').forEach(function (b) {
-            b.addEventListener('click', function () {
-                const parts = b.getAttribute('data-step').split('|');
-                const cls = parts[0], slot = parts[1], dir = +parts[2];
-                const arr = carouselItems(cls, slot);
-                if (!arr.length)
-                    return;
-                const key = carKey(cls, slot);
-                let idx = carIdx[key] || 0;
-                idx = (idx + dir + arr.length) % arr.length;
-                carIdx[key] = idx;
-                renderHeroWeapons();
-            });
-        });
-        main.querySelectorAll('[data-editpart]').forEach(function (b) { b.addEventListener('click', function () { selected = b.getAttribute('data-editpart'); renderEditorTarget(); }); });
-        main.querySelectorAll('[data-makeloadout]').forEach(function (b) {
-            b.addEventListener('click', function () { makeHeroLoadout(b.getAttribute('data-makeloadout')); });
-        });
-        const addBtn = overlay.querySelector('#forgeAddAllAct');
-        if (addBtn)
-            addBtn.addEventListener('click', function () {
-                try {
-                    const allowedAct2 = (typeof camp !== 'undefined' && camp.meta && (camp.meta.act !== 'I' || !!camp.meta.requiresAct2)) || false;
-                    if (typeof camp === 'undefined') {
-                        console.warn('no camp');
-                        return;
-                    }
-                    camp.start = camp.start || { items: [] };
-                    if (!Array.isArray(camp.start.items))
-                        camp.start.items = [];
-                    const ids = [];
-                    if (typeof GRUPOS_INICIO === 'function') {
-                        GRUPOS_INICIO().filter(function (g) { return g && g[0] !== 'loot'; }).forEach(function (g) {
-                            (g[1] || []).forEach(function (x) {
-                                const id = String(x.id || '');
-                                if (!id)
-                                    return;
-                                if (typeof esMejoraStart === 'function' && !esMejoraStart(id))
-                                    return;
-                                const act = (typeof itemActOf === 'function') ? itemActOf(x) : 1;
-                                if (act >= 2 && !allowedAct2)
-                                    return;
-                                ids.push(id);
-                            });
-                        });
-                    }
-                    else {
-                        state.weaponParts.forEach(function (w) {
-                            if (/_UPGRADED$/.test(w.id))
-                                ids.push(w.id);
-                        });
-                    }
-                    const seen = new Set();
-                    ids.filter(function (id) { if (seen.has(id))
-                        return false; seen.add(id); return true; }).forEach(function (id) {
-                        if (typeof addStartItem === 'function')
-                            addStartItem(id);
-                        else if (!camp.start.items.some(function (i) { return i.id === id; }))
-                            camp.start.items.push({ id: id, qty: 1 });
-                    });
-                    if (typeof renderRight === 'function')
-                        renderRight();
-                }
-                catch (e) {
-                    console.error('ADD_ALL_ERR', e && (e.stack || e));
-                }
-                renderHeroWeapons();
-            });
-        const manageBtn = overlay.querySelector('#forgeManageStart');
-        if (manageBtn)
-            manageBtn.addEventListener('click', function () {
-                if (typeof abrirInicioPopup === 'function')
-                    abrirInicioPopup();
-            });
     }
     function renderEditorTarget() {
         const e = overlay.querySelector('#forgeEditor');
@@ -2243,7 +2038,6 @@ img.onerror = function () { img.style.display = 'none'; };
             });
         });
         main.querySelectorAll('[data-editpart]').forEach(function (b) { b.addEventListener('click', function () { selected = b.getAttribute('data-editpart'); renderEditorTarget(); }); });
-        main.querySelectorAll('[data-makeloadout]').forEach(function (b) { b.addEventListener('click', function () { makeHeroLoadout(b.getAttribute('data-makeloadout')); }); });
         const clearBtn = main.querySelector('#forgeInvClear');
         if (clearBtn)
             clearBtn.addEventListener('click', function () { main.querySelectorAll('input[data-startid]').forEach(function (cb) { setStartInv(cb.getAttribute('data-startid'), false); }); renderWeaponInventoryCategory(); });
@@ -2575,9 +2369,16 @@ img.onerror = function () { img.style.display = 'none'; };
   const left = heroes.map(function (h) {
     const on = h === selectedHero;
     return '<button data-hero="' + h + '" style="padding:10px 6px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') +
-      ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' + esc(HERO_LABELS[h] || h) + '</button>';
+      ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' + heroPortraitTag(h) + '<span>' + esc(HERO_LABELS[h] || h) + '</span></button>';
   }).join('');
 
+  /* Retrato del héroe: ../img/heros/<Nombre>.jpeg (o .png). Si no existe, se oculta. */
+  function heroPortraitTag(h) {
+    var base = '../img/heros/' + (HERO_LABELS[h] || h);
+    return '<img src="' + base + '.jpeg" data-alt="' + base + '.png" '
+      + 'onerror="if(this.dataset.alt){var a=this.dataset.alt;this.dataset.alt=\'\';this.src=a;}else{this.style.display=\'none\';}" '
+      + 'style="width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:4px;display:block;margin:0 0 4px;">';
+  }
   function groupRows(cls, slotLetter) {
     const allowedAct2 = forgeAllowedAct2();
     const parts = state.weaponParts.filter(function (w) {
@@ -2676,7 +2477,10 @@ img.onerror = function () { img.style.display = 'none'; };
     renderWeaponInventoryCategory();
   });
 }
-    function renderActiveCategory() { if (activeCat === 'weapons')
+    function renderActiveCategory() {
+        const as = overlay.querySelector('#forgeActSel');
+        if (as && typeof camp !== 'undefined' && camp && camp.meta) as.value = camp.meta.act || 'I';
+        if (activeCat === 'weapons')
         renderLoadoutCategory();
     else if (activeCat === 'shared')
         renderSharedCategory();
@@ -2711,7 +2515,6 @@ img.onerror = function () { img.style.display = 'none'; };
                 searchWrap.style.display = 'none';
             if (list)
                 list.style.display = 'none';
-            renderHeroWeapons();
         }
         else if (cat === 'shared') {
             if (searchWrap)
@@ -2766,6 +2569,17 @@ img.onerror = function () { img.style.display = 'none'; };
     btn.setAttribute('data-t', 'modeForge');
     if (modesel)
         modesel.appendChild(btn);
+    const actSel = overlay.querySelector('#forgeActSel');
+    if (actSel) {
+        actSel.addEventListener('change', function () {
+            const v = actSel.value;
+            const apply = function () { if (typeof camp !== 'undefined' && camp && camp.meta) { camp.meta.act = v; camp.meta.requiresAct2 = (v !== 'I'); } };
+            if (typeof cambio === 'function') cambio(apply); else apply();
+            if (typeof pintarInicioPopup === 'function') { try { pintarInicioPopup(); } catch (e) {} }
+            if (typeof renderRight === 'function') renderRight();
+            renderActiveCategory();
+        });
+    }
     const topAddAll = overlay.querySelector('#forgeTopAddAll');
     if (topAddAll)
         topAddAll.addEventListener('click', function () { if (typeof addAllUpgradedGlobal === 'function')

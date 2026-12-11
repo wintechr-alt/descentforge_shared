@@ -2222,6 +2222,11 @@ function toggleSharedWeapon(hero, slotIndex){
   }
   pintarPantallaLoadout();
 }
+/* Retrato del héroe: ../img/heros/<Nombre>.jpeg (o .png). Si no existe, se oculta. */
+function heroPortraitHtml(h){
+  const base='../img/heros/'+(h.name||h.id);
+  return `<img src="${base}.jpeg" data-alt="${base}.png" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:4px;display:block;margin:0 auto 4px" onerror="if(this.dataset.alt){var a=this.dataset.alt;this.dataset.alt='';this.src=a;}else{this.style.display='none';}">`;
+}
 function pintarPantallaLoadout(){
   const heroes=(DATA.heroes||[]).filter(h=>String(h.id||'').startsWith('HERO_'));
   const hero=hlPantallaHero || (heroes[0]&&heroes[0].id);
@@ -2229,7 +2234,7 @@ function pintarPantallaLoadout(){
   const L=ensureCampLoadout(hero);
   const el=document.getElementById('hlPantallaBody');
   if(!el) return;
-  const tabs=heroes.map(h=>`<button class="sm" style="margin:2px" onclick="hlPantallaHero='${h.id}'; pintarPantallaLoadout();">${esc(h.name||h.id)}</button>`).join('');
+  const tabs=heroes.map(h=>`<button class="sm" style="margin:2px;display:flex;flex-direction:column;align-items:center;width:calc(100% - 4px);padding:6px" onclick="hlPantallaHero='${h.id}'; pintarPantallaLoadout();">${heroPortraitHtml(h)}<span>${esc(h.name||h.id)}</span></button>`).join('');
   const arr=(field,slotIndex,value)=>`
     <div style="display:flex;align-items:center;gap:6px">
       <button class="sm" type="button" onclick="hlArrow('${hero}','${field}',${slotIndex},-1)">◀</button>
