@@ -15,6 +15,14 @@ let trgFlow=(function(){
   try{ const v=guardado.leer('descentforge.trgFlow'); if(v){ const o=JSON.parse(v); o._win=false; o._drag={}; o.curSvg=null; o.curContent=null; return o; } }catch(e){}
   return {zoom:1,panX:0,panY:0,sel:null,pos:{},groups:{},hasCentered:false,curSvg:null,curContent:null,_win:false,_drag:{}};
 })();
+/* Al pulsar un disparador en la lista (sencillo o avanzado) se resalta su nodo
+   en el diagrama. Si el diagrama no está abierto, queda marcado y se verá al abrirlo. */
+function trgFlowHighlightTrigger(id){
+  if(!id) return;
+  trgFlow.sel=id; trgFlowSave();
+  const ov=document.getElementById('trgflowOverlay');
+  if(ov && ov.style.display!=='none') renderTriggerFlowSVG(ov);
+}
 function trgFlowSave(){
   const copy=Object.assign({},trgFlow);
   ['curSvg','curContent','_win','_drag','laneResult','layout','_redraw','_preview'].forEach(function(k){ delete copy[k]; });
@@ -1734,7 +1742,7 @@ function trgFlowGroupedSVG(snapshot, laneResult, edges, clusters, opt){
   edges.forEach(function(e){
     var key=e.from+'|'+e.to;
     var idx=(edgeIndex.get(key)||0)+1; edgeIndex.set(key,idx);
-    var total=edgeCount.get(key);
+    var total=edgeCount.get(key)||idx;  // sin cuenta (undefined) daba NaN en el trazo
     var f=trgFlowGroupedNodePos(e.from,layout,laneResult);
     var t=trgFlowGroupedNodePos(e.to,layout,laneResult);
     if(!f||!t) return;
@@ -2624,7 +2632,7 @@ function renderTriggersFlow(el){
 
   if(lista.length && !trgFlow.hasCentered){ trgFlowFitGrouped(stage,svg,trgFlow.laneResult,trgFlow.layout); }
 
-  const setDetail=id=>{ if(id.indexOf('area:')===0) return; if(id.indexOf('obj:')===0){ const objId=id.slice(4).split('#')[0]; const P=(state.objectives&&state.objectives.primary)||[]; const oi=P.findIndex(o=>o.id===objId); if(oi>=0){ trgFlow.sel=null; sel={k:'objective',i:oi}; rtab='trg'; syncTabs(); const rpanel=document.getElementById('rpanel'); if(rpanel){ const old=rpanel.querySelector('.trgflow-right-detail'); if(old) old.remove(); } showObjectiveDetailInRightPanel(oi); } return; } trgFlow.sel=id; trgFlowSave(); const tIdx=state.triggers.findIndex(t=>t.id===id); if(tIdx>=0) showTriggerDetailInRightPanel(tIdx); };
+  const setDetail=id=>{ if(id.indexOf('area:')===0) return; if(id.indexOf('obj:')===0){ const objId=id.slice(4).split('#')[0]; const P=(state.objectives&&state.objectives.primary)||[]; const oi=P.findIndex(o=>o.id===objId); if(oi>=0){ trgFlow.sel=null; sel={k:'objective',i:oi}; rtab='trg'; syncTabs(); const rpanel=document.getElementById('rpanel'); if(rpanel){ const old=rpanel.querySelector('.trgflow-right-detail'); if(old) old.remove(); } showObjectiveDetailInRightPanel(oi); } return; } trgFlow.sel=id; trgFlowSave(); const tIdx=state.triggers.findIndex(t=>t.id===id); if(tIdx<0) return; if(trgModo!=='flow'){ trgOpen=tIdx; rtab='trg'; syncTabs(); renderRight(); const card=document.querySelector('#rpanel [data-topen="'+tIdx+'"]'); if(card){ const c=card.closest('.card')||card; c.scrollIntoView({block:'center',behavior:'smooth'}); } return; } showTriggerDetailInRightPanel(tIdx); };
   const clearDetail=()=>{ trgFlow.sel=null; trgFlowSave(); sel=null; rtab='sel'; syncTabs(); const rpanel=document.getElementById('rpanel'); if(rpanel){ const old=rpanel.querySelector('.trgflow-right-detail'); if(old) old.remove(); } renderRight(); };
 
   function wireStage(svg){
@@ -2802,7 +2810,7 @@ function renderTriggerFlowSVG(container){
   }
   const lista=state.triggers;
   if(lista.length && !trgFlow.hasCentered){ trgFlowFitGrouped(stage,svg,trgFlow.laneResult,trgFlow.layout); }
-  const setDetail=id=>{ if(id.indexOf('area:')===0) return; if(id.indexOf('obj:')===0){ const objId=id.slice(4).split('#')[0]; const P=(state.objectives&&state.objectives.primary)||[]; const oi=P.findIndex(o=>o.id===objId); if(oi>=0){ trgFlow.sel=null; sel={k:'objective',i:oi}; rtab='trg'; syncTabs(); const rpanel=document.getElementById('rpanel'); if(rpanel){ const old=rpanel.querySelector('.trgflow-right-detail'); if(old) old.remove(); } showObjectiveDetailInRightPanel(oi); } return; } trgFlow.sel=id; trgFlowSave(); const tIdx=state.triggers.findIndex(t=>t.id===id); if(tIdx>=0) showTriggerDetailInRightPanel(tIdx); };
+  const setDetail=id=>{ if(id.indexOf('area:')===0) return; if(id.indexOf('obj:')===0){ const objId=id.slice(4).split('#')[0]; const P=(state.objectives&&state.objectives.primary)||[]; const oi=P.findIndex(o=>o.id===objId); if(oi>=0){ trgFlow.sel=null; sel={k:'objective',i:oi}; rtab='trg'; syncTabs(); const rpanel=document.getElementById('rpanel'); if(rpanel){ const old=rpanel.querySelector('.trgflow-right-detail'); if(old) old.remove(); } showObjectiveDetailInRightPanel(oi); } return; } trgFlow.sel=id; trgFlowSave(); const tIdx=state.triggers.findIndex(t=>t.id===id); if(tIdx<0) return; if(trgModo!=='flow'){ trgOpen=tIdx; rtab='trg'; syncTabs(); renderRight(); const card=document.querySelector('#rpanel [data-topen="'+tIdx+'"]'); if(card){ const c=card.closest('.card')||card; c.scrollIntoView({block:'center',behavior:'smooth'}); } return; } showTriggerDetailInRightPanel(tIdx); };
   const clearDetail=()=>{ trgFlow.sel=null; trgFlowSave(); sel=null; rtab='sel'; syncTabs(); const rpanel=document.getElementById('rpanel'); if(rpanel){ const old=rpanel.querySelector('.trgflow-right-detail'); if(old) old.remove(); } renderRight(); };
   function wireStage(svg){
     trgFlow.curSvg=svg; trgFlow.curContent=svg.querySelector('g');
@@ -2848,10 +2856,5 @@ function renderTriggerFlowSVG(container){
     stage.appendChild(emptyMsg);
     return;
   }
-  if(trgFlow.sel){
-    detail.style.display='';
-    stage.style.flex='1';
-    const idx=state.triggers.findIndex(t=>t.id===trgFlow.sel);
-    if(idx>=0) trgFlowDetail(detail,idx);
-  }
+  /* El resaltado del nodo lo pone trgFlow.sel en el dibujo; el detalle sale en el panel derecho. */
 }

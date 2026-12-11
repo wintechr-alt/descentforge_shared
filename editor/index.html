@@ -6626,6 +6626,7 @@ function renderTriggers(el){
   // Mode selector always renders so user can switch between Simple/Advanced/Flow
   el.innerHTML=`    <h3 class="trghead">${T('triggers')} ${selectorModoTrg()}</h3>
     <div style="display:flex;gap:6px;margin:0 0 6px;"><button class="sm" id="t_tpl">${T('template')}</button> <button class="sm" id="t_add">${T('new')}</button></div>\n    <p class=\"objtext\">${T('trgHelp')}</p>\n`;
+  bindModoTrg(el);  // sin esto, los botones Sencillo/Avanzado no respondían desde el modo Flujo
   if(trgModo==='simple'){ showRightPanel(); return renderTriggersSimple(el); }
   if(trgModo==='advanced'){ showRightPanel(); }
   if(trgModo==='flow'){ showTriggerFlowInCenter(); return; }
@@ -6695,7 +6696,7 @@ function renderTriggers(el){
   bindModoTrg(el);
   bindPasos(el);
   el.querySelectorAll('[data-topen]').forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.topen; trgOpen=(trgOpen===i?-1:i); renderRight(); });
+    const i=+b.dataset.topen; trgOpen=(trgOpen===i?-1:i); if(trgOpen===i) trgFlowHighlightTrigger(state.triggers[i]?.id); renderRight(); });
   el.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{
     cambio(()=>lista.splice(+b.dataset.tdel,1)); trgOpen=-1; renderRight(); draw(); });
   el.querySelectorAll('[data-tname]').forEach(inp=>inp.oninput=()=>{
@@ -6722,9 +6723,7 @@ function renderTriggers(el){
 function showRightPanel(){
   const rpanel = document.getElementById('rpanel');
   if(rpanel) rpanel.style.display='';
-  // Hide trigger flow overlay when leaving flow mode
-  const trgflowOverlay = document.getElementById('trgflowOverlay');
-  if(trgflowOverlay) trgflowOverlay.style.display='none';
+  // The flow chart stays open while Simple/Advanced is shown; Close or leaving Scenario mode closes it.
 }
 function candidatoUnico(tipo){
   if(tipo==='interactable'){
@@ -7052,7 +7051,7 @@ function pasoHTML(a,ruta,bi,n,hondo){
 
 function bindSencillo(el){
   el.querySelectorAll('[data-topen]').forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.topen; trgOpen=(trgOpen===i?-1:i); renderRight(); });
+    const i=+b.dataset.topen; trgOpen=(trgOpen===i?-1:i); if(trgOpen===i) trgFlowHighlightTrigger(state.triggers[i]?.id); renderRight(); });
   el.querySelectorAll('[data-tdel]').forEach(b=>b.onclick=()=>{
     cambio(()=>state.triggers.splice(+b.dataset.tdel,1)); trgOpen=-1; renderRight(); draw(); });
   el.querySelectorAll('[data-tname]').forEach(inp=>inp.oninput=()=>{ state.triggers[+inp.dataset.tname].name=inp.value; });
