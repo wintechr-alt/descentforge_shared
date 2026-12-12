@@ -46,10 +46,13 @@
   header > *{flex-shrink:0}
   header .langsel button{flex:none;white-space:nowrap}
   header .spacer{flex:1 1 0;min-width:0}
-  @media (max-width:760px){
-    header{gap:6px;padding:6px 8px}
-    header button{padding:4px 7px;font-size:13px}
-    .brand h1{font-size:15px}
+  @media (max-width:900px){
+    header{gap:4px;padding:6px 6px}
+    header button{padding:4px 6px;font-size:12px;margin:0}
+    header .langsel{gap:0}
+    header .brand h1{font-size:14px}
+    header .brand small,header .brand .sub{display:none}
+    header .count{display:none}
   }
   .brand h1{margin:0;font-family:var(--serif);font-size:18px;font-weight:600;white-space:nowrap}
   .brand span{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
