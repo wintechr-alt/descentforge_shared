@@ -2778,17 +2778,19 @@ const FG_FEAT_NAMES = {
                 : 'background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;') +
                 '">' + label + '</button>';
         };
-        const toolbar =
-            '<div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:10px;background:var(--panel2);padding:8px 0;">' +
-            '<span style="font-weight:600;min-width:52px;text-align:right;">Skills</span>' +
+        const wrapBtns = function (inner) {
+            return '<div style="display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:8px;">' + inner + '</div>';
+        };
+        const goldBtn = function (id, label) {
+            return '<button id="' + id + '" type="button" style="background:var(--gold);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;">' + label + '</button>';
+        };
+        const skillBtns = wrapBtns(
             btn('fgSkAll', 'Add All', true) + btn('fgSkAllHeroes', 'Add All (All Heros)', true) +
-            btn('fgSkClear', 'Clear All') + btn('fgSkClearHeroes', 'Clear All (All Heros)') +
-            '</div>' +
-            '<div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:10px;background:var(--panel2);padding:8px 0;">' +
-            '<span style="font-weight:600;min-width:52px;text-align:right;">Feats</span>' +
+            btn('fgSkClear', 'Clear All') + btn('fgSkClearHeroes', 'Clear All (All Heros)'));
+        const featBtns = wrapBtns(
             btn('fgFtAll', 'Add All', true) + btn('fgFtAllHeroes', 'Add All (All Heros)', true) +
-            btn('fgFtCopyAll', 'Copy All') + btn('fgFtClear', 'Clear All') + btn('fgFtClearHeroes', 'Clear All (All Heros)') +
-            '</div>';
+            btn('fgFtClear', 'Clear All') + btn('fgFtClearHeroes', 'Clear All (All Heros)') +
+            goldBtn('fgFtCopyAll', 'Copy All'));
         const left = HERO_NAMES.map(function (x) {
             const on = x === h;
             return '<button data-hero="' + x + '" style="display:flex;flex-direction:column;align-items:center;width:100%;padding:8px 6px;margin-bottom:8px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') + ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' +
@@ -2809,14 +2811,14 @@ const FG_FEAT_NAMES = {
         }).join('') || none;
         let feats1 = '', feats2 = '';
         for (let n = 1; n <= 20; n++) { if (n <= 12) feats1 += featRow(n); else feats2 += featRow(n); }
-        main.innerHTML = toolbar +
+        main.innerHTML =
             '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">' +
             '<div>' + left + '</div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:16px 0 0 0;font-size:16px;">Skills</h2>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' + skillBtns + '<h2 style="margin:16px 0 0 0;font-size:16px;">Skills</h2>' +
                 actHead('Act 1') + (skillsAct1.map(skillRow).join('') || none) +
                 (allowed2 ? actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none) : '') + '</div>' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:16px 0 0 0;font-size:16px;">Feats</h2>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' + featBtns + '<h2 style="margin:16px 0 0 0;font-size:16px;">Feats</h2>' +
                 actHead('Act 1') + feats1 + (allowed2 ? actHead('Act 2') + feats2 : '') + actHead('Custom') + customRows + '</div>' +
             '</div></div>';
 
