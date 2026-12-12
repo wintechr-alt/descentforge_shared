@@ -2785,12 +2785,12 @@ const FG_FEAT_NAMES = {
             return '<button id="' + id + '" type="button" style="background:var(--gold);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;">' + label + '</button>';
         };
         const skillBtns = wrapBtns(
-            btn('fgSkAll', 'Add All', true) + btn('fgSkAllHeroes', 'Add All (All Heros)', true) +
-            btn('fgSkClear', 'Clear All') + btn('fgSkClearHeroes', 'Clear All (All Heros)'));
+            btn('fgSkAll', 'Add All', true) + btn('fgSkAllHeroes', 'Add All (All Heroes)', true) +
+            btn('fgSkClear', 'Clear All') + btn('fgSkClearHeroes', 'Clear All (All Heroes)'));
         const featBtns = wrapBtns(
-            btn('fgFtAll', 'Add All', true) + btn('fgFtAllHeroes', 'Add All (All Heros)', true) +
-            btn('fgFtClear', 'Clear All') + btn('fgFtClearHeroes', 'Clear All (All Heros)') +
-            goldBtn('fgFtCopyAll', 'Copy All'));
+            btn('fgFtAll', 'Add All', true) + btn('fgFtAllHeroes', 'Add All (All Heroes)', true) +
+            btn('fgFtClear', 'Clear All') + btn('fgFtClearHeroes', 'Clear All (All Heroes)')) +
+            wrapBtns(goldBtn('fgFtCopyAll', 'Copy All') + goldBtn('fgFtCopyAllHeroes', 'Copy All (All Heroes)'));
         const left = HERO_NAMES.map(function (x) {
             const on = x === h;
             return '<button data-hero="' + x + '" style="display:flex;flex-direction:column;align-items:center;width:100%;padding:8px 6px;margin-bottom:8px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') + ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' +
@@ -2854,7 +2854,7 @@ const FG_FEAT_NAMES = {
             });
         });
 
-        // Skills: "Add/Clear All" = the selected hero; "(All Heros)" = every hero.
+        // Skills: "Add/Clear All" = the selected hero; "(All Heroes)" = every hero.
         const skillIdsFor = function (allHeroes) {
             return allSkills.filter(function (s) { return allHeroes || s.hero === h; }).map(function (s) { return s.id; });
         };
@@ -2877,7 +2877,8 @@ const FG_FEAT_NAMES = {
         wire('fgSkAllHeroes', function () { editList('skills', skillIdsFor(true), true); });
         wire('fgSkClear', function () { editList('skills', skillIdsFor(false), false); });
         wire('fgSkClearHeroes', function () { editList('skills', skillIdsFor(true), false); });
-        wire('fgFtCopyAll', function () { fgCopyAllFeats(h, allowed2); renderHeroCategory(); });
+        wire('fgFtCopyAll', function () { fgCopyAllFeats([h], allowed2); renderHeroCategory(); });
+        wire('fgFtCopyAllHeroes', function () { fgCopyAllFeats(HERO_NAMES, allowed2); renderHeroCategory(); });
         wire('fgFtAll', function () { editList('feats', featIdsFor(false), true); });
         wire('fgFtAllHeroes', function () { editList('feats', featIdsFor(true), true); });
         wire('fgFtClear', function () { editList('feats', featIdsFor(false), false); });
@@ -2913,10 +2914,10 @@ const FG_FEAT_NAMES = {
             copiedFrom: src
         };
     }
-    function fgCopyAllFeats(h, allowed2) {
+    function fgCopyAllFeats(heroes, allowed2) {
         fgChange(function () {
             const list = campCustomFeats();
-            for (let n = 1; n <= 20; n++) {
+            heroes.forEach(function (h) { for (let n = 1; n <= 20; n++) {
                 if (n > 12 && !allowed2) continue;   // Act 2 feats only when the selected act includes Act 2
                 const rec = fgFeatRecord(h, n);
                 // ids are numbered as they are pushed so each copy gets its own id
@@ -2925,7 +2926,7 @@ const FG_FEAT_NAMES = {
                     return m ? Math.max(mx, +m[1]) : mx;
                 }, 0) + 1);
                 list.push(rec);
-            }
+            } });
         });
     }
     function openFeatPopup(i) {
