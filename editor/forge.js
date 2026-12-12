@@ -212,7 +212,6 @@
             '<button data-forgecat="enemies" data-t="enemies" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Enemies</button>' +
             '<button data-forgecat="hero" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Hero</button>' +
             '<button data-forgecat="party" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Party</button>' +
-            '<button data-forgecat="customfeats" style="padding:6px 12px;border:1px solid var(--edge);background:var(--panel);color:var(--text);border-radius:4px;cursor:pointer;">Custom Feats</button>' +
             '</div>' +
             '<div id="forgeMain" style="overflow:auto;height:calc(100% - 106px);padding:10px 18px;">' +
             '<div id="forgeSearchWrap">' +
@@ -2765,6 +2764,7 @@ const FG_FEAT_NAMES = {
         if (!main || !st) return;
         if (HERO_NAMES.indexOf(selectedHero) < 0) selectedHero = 'HERO_BRYNN';
         const h = selectedHero;
+        const allowed2 = forgeAllowedAct2();   // Act 2 items only show when the selected act includes Act 2
         const allSkills = (typeof DATA !== 'undefined' && DATA && DATA.skills) || [];
         const skillsAll = allSkills.filter(function (s) { return s.hero === h; })
             .sort(function (a, b) { return (a.n || 0) - (b.n || 0); });
@@ -2787,7 +2787,7 @@ const FG_FEAT_NAMES = {
             '<div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:10px;background:var(--panel2);padding:8px 0;">' +
             '<span style="font-weight:600;min-width:52px;text-align:right;">Feats</span>' +
             btn('fgFtAll', 'Add All', true) + btn('fgFtAllHeroes', 'Add All (All Heros)', true) +
-            btn('fgFtClear', 'Clear All') + btn('fgFtClearHeroes', 'Clear All (All Heros)') +
+            btn('fgFtCopyAll', 'Copy All') + btn('fgFtClear', 'Clear All') + btn('fgFtClearHeroes', 'Clear All (All Heros)') +
             '</div>';
         const left = HERO_NAMES.map(function (x) {
             const on = x === h;
@@ -2803,9 +2803,9 @@ const FG_FEAT_NAMES = {
             const id = fgFeatId(h, n);
             return '<div style="display:flex;align-items:center;gap:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(FG_FEAT_REWARDS[id]) + '</span>' : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
         };
-        const customRows = campCustomFeats().map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return x.f.hero === h; }).map(function (x) {
+        const customRows = campCustomFeats().map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return x.f.hero === h && (allowed2 || (x.f.act || 1) < 2); }).map(function (x) {
             const f = x.f;
-            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + esc(f.id) + '"' + (feats.indexOf(f.id) >= 0 ? ' checked' : '') + '><span>' + esc(f.name || f.id) + '<br><small style="opacity:.7;">' + esc(f.id) + (f.requirement ? ' · ' + esc(f.requirement) + ' (' + (f.target || 1) + ')' : '') + '</small>' + (f.reward ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(f.reward) + '</span>' : '') + '</span></label>';
+            return '<div style="display:flex;align-items:center;gap:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + esc(f.id) + '"' + (feats.indexOf(f.id) >= 0 ? ' checked' : '') + '><span>' + esc(f.name || f.id) + '<br><small style="opacity:.7;">' + esc(f.id) + (f.requirement ? ' · ' + esc(f.requirement) + ' (' + (f.target || 1) + ')' : '') + '</small>' + (f.reward ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(f.reward) + '</span>' : '') + '</span></label><button type="button" data-fgcedit="' + x.i + '" style="padding:2px 8px;font-size:12px;">Edit</button></div>';
         }).join('') || none;
         let feats1 = '', feats2 = '';
         for (let n = 1; n <= 20; n++) { if (n <= 12) feats1 += featRow(n); else feats2 += featRow(n); }
@@ -2815,9 +2815,9 @@ const FG_FEAT_NAMES = {
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
             '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:16px 0 0 0;font-size:16px;">Skills</h2>' +
                 actHead('Act 1') + (skillsAct1.map(skillRow).join('') || none) +
-                actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none) + '</div>' +
+                (allowed2 ? actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none) : '') + '</div>' +
             '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:16px 0 0 0;font-size:16px;">Feats</h2>' +
-                actHead('Act 1') + feats1 + actHead('Act 2') + feats2 + actHead('Custom') + customRows + '</div>' +
+                actHead('Act 1') + feats1 + (allowed2 ? actHead('Act 2') + feats2 : '') + actHead('Custom') + customRows + '</div>' +
             '</div></div>';
 
         main.querySelectorAll('[data-hero]').forEach(function (b) {
@@ -2833,6 +2833,9 @@ const FG_FEAT_NAMES = {
                     else { S.skills = arr.filter(function (x) { return x !== id; }); }
                 });
             });
+        });
+        main.querySelectorAll('[data-fgcedit]').forEach(function (b) {
+            b.addEventListener('click', function () { openFeatPopup(+b.getAttribute('data-fgcedit')); });
         });
         main.querySelectorAll('[data-fgcopy]').forEach(function (b) {
             b.addEventListener('click', function () { fgCopyFeat(h, +b.getAttribute('data-fgcopy')); renderHeroCategory(); });
@@ -2872,6 +2875,7 @@ const FG_FEAT_NAMES = {
         wire('fgSkAllHeroes', function () { editList('skills', skillIdsFor(true), true); });
         wire('fgSkClear', function () { editList('skills', skillIdsFor(false), false); });
         wire('fgSkClearHeroes', function () { editList('skills', skillIdsFor(true), false); });
+        wire('fgFtCopyAll', function () { fgCopyAllFeats(h, allowed2); renderHeroCategory(); });
         wire('fgFtAll', function () { editList('feats', featIdsFor(false), true); });
         wire('fgFtAllHeroes', function () { editList('feats', featIdsFor(true), true); });
         wire('fgFtClear', function () { editList('feats', featIdsFor(false), false); });
@@ -2892,6 +2896,89 @@ const FG_FEAT_NAMES = {
             if (m) max = Math.max(max, +m[1]);
         });
         return 'FEAT_CUSTOM_' + base + '_' + (max + 1);
+    }
+    function fgFeatRecord(h, n) {
+        const src = fgFeatId(h, n);
+        const full = FG_FEAT_NAMES[src] || src;
+        const mm = full.match(/^([^:]+):\s*(.*?)\s*\((\d+)\)\s*$/);
+        return {
+            id: fgCustomFeatId(h), hero: h,
+            name: mm ? mm[1] : full,
+            requirement: mm ? mm[2] : '',
+            target: mm ? +mm[3] : 1,
+            act: n <= 12 ? 1 : 2,
+            reward: FG_FEAT_REWARDS[src] || '',
+            copiedFrom: src
+        };
+    }
+    function fgCopyAllFeats(h, allowed2) {
+        fgChange(function () {
+            const list = campCustomFeats();
+            for (let n = 1; n <= 20; n++) {
+                if (n > 12 && !allowed2) continue;   // Act 2 feats only when the selected act includes Act 2
+                const rec = fgFeatRecord(h, n);
+                // ids are numbered as they are pushed so each copy gets its own id
+                rec.id = 'FEAT_CUSTOM_' + String(HERO_LABELS[h] || h).toUpperCase() + '_' + (list.reduce(function (mx, f) {
+                    const m = String(f.id).match(new RegExp('^FEAT_CUSTOM_' + String(HERO_LABELS[h] || h).toUpperCase() + '_(\\d+)$'));
+                    return m ? Math.max(mx, +m[1]) : mx;
+                }, 0) + 1);
+                list.push(rec);
+            }
+        });
+    }
+    function openFeatPopup(i) {
+        const f = campCustomFeats()[i];
+        if (!f) return;
+        const old = document.getElementById('fgFeatPopup');
+        if (old) old.remove();
+        const el = document.createElement('div');
+        el.id = 'fgFeatPopup';
+        el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10010;display:flex;align-items:center;justify-content:center;';
+        const heroOpts = HERO_NAMES.map(function (x) { return '<option value="' + x + '"' + (x === f.hero ? ' selected' : '') + '>' + esc(HERO_LABELS[x] || x) + '</option>'; }).join('');
+        const actOpts = [1, 2].map(function (a) { return '<option value="' + a + '"' + ((f.act || 1) === a ? ' selected' : '') + '>Act ' + a + '</option>'; }).join('');
+        const rewards = fgRewardOptions();
+        if (f.reward && rewards.indexOf(f.reward) < 0) rewards.push(f.reward);
+        const rewardOpts = '<option value="">(none)</option>' + rewards.map(function (r) { return '<option value="' + esc(r) + '"' + (r === f.reward ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('');
+        const inp = 'style="width:100%;padding:6px 8px;border:1px solid var(--edge);border-radius:4px;background:var(--panel);color:var(--text);box-sizing:border-box;margin-top:3px;"';
+        const btnStyle = 'background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;';
+        el.innerHTML = '<div style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:8px;padding:16px;width:min(520px,92vw);max-height:88vh;overflow:auto;">' +
+            '<h3 style="margin:0 0 10px 0;">' + esc(f.id) + '</h3>' +
+            '<label style="display:block;margin-bottom:8px;">Name<input id="fgfp_name" value="' + esc(f.name || '') + '" ' + inp + '></label>' +
+            '<label style="display:block;margin-bottom:8px;">Requirement<input id="fgfp_req" value="' + esc(f.requirement || '') + '" ' + inp + '></label>' +
+            '<label style="display:block;margin-bottom:8px;">Target<input id="fgfp_target" type="number" min="1" value="' + esc(f.target || 1) + '" ' + inp + '></label>' +
+            '<label style="display:block;margin-bottom:8px;">Hero<select id="fgfp_hero" ' + inp + '>' + heroOpts + '</select></label>' +
+            '<label style="display:block;margin-bottom:8px;">Act<select id="fgfp_act" ' + inp + '>' + actOpts + '</select></label>' +
+            '<label style="display:block;margin-bottom:8px;">Reward<select id="fgfp_reward" ' + inp + '>' + rewardOpts + '</select></label>' +
+            '<div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">' +
+            '<button id="fgfp_del" type="button" style="' + btnStyle + '">Delete</button>' +
+            '<button id="fgfp_cancel" type="button" style="' + btnStyle + '">Cancel</button>' +
+            '<button id="fgfp_save" type="button" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;">Save</button>' +
+            '</div></div>';
+        document.body.appendChild(el);
+        const close = function () { el.remove(); };
+        el.onclick = function (e) { if (e.target === el) close(); };
+        el.querySelector('#fgfp_cancel').onclick = close;
+        el.querySelector('#fgfp_save').onclick = function () {
+            const v = function (id) { return el.querySelector('#' + id).value; };
+            fgChange(function () {
+                const cur = campCustomFeats()[i];
+                if (!cur) return;
+                cur.name = v('fgfp_name');
+                cur.requirement = v('fgfp_req');
+                cur.target = Math.max(1, +v('fgfp_target') || 1);
+                cur.hero = v('fgfp_hero');
+                cur.act = +v('fgfp_act') || 1;
+                cur.reward = v('fgfp_reward');
+            });
+            close();
+            renderHeroCategory();
+        };
+        el.querySelector('#fgfp_del').onclick = function () {
+            if (!window.confirm('Delete this custom feat?')) return;
+            fgChange(function () { campCustomFeats().splice(i, 1); });
+            close();
+            renderHeroCategory();
+        };
     }
     function fgCopyFeat(h, n) {
         const src = fgFeatId(h, n);
