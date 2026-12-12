@@ -9289,7 +9289,10 @@ function customsDeCampana(){
     imageId:String(p.imageId||''),custom:true});
   const piezas=(Array.isArray(camp.customWeaponParts)?camp.customWeaponParts:[]).filter(p=>p&&p.id).map(p=>limpia(p,true));
   const abalorios=(Array.isArray(camp.customTrinkets)?camp.customTrinkets:[]).filter(t=>t&&t.id).map(t=>limpia(t,false));
-  return {...(piezas.length?{customWeaponParts:piezas}:{}),...(abalorios.length?{customTrinkets:abalorios}:{})};
+  const dotes=(Array.isArray(camp.customFeats)?camp.customFeats:[]).filter(f=>f&&f.id).map(f=>({id:String(f.id),hero:String(f.hero||''),
+    name:String(f.name||''),requirement:String(f.requirement||''),target:Math.max(1,numero(f.target,1)),
+    act:f.act===2?2:1,reward:String(f.reward||''),copiedFrom:String(f.copiedFrom||'')}));
+  return {...(piezas.length?{customWeaponParts:piezas}:{}),...(abalorios.length?{customTrinkets:abalorios}:{}),...(dotes.length?{customFeats:dotes}:{})};
 }
 document.getElementById('btnExport').onclick=()=>{
   if(mode!=='campaign') completaTextos();
@@ -9476,6 +9479,7 @@ document.getElementById('btnImport').onclick=()=>{
           start:inicioDe(d.start),
           customWeaponParts:Array.isArray(d.customWeaponParts)?d.customWeaponParts:[],
           customTrinkets:Array.isArray(d.customTrinkets)?d.customTrinkets:[],
+          customFeats:Array.isArray(d.customFeats)?d.customFeats:[],
           text:(d.text&&typeof d.text==='object'&&!Array.isArray(d.text))?d.text:undefined});
         camp.nodes.forEach(n=>{ n.spawn=n.spawn||{auto:true,afterNodes:[],afterQuests:[],questsThisAct:0};
           n.rewards=n.rewards||{items:[],materials:0}; n.coords=n.coords||[0,0]; });

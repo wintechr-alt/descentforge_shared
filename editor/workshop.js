@@ -102,6 +102,66 @@ window.DescentForgeWorkshop = (function () {
       '</div></div>';
   }
 
+  // ---- custom feats (camp.customFeats; edited here and in the Forge's Custom Feats page) ----
+  function feats() { const c = getCamp(); return c ? c.customFeats : []; }
+  function heroList() {
+    return (typeof HERO_ORDER !== 'undefined' && Array.isArray(HERO_ORDER)) ? HERO_ORDER
+      : ['HERO_BRYNN', 'HERO_SYRUS', 'HERO_GALADEN', 'HERO_VAERIX', 'HERO_KEHLI', 'HERO_CHANCE'];
+  }
+  function heroLabel(h) { return String(h || '').replace(/^HERO_/, '').charAt(0) + String(h || '').replace(/^HERO_/, '').slice(1).toLowerCase(); }
+  function rewardOptions() {
+    if (typeof window.__forgeFeatRewards === 'function') return window.__forgeFeatRewards();
+    const set = {};
+    ((typeof DATA !== 'undefined' && DATA && DATA.recipes) || []).forEach(function (r) { const n = r.name_en || r.name; if (n) set[n] = true; });
+    feats().forEach(function (f) { if (f.reward) set[f.reward] = true; });
+    return Object.keys(set).sort();
+  }
+  function featCard(f, i) {
+    const heroOpts = heroList().map(function (h) {
+      return '<option value="' + h + '"' + (h === f.hero ? ' selected' : '') + '>' + esc(heroLabel(h)) + '</option>';
+    }).join('');
+    const actOpts = [1, 2].map(function (a) {
+      return '<option value="' + a + '"' + ((f.act || 1) === a ? ' selected' : '') + '>Act ' + a + '</option>';
+    }).join('');
+    const rewards = rewardOptions();
+    if (f.reward && rewards.indexOf(f.reward) < 0) rewards.push(f.reward);
+    const rewardOpts = '<option value="">' + T('(ninguna)', '(none)') + '</option>' + rewards.map(function (r) {
+      return '<option value="' + esc(r) + '"' + (r === f.reward ? ' selected' : '') + '>' + esc(r) + '</option>';
+    }).join('');
+    const inp = 'style="width:100%;padding:4px 6px;border:1px solid var(--edge);border-radius:4px;background:var(--panel);color:var(--text);box-sizing:border-box;"';
+    return '<div style="padding:10px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b>' + esc(f.id) + '</b>' +
+      '<button data-wfdel="' + i + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;">' + T('Eliminar', 'Delete') + '</button></div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;">' +
+      '<label>' + T('Nombre', 'Name') + '<br><input data-wfi="' + i + '" data-wff="name" value="' + esc(f.name || '') + '" ' + inp + '></label>' +
+      '<label>' + T('Héroe', 'Hero') + '<br><select data-wfi="' + i + '" data-wff="hero" data-wfsel="1" ' + inp + '>' + heroOpts + '</select></label>' +
+      '<label>Act<br><select data-wfi="' + i + '" data-wff="act" data-wfsel="1" ' + inp + '>' + actOpts + '</select></label>' +
+      '<label>' + T('Requisito', 'Requirement') + '<br><input data-wfi="' + i + '" data-wff="requirement" value="' + esc(f.requirement || '') + '" ' + inp + '></label>' +
+      '<label>' + T('Objetivo', 'Target') + '<br><input type="number" min="1" data-wfi="' + i + '" data-wff="target" value="' + esc(f.target || 1) + '" ' + inp + '></label>' +
+      '<label>' + T('Recompensa', 'Reward') + '<br><select data-wfi="' + i + '" data-wff="reward" data-wfsel="1" ' + inp + '>' + rewardOpts + '</select></label>' +
+      '</div></div>';
+  }
+  function bindFeatCards(main) {
+    main.querySelectorAll('[data-wfi]').forEach(function (el) {
+      el.addEventListener('change', function () {
+        const f = feats()[+el.getAttribute('data-wfi')];
+        if (!f) return;
+        const key = el.getAttribute('data-wff');
+        f[key] = (key === 'target' || key === 'act') ? (+el.value || 1) : el.value;
+        changed();
+        if (el.getAttribute('data-wfsel')) render();
+      });
+    });
+    main.querySelectorAll('[data-wfdel]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const c = getCamp();
+        c.customFeats.splice(+b.getAttribute('data-wfdel'), 1);
+        changed();
+        render();
+      });
+    });
+  }
+
   function render() {
     const main = document.getElementById('workshopMainContent');
     if (!main) return;
@@ -116,6 +176,26 @@ window.DescentForgeWorkshop = (function () {
         'border:1px solid var(--edge);background:' + (on ? 'var(--torch)' : 'var(--panel)') + ';' +
         'color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border-radius:4px;cursor:pointer;">' + label + '</button>';
     };
+
+    if (tab === 'feats') {
+      const list = feats();
+      main.innerHTML =
+        '<h2 style="margin:0 0 8px 0;">' + T('Catálogo personalizado', 'Custom Catalog') + '</h2>' +
+        tabBtn('weapons', T('Piezas de arma', 'Weapon Parts')) +
+        tabBtn('trinkets', T('Abalorios', 'Trinkets')) +
+        tabBtn('enemies', T('Enemigos', 'Enemies')) +
+        tabBtn('feats', T('Proezas', 'Custom Feats')) +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px;margin-top:10px;">' +
+        (list.length ? list.map(featCard).join('') :
+          '<p style="color:#666;">' + T('Todavía no hay proezas. Usa «Copiar» en la Forja, en Héroe, junto a cada proeza.',
+            'No custom feats yet. Use Copy in the Forge, on the Hero page next to a feat.') + '</p>') +
+        '</div>';
+      main.querySelectorAll('[data-wstab]').forEach(function (b) {
+        b.addEventListener('click', function () { setTab(b.getAttribute('data-wstab')); });
+      });
+      bindFeatCards(main);
+      return;
+    }
 
     let body;
     if (tab === 'enemies') {
@@ -137,6 +217,7 @@ window.DescentForgeWorkshop = (function () {
       tabBtn('weapons', T('Piezas de arma', 'Weapon Parts')) +
       tabBtn('trinkets', T('Abalorios', 'Trinkets')) +
       tabBtn('enemies', T('Enemigos', 'Enemies')) +
+      tabBtn('feats', T('Proezas', 'Custom Feats')) +
       '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px;">' +
       body + '</div>';
 
@@ -301,7 +382,7 @@ window.DescentForgeWorkshop = (function () {
   }
 
   function setTab(t) {
-    tab = t === 'trinkets' ? 'trinkets' : (t === 'enemies' ? 'enemies' : 'weapons');
+    tab = t === 'trinkets' ? 'trinkets' : (t === 'enemies' ? 'enemies' : (t === 'feats' ? 'feats' : 'weapons'));
     closePopup();
     render();
   }
@@ -318,6 +399,7 @@ window.DescentForgeWorkshop = (function () {
     showWeaponParts: render,
     setTab: setTab,
     setCategory: setTab,
+    showFeats: function () { setTab('feats'); },
     open: function (id) {
       if (findEnemy(id)) { tab = 'enemies'; render(); openForgeEnemyEditor(id); return; }
       tab = /TRINKET/i.test(id) ? 'trinkets' : 'weapons';
