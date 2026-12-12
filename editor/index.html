@@ -5793,7 +5793,7 @@ function renderPalette(){
       return `<button class="row ${selEnemy===e.id?'on':''}" data-enemy="${e.id}"
         data-busca="${esc([L(e,'name'),ORIG(e)].filter(Boolean).join(' '))}"
         title="${esc(L(e,'name'))}${ORIG(e)?' · '+esc(ORIG(e)):''}&#10;${e.id}">
-        ${f?`<img class="face" src="${f}" alt="">`:'<span class="face"></span>'}
+        ${f?`<img class="face" src="${f}" alt="">`:(e.id==='RANDOM_POOL'?'<span class="face" style="display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;">?</span>':'<span class="face"></span>')}
         <span class="nm">${esc(L(e,'name'))}</span><span class="st">${e.hp}♥ ${e.def}◈</span></button>`;}).join(''))
     ).join('');
   } else {
