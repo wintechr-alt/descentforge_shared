@@ -3238,7 +3238,7 @@ function draw(){
       ctx.fillStyle=css('--ink');
       ctx.font='bold '+(Math.min(ew,eh)*C*.42)+'px ui-monospace,monospace';
       ctx.textAlign='center'; ctx.textBaseline='middle';
-      ctx.fillText((L(enemyById[e.enemy],'name')||'?').slice(0,2).toUpperCase(),cx,cy);
+      ctx.fillText(e.enemy==='RANDOM_POOL'?'?':(L(enemyById[e.enemy],'name')||'?').slice(0,2).toUpperCase(),cx,cy);
       ctx.textAlign='start'; ctx.textBaseline='alphabetic';
     }
   });
@@ -9314,7 +9314,8 @@ const EXPORT_OPTS=[
   {k:'xp', es:'XP', en:'XP'},
   {k:'weaponParts', es:'Piezas de arma propias', en:'Custom weapon parts'},
   {k:'trinkets', es:'Abalorios propios', en:'Custom trinkets'},
-  {k:'recipes', es:'Recetas disponibles', en:'Available recipes'}];
+  {k:'recipes', es:'Recetas disponibles', en:'Available recipes'},
+  {k:'enemyPools', es:'Pools de enemigos aleatorios', en:'Random enemy pools'}];
 const exportOpt={};
 EXPORT_OPTS.forEach(o=>{ try{ exportOpt[o.k]=localStorage.getItem('dfExport_'+o.k)!=='0'; }catch(e){ exportOpt[o.k]=true; } });
 function setExportOpt(k,v){ exportOpt[k]=!!v; try{ localStorage.setItem('dfExport_'+k, v?'1':'0'); }catch(e){} }
@@ -9354,6 +9355,9 @@ document.getElementById('btnExport').onclick=()=>{
       // los textos por idioma: el editor no los edita, pero no puede perderlos
       ...(camp.text?{text:camp.text}:{}),
       ...(exportOpt.recipes?{AvailableRecipeIds: poolRecipeIdsDeCampana()}:{}),
+      // pools de enemigos aleatorios de la campaña
+      ...(exportOpt.enemyPools && Array.isArray(camp.enemyPools) && camp.enemyPools.length
+        ? {enemyPools: camp.enemyPools.map(p=>({name:String(p.name||''), enemies:(p.enemies||[]).map(String)}))} : {}),
       // piezas y abalorios de la Forja (se escriben siempre que existan)
       ...customsDeCampana(exportOpt)},
       camp.meta.id+'.dcamp');
@@ -9520,6 +9524,7 @@ document.getElementById('btnImport').onclick=()=>{
           customWeaponParts:Array.isArray(d.customWeaponParts)?d.customWeaponParts:[],
           customTrinkets:Array.isArray(d.customTrinkets)?d.customTrinkets:[],
           customFeats:Array.isArray(d.customFeats)?d.customFeats:[],
+          enemyPools:Array.isArray(d.enemyPools)?d.enemyPools:[],
           text:(d.text&&typeof d.text==='object'&&!Array.isArray(d.text))?d.text:undefined});
         camp.nodes.forEach(n=>{ n.spawn=n.spawn||{auto:true,afterNodes:[],afterQuests:[],questsThisAct:0};
           n.rewards=n.rewards||{items:[],materials:0}; n.coords=n.coords||[0,0]; });
