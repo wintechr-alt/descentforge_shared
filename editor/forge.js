@@ -2693,8 +2693,8 @@ const FG_FEAT_NAMES = {
         "FEAT_BRYNN_7": "Coordination / Into the Fray Skill",
         "FEAT_BRYNN_8": "Inspiring Fighter / Vigilant Watch Skill",
         "FEAT_BRYNN_9": "Guardian Potion Recipe",
-        "FEAT_BRYNN_10": "Horn of Courage^^ Recipe",
-        "FEAT_BRYNN_11": "Ironbound Rune^^ Recipe",
+        "FEAT_BRYNN_10": "Horn of Courage Recipe (upgraded)",
+        "FEAT_BRYNN_11": "Ironbound Rune Recipe (upgraded)",
         "FEAT_BRYNN_12": "Warrior Breath Recipe",
         "FEAT_CHANCE_1": "Hooked Grip Recipe",
         "FEAT_CHANCE_2": "Shadow-weave Gloves Recipe",
@@ -2705,19 +2705,19 @@ const FG_FEAT_NAMES = {
         "FEAT_CHANCE_7": "Underhanded / Hand of Fortune Skill",
         "FEAT_CHANCE_8": "Out of the Shadows / Slip Through Skill",
         "FEAT_CHANCE_9": "Smoke Bomb Recipe",
-        "FEAT_CHANCE_10": "Shadow Bracers^^ Recipe",
+        "FEAT_CHANCE_10": "Shadow Bracers Recipe (upgraded)",
         "FEAT_CHANCE_11": "Rogue Sweat Recipe",
-        "FEAT_CHANCE_12": "Rune of Blades^^ Recipe",
+        "FEAT_CHANCE_12": "Rune of Blades Recipe (upgraded)",
         "FEAT_GALADEN_1": "Nightlace String Recipe",
         "FEAT_GALADEN_2": "Hooked Offhand Recipe",
         "FEAT_GALADEN_3": "Twilight Arrow Recipe",
         "FEAT_GALADEN_4": "Bloodscript Pommel Recipe",
         "FEAT_GALADEN_5": "Blackroot Toxin / Backflip Skill",
         "FEAT_GALADEN_6": "Bloodwood Sap / Seasoned Hunter Skill",
-        "FEAT_GALADEN_7": "Warrior Breath^^ Recipe",
-        "FEAT_GALADEN_8": "War Rune^^ Recipe",
+        "FEAT_GALADEN_7": "Warrior Breath Recipe (upgraded)",
+        "FEAT_GALADEN_8": "War Rune Recipe (upgraded)",
         "FEAT_GALADEN_9": "Quickdraw / Outflank Skill",
-        "FEAT_GALADEN_10": "Bloodthirsty Bracers^^ Recipe",
+        "FEAT_GALADEN_10": "Bloodthirsty Bracers Recipe (upgraded)",
         "FEAT_GALADEN_11": "Flourish / Footwork Skill",
         "FEAT_GALADEN_12": "Crimson Potion Recipe",
         "FEAT_KEHLI_1": "Try This / Try That Skill",
@@ -2726,11 +2726,11 @@ const FG_FEAT_NAMES = {
         "FEAT_KEHLI_4": "Gnomewood Stock Recipe",
         "FEAT_KEHLI_5": "Let's Do That Again / Can't Keep Me Down Skill",
         "FEAT_KEHLI_6": "Spiral Bolts Recipe",
-        "FEAT_KEHLI_7": "Rogue Sweat^^ Recipe",
+        "FEAT_KEHLI_7": "Rogue Sweat Recipe (upgraded)",
         "FEAT_KEHLI_8": "Unstable Elements / Risky Design Skill",
         "FEAT_KEHLI_9": "Guardian Potion Recipe",
-        "FEAT_KEHLI_10": "Mana Weave^^ Recipe",
-        "FEAT_KEHLI_11": "Brew Basket^^ Recipe",
+        "FEAT_KEHLI_10": "Mana Weave Recipe (upgraded)",
+        "FEAT_KEHLI_11": "Brew Basket Recipe (upgraded)",
         "FEAT_KEHLI_12": "Trueforged / Pouch of Stardust Skill",
         "FEAT_SYRUS_1": "Phoenix Cry / Flames and Fury Skill",
         "FEAT_SYRUS_2": "Stormwind Lacing Recipe",
@@ -2738,10 +2738,10 @@ const FG_FEAT_NAMES = {
         "FEAT_SYRUS_4": "Nature Wrap Recipe",
         "FEAT_SYRUS_5": "Pursuit of Knowledge / Verge of Breakthrough Skill",
         "FEAT_SYRUS_6": "Scarlet Wrap Recipe",
-        "FEAT_SYRUS_7": "Lightning Strike^^ Recipe",
-        "FEAT_SYRUS_8": "Smoke Bomb^^ Recipe",
+        "FEAT_SYRUS_7": "Lightning Strike Recipe (upgraded)",
+        "FEAT_SYRUS_8": "Smoke Bomb Recipe (upgraded)",
         "FEAT_SYRUS_9": "Mage Dust Recipe",
-        "FEAT_SYRUS_10": "Dead Man's Compass^^ Recipe",
+        "FEAT_SYRUS_10": "Dead Man's Compass Recipe (upgraded)",
         "FEAT_SYRUS_11": "Invoke Lightning / Entreat Darkness Skill",
         "FEAT_SYRUS_12": "Helpful Companion / Sworn Companion Skill",
         "FEAT_VAERIX_1": "Passing Illness / Poultice Skill",
@@ -2750,12 +2750,12 @@ const FG_FEAT_NAMES = {
         "FEAT_VAERIX_4": "Greater Purpose / Call to Greatness Skill",
         "FEAT_VAERIX_5": "Jeweled Grip Recipe",
         "FEAT_VAERIX_6": "Radiant Tail Recipe",
-        "FEAT_VAERIX_7": "Wanderer's Stone^^ Recipe",
-        "FEAT_VAERIX_8": "Crimson Potion^^ Recipe",
+        "FEAT_VAERIX_7": "Wanderer's Stone Recipe (upgraded)",
+        "FEAT_VAERIX_8": "Crimson Potion Recipe (upgraded)",
         "FEAT_VAERIX_9": "Reassurance / Resilience Skill",
         "FEAT_VAERIX_10": "Zealous Fire / Fire Breath Skill",
-        "FEAT_VAERIX_11": "Stormbound Pendant^^ Recipe",
-        "FEAT_VAERIX_12": "Mage Dust^^ Recipe"
+        "FEAT_VAERIX_11": "Stormbound Pendant Recipe (upgraded)",
+        "FEAT_VAERIX_12": "Mage Dust Recipe (upgraded)"
     };
     function fgFeatId(h, n) { return 'FEAT_' + String(HERO_LABELS[h] || h).toUpperCase() + '_' + n; }
     function renderHeroCategory() {
@@ -2803,7 +2803,7 @@ const FG_FEAT_NAMES = {
             return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(FG_FEAT_REWARDS[id]) + '</span>' : '') + '</span></label>';
         };
         let feats1 = '', feats2 = '';
-        for (let n = 1; n <= 20; n++) { if (n <= 11) feats1 += featRow(n); else feats2 += featRow(n); }
+        for (let n = 1; n <= 20; n++) { if (n <= 12) feats1 += featRow(n); else feats2 += featRow(n); }
         main.innerHTML = toolbar +
             '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">' +
             '<div>' + left + '</div>' +
