@@ -1017,6 +1017,19 @@ img.onerror = function () { img.style.display = 'none'; };
             return ref;
         return null;
     }
+    /* ---- Structured enemy activations / tactics / defense (read from the game data) ---- */
+    function _rangeNameED(v) { return ({ 0: 'Melee', 1: 'Near', 2: 'Far' })[v] || (v == null ? '' : String(v)); }
+    function _pickED(a, k) { return a[k] !== undefined ? a[k] : a[k.charAt(0).toUpperCase() + k.slice(1)]; }
+    function _structActED(a) {
+        return {
+            id: a._id || a.id || '', nome: a._name || a.name || '', name_en: a.name_en || '', act: +(a._act || a.act || 0) || 0,
+            speed: +_pickED(a, 'speed') || 0, damage: +_pickED(a, 'damage') || 0, aim: +_pickED(a, 'aim') || 0,
+            attack: +_pickED(a, 'attack') || 0, range: +_pickED(a, 'range') || 0, healing: +_pickED(a, 'healing') || 0,
+            shield: +_pickED(a, 'shield') || 0, initiative: +_pickED(a, 'initiative') || 0,
+            rangeType: _rangeNameED(_pickED(a, 'rangeType')), next: '',
+            text: a.text_en || a.text || '', hint: a.hint_en || a.hint || ''
+        };
+    }
     function _externalActivationTextsED(ext, gd) {
         const out = { activation: '', tactics: '' };
         if (!ext)
@@ -1069,6 +1082,24 @@ img.onerror = function () { img.style.display = 'none'; };
         });
         return out;
     }
+    /* The family (and its dropdown representative) that a base enemy belongs to, e.g. ENEMY_GOLEM_MISTWALKER_1 -> Golem. */
+    function _familyInfoOf(baseId) {
+        if (!baseId || typeof ENEMY_TYPE_CAPS === 'undefined' || !ENEMY_TYPE_CAPS)
+            return null;
+        const hasDef = function (x) { return (typeof DATA !== 'undefined' && Array.isArray(DATA.enemies)) && DATA.enemies.some(function (e) { return e.id === x; }); };
+        let found = null;
+        Object.keys(ENEMY_TYPE_CAPS).forEach(function (k) {
+            const fam = ENEMY_TYPE_CAPS[k];
+            if (found || !fam || (fam.member_ids || []).indexOf(baseId) < 0)
+                return;
+            const members = fam.member_ids || [];
+            let rep = null;
+            for (let i = 0; i < members.length && !rep; i++)
+                if (hasDef(members[i])) rep = members[i];
+            found = { name: fam.family_name || 'Other', rep: rep || members[0] || baseId };
+        });
+        return found;
+    }
     function openForgeCustomEnemy(id, baseHint) {
         console.log("OPEN", "id=", id, "baseHint=", baseHint, "tiers=", (id && ensureCustomEnemies().find(c => c.id === id) && ensureCustomEnemies().find(c => c.id === id).tiers) ? "yes" : "no");
         const list = ensureCustomEnemies();
@@ -1109,6 +1140,12 @@ img.onerror = function () { img.style.display = 'none'; };
                     c.tactics = texts.tactics;
                 if (ext.defense_en && (!c.defense || !String(c.defense).trim()))
                     c.defense = ext.defense_en;
+                if (!Array.isArray(c.actList) || !c.actList.length)
+                    c.actList = (ext.Activations || ext.activations || []).map(function (r) { return _resolveExternalActivationED(r, gd); }).filter(Boolean).map(_structActED);
+                if (!Array.isArray(c.tacticList) || !c.tacticList.length)
+                    c.tacticList = (ext.ManualActivations || ext.manualActivations || []).map(function (r) { return _resolveExternalActivationED(r, gd); }).filter(Boolean).map(_structActED);
+                if (!Array.isArray(c.defenseList) || !c.defenseList.length)
+                    c.defenseList = ext.defense_en ? [{ nome: '', text: ext.defense_en, afterAttack: ext.ShowDefenseAfterAttack === 1 }] : [];
                 if (Array.isArray(ext.immune) && (!Array.isArray(c.immune) || !c.immune.length))
                     c.immune = ext.immune.slice();
             }
@@ -1157,8 +1194,9 @@ img.onerror = function () { img.style.display = 'none'; };
         const bases = ((typeof DATA !== 'undefined' && Array.isArray(DATA.enemies)) ? DATA.enemies : []);
         let baseOpts = '';
         if (_famNames.length) {
-            baseOpts = _famNames.map(function (nm) { const rep = _familyReps[nm]; return '<option value="' + esc(rep) + '" ' + (rep === c.base ? 'selected' : '') + '>' + esc(nm) + '</option>'; }).join('') +
-                '<option value="" ' + (c.base && !_famNames.some(function (nm) { return _familyReps[nm] === c.base; }) ? 'selected' : '') + '>— original —</option>';
+            const _curFam = _familyInfoOf(c.base);
+            baseOpts = _famNames.map(function (nm) { const rep = _familyReps[nm]; const on = _curFam ? (_curFam.name === nm) : (rep === c.base); return '<option value="' + esc(rep) + '" ' + (on ? 'selected' : '') + '>' + esc(nm) + '</option>'; }).join('') +
+                '<option value="" ' + (c.base && !_curFam ? 'selected' : '') + '>— original —</option>';
         }
         else {
             baseOpts = bases.map(function (e) { return '<option value="' + esc(e.id) + '" ' + (e.id === c.base ? 'selected' : '') + '>' + esc((typeof L === 'function') ? (L(e, 'name') || e.id) : (e.name || e.name_en || e.id)) + '</option>'; }).join('');
@@ -1180,7 +1218,7 @@ img.onerror = function () { img.style.display = 'none'; };
             (themeFactionTraits.length ? '<div style="font-size:10px;color:var(--dim);margin-bottom:2px;">Faction</div><br><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;">' + mkTheme(themeFactionTraits) + '</div>' : '') +
             (themeFeatureTraits.length ? '<div style="font-size:10px;color:var(--dim);margin-bottom:2px;">Feature</div><br><div style="display:flex;flex-wrap:wrap;gap:6px;">' + mkTheme(themeFeatureTraits) + '</div>' : '');
         const lockedThemeOpts = lockedThemeTraits.map(function (t) { return '<label style="font-size:11px;margin-right:8px;"><input type="checkbox" value="' + esc(t) + '" data-cm="theme" ' + ((c.theme || []).indexOf(t) >= 0 ? 'checked' : '') + '> ' + esc(t) + '</label>'; }).join('');
-        const portraitSrc = (typeof arte === 'function' && typeof ASSETS !== 'undefined' && ASSETS.enemyFamily) ? arte('portraits', (ASSETS.enemyFamily[c.base] || '')) : '';
+        const portraitSrc = (typeof arte === 'function' && typeof ASSETS !== 'undefined' && ASSETS.enemyFamily) ? arte('portraits', (ASSETS.enemyFamily[c.base] || ASSETS.enemyFamily[(_familyInfoOf(c.base) || {}).rep] || '')) : '';
         const body = (portraitSrc
             ? '<div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:6px;flex-wrap:wrap;">' +
                 '<img id="fce_portrait" src="' + portraitSrc + '" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;">' +
@@ -1339,6 +1377,40 @@ img.onerror = function () { img.style.display = 'none'; };
             function splitBlocks(t) { return String(t || '').split(/\n\s*\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
             function formatGameText(t) { if (!t)
                 return ''; let s = String(t); s = s.replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>'); s = s.replace('\uf5e3', '💧'); s = s.replace('\uf5e5', '💥'); s = s.replace('\uf5de', '➕'); s = s.replace('\uf5e1', '⚡'); s = s.replace('\uf5e8', '⭐'); s = s.replace('\uf5d0', '❤️'); s = s.replace('\uf5e4', '🔺'); s = s.replace(/<style=Term[^>]*>([\s\S]*?)<\/style>/gi, function (m, inner) { const txt = inner.replace(/<link=[^>]*>/g, '').replace(/<\/link>/g, ''); return '<span style="color:#e05a4f;font-weight:600">' + txt + '</span>'; }); s = s.replace(/<style=Term>/g, '').replace(/<\/style>/g, '').replace(/<link=[^>]*>/g, '').replace(/<\/link>/g, ''); s = s.replace(/<b>/g, '').replace(/<\/b>/g, ''); s = s.replace(/<(?!i|u|em)[^>]*>/g, ''); var _tr = /\b(Affliction|affliction|conditions|Afflicted|afflicted|condition|enfeebled|terrified|terrifies|underlays|Enfeeble|confused|enfeeble|stresses|underlay|weakness|Prepare|afflict|confuse|exposed|impeded|infects|negates|prepare|scarred|terrify|wounded|Charge|Expose|Shifts|doomed|expose|impede|infect|injury|shifts|shroud|slowed|stress|Focus|Reach|Shift|dazed|focus|scars|shift|speed|tests|Doom|Scar|Slow|daze|doom|scar|slow|test|XP)\b/gi; s = s.replace(_tr, '<span style="color:#e05a4f;font-weight:600">$&</span>'); s = s.replace(/Tactic\s*\d+\s*:/g, function (m) { return '<b>' + m + '</b>'; }); return s; }
+            function cardList(kind, c) {
+                const key = { activation: 'actList', tactics: 'tacticList', defense: 'defenseList' }[kind];
+                if (Array.isArray(c[key]) && c[key].length)
+                    return c[key];
+                const txt = c[kind] || '';
+                return splitBlocks(txt).map(function (b) {
+                    const m = b.match(/^(?:<b>|\*\*)?([^:<>*]{1,60})(?:<\/b>|\*\*)?:\s*([\s\S]*)$/);
+                    return { nome: m ? m[1].replace(/^Tactic\s*\d*\s*/i, '').trim() : '', text: m ? m[2] : b, hint: '' };
+                });
+            }
+            function renderCardsView(id, kind, c) {
+                const el = document.getElementById(id);
+                if (!el)
+                    return;
+                const items = cardList(kind, c);
+                if (!items.length) {
+                    el.innerHTML = '<p class="help" style="margin:0;">None.</p>';
+                    return;
+                }
+                const stat = function (label, v) { return '<span style="font-size:11px;border:1px solid var(--edge);border-radius:4px;padding:1px 5px;background:var(--panel);">' + label + ' <b>' + esc(v) + '</b></span>'; };
+                el.innerHTML = items.map(function (a) {
+                    const head = a.nome ? '<div style="font-weight:700;font-size:14px;margin-bottom:4px;">' + esc(a.nome) + '</div>' : '';
+                    const stats = kind === 'defense' ? '' :
+                        '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">' +
+                        stat('Speed', a.speed) + stat('Damage', a.damage) + stat('Aim', a.aim) + stat('Attack', a.attack) +
+                        stat('Range', a.range) + stat('Healing', a.healing) + stat('Shield', a.shield) + stat('Init', a.initiative) +
+                        (a.rangeType ? stat('Type', a.rangeType) : '') + (a.next ? stat('Next', a.next) : '') + '</div>';
+                    const badge = kind === 'defense' ? '<div style="font-size:11px;color:var(--dim);margin-bottom:4px;">' + (a.afterAttack ? 'Shown after the attack' : 'Shown before the attack') + '</div>' : '';
+                    const hint = kind === 'defense' ? '' : '<div style="font-size:12px;margin-top:6px;"><span style="color:var(--dim);">Hint before it: </span>' + (a.hint ? '<i style="color:var(--dim);">' + formatGameText(a.hint) + '</i>' : '<span style="color:var(--dim);">none</span>') + '</div>';
+                    return '<div style="border:2px solid var(--edge);border-radius:8px;background:var(--panel2);padding:8px 10px;margin-bottom:6px;">' +
+                        head + stats + badge +
+                        '<div style="font-size:13px;white-space:pre-wrap;">' + formatGameText(a.text) + '</div>' + hint + '</div>';
+                }).join('');
+            }
             function renderBlocks(id, text) {
                 if (id === 'fce_tactics_view') {
                     var __n = 0;
@@ -1349,9 +1421,9 @@ img.onerror = function () { img.style.display = 'none'; };
                     return;
                 el.innerHTML = splitBlocks(text).map(function (b) { return '<div style="padding:4px 6px;margin-bottom:4px;border:2px solid var(--edge);border-radius:6px;white-space:pre-wrap;background:var(--panel2);line-height:1.35;font-size:11px;">' + formatGameText(b) + '</div>'; }).join('');
             }
-            renderBlocks('fce_activation_view', c.activation);
-            renderBlocks('fce_tactics_view', c.tactics);
-            renderBlocks('fce_defense_view', c.defense);
+            renderCardsView('fce_activation_view', 'activation', c);
+            renderCardsView('fce_tactics_view', 'tactics', c);
+            renderCardsView('fce_defense_view', 'defense', c);
         })();
         const save = document.getElementById('fce_save');
         if (save)
@@ -1367,7 +1439,7 @@ img.onerror = function () { img.style.display = 'none'; };
                 if (typeof syncTraitModeWeaknesses === 'function')
                     syncTraitModeWeaknesses();
                 const __warr = (c.weaknesses || []).slice();
-                const nc = { id: (document.getElementById('fce_id').value.trim() || c.id), name: (document.getElementById('fce_name').value.trim() || c.id), base: document.getElementById('fce_base').value, hp: (parsedTiers[0] && parsedTiers[0].health) || c.hp, def: (parsedTiers[0] && parsedTiers[0].defense) || c.def, atk: (parsedTiers[0] && parsedTiers[0].attack) || c.atk, tiers: parsedTiers, mech: mechVals.concat(_sizeTraits(document.getElementById('fce_base').value)), theme: themeVals, activation: (document.getElementById('fce_activation').value.trim()), tactics: (document.getElementById('fce_tactics').value.trim()), defense: (document.getElementById('fce_defense').value.trim()), weaknesses: __warr, immune: [].slice.call(document.querySelectorAll('[data-ci="immune"]:checked')).map(function (x) { return x.value; }), named: (document.getElementById('fce_named') && document.getElementById('fce_named').checked) };
+                const nc = { id: (document.getElementById('fce_id').value.trim() || c.id), name: (document.getElementById('fce_name').value.trim() || c.id), base: (document.getElementById('fce_base').value || c.base), hp: (parsedTiers[0] && parsedTiers[0].health) || c.hp, def: (parsedTiers[0] && parsedTiers[0].defense) || c.def, atk: (parsedTiers[0] && parsedTiers[0].attack) || c.atk, tiers: parsedTiers, mech: mechVals.concat(_sizeTraits(document.getElementById('fce_base').value)), theme: themeVals, activation: (document.getElementById('fce_activation').value.trim()), tactics: (document.getElementById('fce_tactics').value.trim()), defense: (document.getElementById('fce_defense').value.trim()), weaknesses: __warr, immune: [].slice.call(document.querySelectorAll('[data-ci="immune"]:checked')).map(function (x) { return x.value; }), named: (document.getElementById('fce_named') && document.getElementById('fce_named').checked), actList: c.actList, tacticList: c.tacticList, defenseList: c.defenseList };
                 const originalId = id;
                 const list2 = ensureCustomEnemies();
                 // Update or append in the Forge bank by the ORIGINAL selection id.
@@ -3399,10 +3471,60 @@ const FG_FEAT_NAMES = {
         let k = id;
         const cu = (camp && Array.isArray(camp.customEnemies)) ? camp.customEnemies.find(function (c) { return c.id === id; }) : null;
         if (cu && cu.base) k = cu.base;
-        const famKey = (typeof ASSETS !== 'undefined' && ASSETS.enemyFamily) ? (ASSETS.enemyFamily[k] || '') : '';
+        const _fi = _familyInfoOf(k);
+        const famKey = (typeof ASSETS !== 'undefined' && ASSETS.enemyFamily) ? (ASSETS.enemyFamily[k] || ASSETS.enemyFamily[(_fi || {}).rep] || '') : '';
         return (typeof arte === 'function') ? arte('portraits', famKey) : '';
     };
     window.__forgeOpenEnemy = function (id) { openForgeCustomEnemy(id); };
+    function _formatGameTextTop(t) { if (!t)
+                return ''; let s = String(t); s = s.replace(/\*\*([^*\n]+?)\*\*/g, '<b>$1</b>'); s = s.replace('\uf5e3', '💧'); s = s.replace('\uf5e5', '💥'); s = s.replace('\uf5de', '➕'); s = s.replace('\uf5e1', '⚡'); s = s.replace('\uf5e8', '⭐'); s = s.replace('\uf5d0', '❤️'); s = s.replace('\uf5e4', '🔺'); s = s.replace(/<style=Term[^>]*>([\s\S]*?)<\/style>/gi, function (m, inner) { const txt = inner.replace(/<link=[^>]*>/g, '').replace(/<\/link>/g, ''); return '<span style="color:#e05a4f;font-weight:600">' + txt + '</span>'; }); s = s.replace(/<style=Term>/g, '').replace(/<\/style>/g, '').replace(/<link=[^>]*>/g, '').replace(/<\/link>/g, ''); s = s.replace(/<b>/g, '').replace(/<\/b>/g, ''); s = s.replace(/<(?!i|u|em)[^>]*>/g, ''); var _tr = /\b(Affliction|affliction|conditions|Afflicted|afflicted|condition|enfeebled|terrified|terrifies|underlays|Enfeeble|confused|enfeeble|stresses|underlay|weakness|Prepare|afflict|confuse|exposed|impeded|infects|negates|prepare|scarred|terrify|wounded|Charge|Expose|Shifts|doomed|expose|impede|infect|injury|shifts|shroud|slowed|stress|Focus|Reach|Shift|dazed|focus|scars|shift|speed|tests|Doom|Scar|Slow|daze|doom|scar|slow|test|XP)\b/gi; s = s.replace(_tr, '<span style="color:#e05a4f;font-weight:600">$&</span>'); s = s.replace(/Tactic\s*\d+\s*:/g, function (m) { return '<b>' + m + '</b>'; }); return s; }
+    window.__forgeFormatText = function (t) { return _formatGameTextTop(t || ''); };
+    window.__forgeAbilityPool = function () {
+        const gd = window.DESCENTFORGE_EXTERNAL_GAME_DATA || window.BIGORNA_JOGO;
+        if (!gd) return null;
+        const src = gd.catalogo ? gd.catalogo : gd;
+        const mons = src.monstros || [];
+        const monName = function (m) { return m.name_en || m._name || m._id || ''; };
+        const actByKey = {}, tacByKey = {}, defs = [], seenD = {};
+        const actOut = [], tacOut = [];
+        // every activation in the data file, with the monsters that use it (if any)
+        Object.keys(src.ativacoes || {}).forEach(function (k) {
+            const a = src.ativacoes[k];
+            if (!a) return;
+            const key = a._id || a.id || k;
+            if (!actByKey[key]) { actByKey[key] = _structActED(a); actByKey[key].from = []; actOut.push(actByKey[key]); }
+        });
+        // activations: which monsters use each one
+        mons.forEach(function (m) {
+            (m.Activations || m.activations || []).forEach(function (r) {
+                const a = _resolveExternalActivationED(r, gd);
+                if (!a) return;
+                const key = a._id || a.id || a._name;
+                if (!actByKey[key]) { actByKey[key] = _structActED(a); actByKey[key].from = []; actOut.push(actByKey[key]); }
+                if (actByKey[key].from.indexOf(monName(m)) < 0) actByKey[key].from.push(monName(m));
+            });
+        });
+        // tactics and defenses
+        mons.forEach(function (m) {
+            (m.ManualActivations || m.manualActivations || []).forEach(function (r) {
+                const a = _resolveExternalActivationED(r, gd);
+                if (!a) return;
+                const key = a._id || a.id || a._name;
+                if (!tacByKey[key]) { tacByKey[key] = _structActED(a); tacByKey[key].from = []; tacOut.push(tacByKey[key]); }
+                if (tacByKey[key].from.indexOf(monName(m)) < 0) tacByKey[key].from.push(monName(m));
+            });
+            if (m.defense_en) {
+                if (!seenD[m.defense_en]) { seenD[m.defense_en] = { nome: '', text: m.defense_en, afterAttack: m.ShowDefenseAfterAttack === 1, from: [] }; defs.push(seenD[m.defense_en]); }
+                if (seenD[m.defense_en].from.indexOf(monName(m)) < 0) seenD[m.defense_en].from.push(monName(m));
+            }
+        });
+        actOut.forEach(function (a) { a.from = a.from.join(', '); });
+        tacOut.forEach(function (a) { a.from = a.from.join(', '); });
+        defs.forEach(function (d) { d.from = d.from.join(', '); });
+        // activations that are still unnamed in the data fall back to the key
+        return { activations: actOut, tactics: tacOut, defenses: defs };
+    };
+
     window.__openForge = openForge;
     window.__setCat = setCat;
     window.addEventListener('resize', function () { if (overlay.style.display === 'block')

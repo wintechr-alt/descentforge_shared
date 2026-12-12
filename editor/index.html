@@ -9429,7 +9429,11 @@ document.getElementById('btnExport').onclick=()=>{
             tiers: tierNums.map(function(t){ return {tier:+t, health:c.hp, defense:c.def, attack:c.atk}; }),
             mechanical:(c.mech||[]).slice(), theme:(c.theme||[]).slice(),
             weaknesses:(c.weaknesses||[]).map(function(w){ return {damage:w.damage, kind:w.kind, when:w.when||'always'}; }),
-            immune: Array.isArray(c.immune) ? c.immune.slice() : []});
+            immune: Array.isArray(c.immune) ? c.immune.slice() : [],
+            activations:(Array.isArray(c.actList)?c.actList:[]).map(function(a){ return Object.assign({}, a); }),
+            tactics:(Array.isArray(c.tacticList)?c.tacticList:[]).map(function(a){ return Object.assign({}, a); }),
+            defense:(Array.isArray(c.defenseList)&&c.defenseList[0]) ? c.defenseList[0].text||'' : (c.defense||''),
+            defenseAfterAttack:(Array.isArray(c.defenseList)&&c.defenseList[0]) ? !!c.defenseList[0].afterAttack : true});
         });
       }
     } catch(e){ console.warn('Forge custom export sync failed', e && (e.stack||e)); }

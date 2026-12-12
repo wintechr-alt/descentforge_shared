@@ -95,6 +95,8 @@ window.DescentForgeWorkshop = (function () {
       '<div style="font-size:12px;">' + esc(pick(e, 'name') || e.id) + '</div>' +
       '<div style="font-size:10px;color:var(--dim);">' + esc(baseEnemyName(e)) + '</div>' +
       '<div style="display:flex;gap:6px;">' +
+      '<button data-wsabil="' + esc(e.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);' +
+      'border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;">' + T('Habilidades', 'Abilities') + '</button>' +
       '<button data-wsenemy="' + esc(e.id) + '" style="background:var(--torch);color:var(--ink);border:0;' +
       'border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;">' + T('Editar', 'Edit') + '</button>' +
       '<button data-wsenemydel="' + esc(e.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);' +
@@ -276,12 +278,168 @@ window.DescentForgeWorkshop = (function () {
     main.querySelectorAll('[data-wsedit]').forEach(function (b) {
       b.addEventListener('click', function () { openItemPopup(b.getAttribute('data-wsedit')); });
     });
+    main.querySelectorAll('[data-wsabil]').forEach(function (b) {
+      b.addEventListener('click', function () { openAbilities(b.getAttribute('data-wsabil')); });
+    });
     main.querySelectorAll('[data-wsenemy]').forEach(function (b) {
       b.addEventListener('click', function () { openForgeEnemyEditor(b.getAttribute('data-wsenemy')); });
     });
     main.querySelectorAll('[data-wsenemydel]').forEach(function (b) {
       b.addEventListener('click', function () { deleteEnemy(b.getAttribute('data-wsenemydel')); });
     });
+  }
+
+  // ---- activations, tactics and defense of a custom monster (cards, delete, add from the game data) ----
+  var ABIL = { activation: { key: 'actList', txt: 'activation', es: 'Activación', en: 'Activation' },
+               tactics: { key: 'tacticList', txt: 'tactics', es: 'Tácticas', en: 'Tactics' },
+               defense: { key: 'defenseList', txt: 'defense', es: 'Defensa', en: 'Defense' } };
+  function abilText(list, kind) {
+    if (kind === 'defense') return (list || []).map(function (d) { return d.text || ''; }).filter(Boolean).join('\n\n');
+    return (list || []).map(function (a) { return (a.nome ? a.nome + ': ' : '') + (a.text || ''); }).filter(Boolean).join('\n\n');
+  }
+  function syncAbilityText(e) {
+    e.activation = abilText(e.actList, 'activation');
+    e.tactics = abilText(e.tacticList, 'tactics');
+    e.defense = abilText(e.defenseList, 'defense');
+    e.defenseAfterAttack = (e.defenseList && e.defenseList[0]) ? !!e.defenseList[0].afterAttack : true;
+  }
+  function abilCard(kind, a, i) {
+    const stat = function (l, v) { return '<span style="font-size:11px;border:1px solid var(--edge);border-radius:4px;padding:1px 5px;background:var(--panel);">' + l + ' <b>' + esc(v) + '</b></span>'; };
+    const stats = kind === 'defense' ? '' : '<div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;">' +
+      stat('Speed', a.speed) + stat('Damage', a.damage) + stat('Aim', a.aim) + stat('Attack', a.attack) + stat('Range', a.range) +
+      stat('Healing', a.healing) + stat('Shield', a.shield) + stat('Init', a.initiative) + (a.rangeType ? stat('Type', a.rangeType) : '') + '</div>';
+    return '<div style="border:2px solid var(--edge);border-radius:8px;background:var(--panel2);padding:8px 10px;margin-bottom:6px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+      '<b>' + esc(a.nome || (kind === 'defense' ? T('Defensa', 'Defense') : '')) + '</b>' +
+      '<button data-wsadel="' + kind + ':' + i + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 8px;cursor:pointer;font-size:12px;">×</button></div>' +
+      stats + '<div style="font-size:12px;white-space:pre-wrap;">' + fmtText(a.text) + '</div>' +
+      (a.hint ? '<div style="font-size:11px;font-style:italic;color:var(--dim);margin-top:4px;">' + fmtText(a.hint) + '</div>' : '') +
+      '</div>';
+  }
+  function openAbilities(id) {
+    const e = findEnemy(id);
+    if (!e) return;
+    const pool = (typeof window.__forgeAbilityPool === 'function') ? window.__forgeAbilityPool() : null;
+    const old = document.getElementById('wsAbilPopup'); if (old) old.remove();
+    const el = document.createElement('div');
+    el.id = 'wsAbilPopup';
+    el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10010;display:flex;align-items:center;justify-content:center;';
+    const btnS = 'background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;';
+    const section = function (kind) {
+      const list = e[ABIL[kind].key] || [];
+      return '<div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">' +
+        '<h3 style="margin:0;font-size:15px;">' + T(ABIL[kind].es, ABIL[kind].en) + '</h3>' +
+        '<button data-wsadd="' + kind + '" style="' + btnS + '">+ ' + T('Añadir', 'Add') + '</button></div>' +
+        (list.length ? list.map(function (a, i) { return abilCard(kind, a, i); }).join('') :
+          '<p style="color:var(--dim);margin:0;font-size:12px;">' + T('Ninguna.', 'None.') + '</p>') + '</div>';
+    };
+    el.innerHTML = '<div style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:8px;padding:16px;width:min(640px,94vw);max-height:90vh;overflow:auto;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><h2 style="margin:0;font-size:17px;">' + esc(pick(e, 'name') || e.id) + '</h2>' +
+      '<button data-wsclose="1" style="' + btnS + '">' + T('Cerrar', 'Close') + '</button></div>' +
+      (pool ? section('activation') + section('tactics') + section('defense') :
+        '<p style="color:var(--dim);">' + T('Carga el archivo de datos del juego para usar las listas.', 'Load the game data file to use the lists.') + '</p>') +
+      '</div>';
+    document.body.appendChild(el);
+    const close = function () { el.remove(); render(); };
+    el.onclick = function (ev) { if (ev.target === el) close(); };
+    el.querySelector('[data-wsclose]').onclick = close;
+    el.querySelectorAll('[data-wsadel]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const parts = b.getAttribute('data-wsadel').split(':');
+        const kind = parts[0], i = +parts[1];
+        const en = findEnemy(id); if (!en) return;
+        en[ABIL[kind].key].splice(i, 1);
+        syncAbilityText(en); changed();
+        el.remove(); openAbilities(id);
+      });
+    });
+    el.querySelectorAll('[data-wsadd]').forEach(function (b) {
+      b.addEventListener('click', function () { openPicker(id, b.getAttribute('data-wsadd'), pool); });
+    });
+  }
+  function fmtText(t) { return (typeof window.__forgeFormatText === 'function') ? window.__forgeFormatText(t || '') : esc(t || ''); }
+  function openPicker(id, kind, pool) {
+    const old = document.getElementById('wsPicker'); if (old) old.remove();
+    const all = (pool && pool[kind === 'activation' ? 'activations' : (kind === 'tactics' ? 'tactics' : 'defenses')]) || [];
+    const isDef = kind === 'defense';
+    const el = document.createElement('div');
+    el.id = 'wsPicker';
+    el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:10020;display:flex;align-items:center;justify-content:center;';
+    const sel = 'padding:5px 6px;border:1px solid var(--edge);border-radius:4px;background:var(--panel2);color:var(--text);';
+    const types = []; all.forEach(function (x) { if (x.rangeType && types.indexOf(x.rangeType) < 0) types.push(x.rangeType); });
+    const acts = []; all.forEach(function (x) { if (x.act && acts.indexOf(x.act) < 0) acts.push(x.act); });
+    acts.sort(function (x, y) { return x - y; });
+    el.innerHTML = '<div style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:8px;padding:14px;width:min(640px,94vw);max-height:90vh;display:flex;flex-direction:column;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><b>' + T('Elegir', 'Choose') + ' · ' + T(ABIL[kind].es, ABIL[kind].en) + '</b>' +
+      '<button data-wspclose="1" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:4px 10px;cursor:pointer;">' + T('Cerrar', 'Close') + '</button></div>' +
+      '<input id="wsPickSearch" placeholder="' + T('Buscar…', 'Search…') + '" style="width:100%;padding:6px 8px;margin-bottom:6px;border:1px solid var(--edge);border-radius:4px;background:var(--panel2);color:var(--text);box-sizing:border-box;">' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;font-size:12px;">' +
+      '<label>' + T('Ordenar', 'Sort') + ' <select id="wsPickSort" style="' + sel + '">' +
+        '<option value="name">' + T('Nombre', 'Name') + '</option><option value="from">' + T('Origen', 'Source') + '</option>' +
+        (isDef ? '' : '<option value="speed">Speed</option><option value="damage">Damage</option><option value="attack">Attack</option><option value="range">Range</option>') +
+      '</select></label>' +
+      (isDef ? '' : '<label>' + T('Tipo', 'Range type') + ' <select id="wsPickType" style="' + sel + '"><option value="">' + T('Todos', 'All') + '</option>' +
+        types.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('') + '</select></label>') +
+      (isDef || !acts.length ? '' : '<label>Act <select id="wsPickAct" style="' + sel + '"><option value="">' + T('Todos', 'All') + '</option>' +
+        acts.map(function (a) { return '<option value="' + a + '">' + a + '</option>'; }).join('') + '</select></label>') +
+      '</div>' +
+      '<div id="wsPickList" style="overflow:auto;"></div></div>';
+    document.body.appendChild(el);
+    el.onclick = function (ev) { if (ev.target === el) el.remove(); };
+    el.querySelector('[data-wspclose]').onclick = function () { el.remove(); };
+    const sortKey = function (x, k) { return k === 'from' ? (x.from || '') : (k === 'name' ? (x.nome || x.name_en || x.id || '') : (x[k] || 0)); };
+    const draw = function () {
+      const q = (el.querySelector('#wsPickSearch').value || '').toLowerCase();
+      const sort = el.querySelector('#wsPickSort').value;
+      const typeSel = el.querySelector('#wsPickType') ? el.querySelector('#wsPickType').value : '';
+      const actSel = el.querySelector('#wsPickAct') ? el.querySelector('#wsPickAct').value : '';
+      const idx = all.map(function (x, i) { return i; }).filter(function (i) {
+        const x = all[i];
+        if (typeSel && x.rangeType !== typeSel) return false;
+        if (actSel && String(x.act) !== actSel) return false;
+        if (q) {
+          const hay = ((x.nome || '') + ' ' + (x.name_en || '') + ' ' + (x.from || '') + ' ' + (x.text || '') + ' ' + (x.hint || '')).toLowerCase();
+          if (hay.indexOf(q) < 0) return false;
+        }
+        return true;
+      });
+      const numeric = ['speed', 'damage', 'attack', 'range'].indexOf(sort) >= 0;
+      idx.sort(function (i, j) {
+        const x = all[i], y = all[j];
+        if (numeric) return (y[sort] || 0) - (x[sort] || 0) || String(sortKey(x, 'name')).localeCompare(String(sortKey(y, 'name')));
+        return String(sortKey(x, sort)).localeCompare(String(sortKey(y, sort)));
+      });
+      const rows = idx.map(function (i) {
+        const x = all[i];
+        const title = isDef ? (x.from || T('Defensa', 'Defense')) : (x.nome || x.name_en || x.id);
+        const stats = isDef ? '' : '<div style="font-size:11px;color:var(--dim);">S' + x.speed + ' D' + x.damage + ' A' + x.attack + ' R' + x.range + (x.rangeType ? ' · ' + esc(x.rangeType) : '') + (x.act ? ' · Act ' + x.act : '') + '</div>';
+        const from = (!isDef && x.from) ? '<div style="font-size:11px;color:var(--dim);">' + T('Origen', 'From') + ': ' + esc(x.from) + '</div>' : (isDef && x.from ? '<div style="font-size:11px;color:var(--dim);">' + T('Origen', 'From') + ': ' + esc(x.from) + '</div>' : '');
+        return '<button data-wspick="' + i + '" style="display:block;width:100%;text-align:left;background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:6px;padding:8px 10px;margin-bottom:6px;cursor:pointer;">' +
+          '<div style="font-weight:700;font-size:14px;">' + esc(title) + '</div>' + stats + from +
+          '<div style="font-size:12px;margin-top:4px;white-space:pre-wrap;">' + fmtText(x.text) + '</div>' +
+          (x.hint ? '<div style="font-size:11px;font-style:italic;color:var(--dim);margin-top:4px;">' + fmtText(x.hint) + '</div>' : '') +
+          '</button>';
+      }).join('');
+      el.querySelector('#wsPickList').innerHTML = rows || '<p style="color:var(--dim);">' + T('Nada con esos filtros.', 'Nothing matches these filters.') + '</p>';
+      el.querySelectorAll('[data-wspick]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const pick0 = JSON.parse(JSON.stringify(all[+b.getAttribute('data-wspick')]));
+          const en = findEnemy(id); if (!en) return;
+          const key = ABIL[kind].key;
+          if (!Array.isArray(en[key])) en[key] = [];
+          if (isDef) en[key] = [pick0]; else en[key].push(pick0);
+          syncAbilityText(en); changed();
+          el.remove();
+          const pop = document.getElementById('wsAbilPopup'); if (pop) pop.remove();
+          openAbilities(id);
+        });
+      });
+    };
+    el.querySelector('#wsPickSearch').addEventListener('input', draw);
+    el.querySelector('#wsPickSort').addEventListener('change', draw);
+    if (el.querySelector('#wsPickType')) el.querySelector('#wsPickType').addEventListener('change', draw);
+    if (el.querySelector('#wsPickAct')) el.querySelector('#wsPickAct').addEventListener('change', draw);
+    draw();
   }
 
   // ---- enemy editing (uses the Forge's editor) ----
