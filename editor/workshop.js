@@ -103,7 +103,7 @@ window.DescentForgeWorkshop = (function () {
   }
 
   // ---- custom feats (camp.customFeats; edited here and in the Forge's Custom Feats page) ----
-  function feats() { const c = getCamp(); return c ? c.customFeats : []; }
+  function feats() { const c = getCamp(); if (!c) return []; if (!Array.isArray(c.customFeats)) c.customFeats = []; return c.customFeats; }
   function heroList() {
     return (typeof HERO_ORDER !== 'undefined' && Array.isArray(HERO_ORDER)) ? HERO_ORDER
       : ['HERO_BRYNN', 'HERO_SYRUS', 'HERO_GALADEN', 'HERO_VAERIX', 'HERO_KEHLI', 'HERO_CHANCE'];
@@ -154,8 +154,7 @@ window.DescentForgeWorkshop = (function () {
     });
     main.querySelectorAll('[data-wfdel]').forEach(function (b) {
       b.addEventListener('click', function () {
-        const c = getCamp();
-        c.customFeats.splice(+b.getAttribute('data-wfdel'), 1);
+        feats().splice(+b.getAttribute('data-wfdel'), 1);
         changed();
         render();
       });
