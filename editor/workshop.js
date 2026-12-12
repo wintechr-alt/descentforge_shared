@@ -184,7 +184,7 @@ window.DescentForgeWorkshop = (function () {
         tabBtn('weapons', T('Piezas de arma', 'Weapon Parts')) +
         tabBtn('trinkets', T('Abalorios', 'Trinkets')) +
         tabBtn('enemies', T('Enemigos', 'Enemies')) +
-        tabBtn('feats', T('Proezas', 'Custom Feats')) +
+        tabBtn('feats', T('Proezas', 'Feats')) +
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px;margin-top:10px;">' +
         (list.length ? list.map(featCard).join('') :
           '<p style="color:#666;">' + T('Todavía no hay proezas. Usa «Copiar» en la Forja, en Héroe, junto a cada proeza.',
@@ -217,7 +217,7 @@ window.DescentForgeWorkshop = (function () {
       tabBtn('weapons', T('Piezas de arma', 'Weapon Parts')) +
       tabBtn('trinkets', T('Abalorios', 'Trinkets')) +
       tabBtn('enemies', T('Enemigos', 'Enemies')) +
-      tabBtn('feats', T('Proezas', 'Custom Feats')) +
+      tabBtn('feats', T('Proezas', 'Feats')) +
       '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px;">' +
       body + '</div>';
 
