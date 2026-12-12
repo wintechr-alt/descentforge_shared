@@ -9282,33 +9282,40 @@ function poolRecipeIdsDeCampana(){
 /* Piezas y abalorios propios de la campaña (Forja). Viajan dentro del .dcamp, igual
    que el inventario de salida, para que al abrirlo sigan existiendo. Se guardan los
    dos idiomas: name/name_en y text/text_en. */
-function customsDeCampana(){
+function customsDeCampana(opt){
+  opt=opt||{weaponParts:true,trinkets:true,customFeats:true};
   const limpia=(p,conClase)=>({id:String(p.id||''),
     ...(conClase?{class:String(p.class||''),slot:String(p.slot||''),upgrade:!!p.upgrade}:{}),
     name:String(p.name||''),name_en:String(p.name_en||''),
     text:String(p.text||''),text_en:String(p.text_en||''),
     imageId:String(p.imageId||''),custom:true});
-  const piezas=(Array.isArray(camp.customWeaponParts)?camp.customWeaponParts:[]).filter(p=>p&&p.id).map(p=>limpia(p,true));
-  const abalorios=(Array.isArray(camp.customTrinkets)?camp.customTrinkets:[]).filter(t=>t&&t.id).map(t=>limpia(t,false));
-  const dotes=(Array.isArray(camp.customFeats)?camp.customFeats:[]).filter(f=>f&&f.id).map(f=>({id:String(f.id),hero:String(f.hero||''),
+  const piezas=!opt.weaponParts?[]:(Array.isArray(camp.customWeaponParts)?camp.customWeaponParts:[]).filter(p=>p&&p.id).map(p=>limpia(p,true));
+  const abalorios=!opt.trinkets?[]:(Array.isArray(camp.customTrinkets)?camp.customTrinkets:[]).filter(t=>t&&t.id).map(t=>limpia(t,false));
+  const dotes=!opt.customFeats?[]:(Array.isArray(camp.customFeats)?camp.customFeats:[]).filter(f=>f&&f.id).map(f=>({id:String(f.id),hero:String(f.hero||''),
     name:String(f.name||''),requirement:String(f.requirement||''),target:Math.max(1,numero(f.target,1)),
     act:f.act===2?2:1,reward:String(f.reward||'')}));
   return {...(piezas.length?{customWeaponParts:piezas}:{}),...(abalorios.length?{customTrinkets:abalorios}:{}),...(dotes.length?{customFeats:dotes}:{})};
 }
-// Export settings (saved in this browser)
-let exportCustomFields = (function(){ try { return localStorage.getItem('dfExportCustomFields') !== '0'; } catch(e){ return true; } })();
-function setExportCustomFields(v){ exportCustomFields = !!v; try { localStorage.setItem('dfExportCustomFields', v ? '1' : '0'); } catch(e){} }
+// Export settings, one switch per field (saved in this browser; all on by default)
+const EXPORT_OPTS=[
+  {k:'customFeats', es:'Proezas propias', en:'Custom feats'},
+  {k:'xp', es:'XP', en:'XP'},
+  {k:'weaponParts', es:'Piezas de arma propias', en:'Custom weapon parts'},
+  {k:'trinkets', es:'Abalorios propios', en:'Custom trinkets'},
+  {k:'recipes', es:'Recetas disponibles', en:'Available recipes'}];
+const exportOpt={};
+EXPORT_OPTS.forEach(o=>{ try{ exportOpt[o.k]=localStorage.getItem('dfExport_'+o.k)!=='0'; }catch(e){ exportOpt[o.k]=true; } });
+function setExportOpt(k,v){ exportOpt[k]=!!v; try{ localStorage.setItem('dfExport_'+k, v?'1':'0'); }catch(e){} }
 function abrirAjustes(){
   const tit = TS('Ajustes','Settings');
+  const filas = EXPORT_OPTS.map(o=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0">
+      <input type="checkbox" data-expopt="${o.k}" ${exportOpt[o.k]?'checked':''}>
+      <span>${TS(o.es,o.en)}</span></label>`).join('');
   const body = `<h3 style="margin:0 0 8px 0">${TS('Ajustes de exportación','Export settings')}</h3>
-    <label style="display:flex;gap:8px;align-items:flex-start">
-      <input type="checkbox" id="setExportCustom" ${exportCustomFields?'checked':''} style="margin-top:3px">
-      <span>${TS('Exportar campos personalizados aún no soportados completamente: proezas propias, XP, piezas de arma propias, abalorios propios y recetas disponibles.',
-        'Export custom fields that are not fully supported yet: custom feats, XP, custom weapon parts, custom trinkets and available recipes.')}</span>
-    </label>`;
+    <p class="help">${TS('Campos que aún no se soportan del todo. Desmárcalos para no exportarlos.',
+      'Fields not fully supported yet. Untick one to leave it out of the export.')}</p>${filas}`;
   openDlg(tit, body, `<button id="setDone">${TS('Hecho','Done')}</button>`);
-  const cb = document.getElementById('setExportCustom');
-  if(cb) cb.onchange = ()=> setExportCustomFields(cb.checked);
+  document.querySelectorAll('[data-expopt]').forEach(cb=>cb.onchange=()=>setExportOpt(cb.dataset.expopt, cb.checked));
   const d = document.getElementById('setDone'); if(d) d.onclick = ()=> dlg.close();
 }
 document.getElementById('btnSettings').onclick = abrirAjustes;
@@ -9327,14 +9334,14 @@ document.getElementById('btnExport').onclick=()=>{
       // solo si hay algo: una campaña sin inventario de salida se exporta como siempre.
       // Las habilidades también cuentan: antes, unas habilidades solas se perdían
       ...((camp.start.gold||camp.start.items.length||(camp.start.skills||[]).length||(camp.start.feats||[]).length||camp.start.xp)?{start:{
-        gold:camp.start.gold||0, ...(camp.start.xp&&exportCustomFields?{xp:camp.start.xp}:{}), items:camp.start.items,
+        gold:camp.start.gold||0, ...(camp.start.xp&&exportOpt.xp?{xp:camp.start.xp}:{}), items:camp.start.items,
         ...((camp.start.skills||[]).length?{skills:camp.start.skills}:{}),
         ...((camp.start.feats||[]).length?{feats:camp.start.feats}:{})}}:{}),
       // los textos por idioma: el editor no los edita, pero no puede perderlos
       ...(camp.text?{text:camp.text}:{}),
-      ...(exportCustomFields?{AvailableRecipeIds: poolRecipeIdsDeCampana()}:{}),
+      ...(exportOpt.recipes?{AvailableRecipeIds: poolRecipeIdsDeCampana()}:{}),
       // piezas y abalorios de la Forja (se escriben siempre que existan)
-      ...(exportCustomFields?customsDeCampana():{})},
+      ...customsDeCampana(exportOpt)},
       camp.meta.id+'.dcamp');
     return;
   }
