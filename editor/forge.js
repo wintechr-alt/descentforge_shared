@@ -2910,8 +2910,7 @@ const FG_FEAT_NAMES = {
             requirement: mm ? mm[2] : '',
             target: mm ? +mm[3] : 1,
             act: n <= 12 ? 1 : 2,
-            reward: FG_FEAT_REWARDS[src] || '',
-            copiedFrom: src
+            reward: FG_FEAT_REWARDS[src] || ''
         };
     }
     function fgCopyAllFeats(heroes, allowed2) {
@@ -2993,8 +2992,7 @@ const FG_FEAT_NAMES = {
             requirement: mm ? mm[2] : '',
             target: mm ? +mm[3] : 1,
             act: n <= 12 ? 1 : 2,
-            reward: FG_FEAT_REWARDS[src] || '',
-            copiedFrom: src
+            reward: FG_FEAT_REWARDS[src] || ''
         };
         fgChange(function () { campCustomFeats().push(rec); });
     }

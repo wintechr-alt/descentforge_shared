@@ -9291,7 +9291,7 @@ function customsDeCampana(){
   const abalorios=(Array.isArray(camp.customTrinkets)?camp.customTrinkets:[]).filter(t=>t&&t.id).map(t=>limpia(t,false));
   const dotes=(Array.isArray(camp.customFeats)?camp.customFeats:[]).filter(f=>f&&f.id).map(f=>({id:String(f.id),hero:String(f.hero||''),
     name:String(f.name||''),requirement:String(f.requirement||''),target:Math.max(1,numero(f.target,1)),
-    act:f.act===2?2:1,reward:String(f.reward||''),copiedFrom:String(f.copiedFrom||'')}));
+    act:f.act===2?2:1,reward:String(f.reward||'')}));
   return {...(piezas.length?{customWeaponParts:piezas}:{}),...(abalorios.length?{customTrinkets:abalorios}:{}),...(dotes.length?{customFeats:dotes}:{})};
 }
 document.getElementById('btnExport').onclick=()=>{
