@@ -3047,6 +3047,68 @@ const FG_FEAT_NAMES = {
             });
         });
     }
+    /* ---- Custom materials (camp.customMaterials; quantities live in camp.start.items) ---- */
+    function campCustomMats() {
+        if (typeof camp === 'undefined' || !camp) return [];
+        if (!Array.isArray(camp.customMaterials)) camp.customMaterials = [];
+        return camp.customMaterials;
+    }
+    function fgNextMatId() {
+        let max = 0;
+        campCustomMats().forEach(function (m) {
+            const r = String(m.id).match(/^MAT_CUSTOM_(\d+)$/);
+            if (r) max = Math.max(max, +r[1]);
+        });
+        return 'MAT_CUSTOM_' + (max + 1);
+    }
+    function fgAllMats() {
+        const base = ((typeof DATA !== 'undefined' && DATA && DATA.materials) || []).slice();
+        const custom = campCustomMats().map(function (m) { return { id: m.id, name: m.name || m.id, custom: true }; });
+        return base.concat(custom);
+    }
+    function openMatPopup() {
+        const old = document.getElementById('fgMatPopup');
+        if (old) old.remove();
+        const el = document.createElement('div');
+        el.id = 'fgMatPopup';
+        el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10010;display:flex;align-items:center;justify-content:center;';
+        const inp = 'style="width:100%;padding:6px 8px;border:1px solid var(--edge);border-radius:4px;background:var(--panel);color:var(--text);box-sizing:border-box;margin-top:3px;"';
+        const btnStyle = 'background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;';
+        el.innerHTML = '<div style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:8px;padding:16px;width:min(420px,92vw);">' +
+            '<h3 style="margin:0 0 10px 0;">Create new material</h3>' +
+            '<label style="display:block;margin-bottom:8px;">Name<input id="fgmp_name" ' + inp + '></label>' +
+            '<div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">' +
+            '<button id="fgmp_cancel" type="button" style="' + btnStyle + '">Cancel</button>' +
+            '<button id="fgmp_save" type="button" style="background:var(--gold);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;">Create</button>' +
+            '</div></div>';
+        document.body.appendChild(el);
+        const close = function () { el.remove(); };
+        el.onclick = function (e) { if (e.target === el) close(); };
+        el.querySelector('#fgmp_cancel').onclick = close;
+        el.querySelector('#fgmp_save').onclick = function () {
+            const name = el.querySelector('#fgmp_name').value.trim();
+            if (!name) { el.querySelector('#fgmp_name').focus(); return; }
+            fgChange(function () { campCustomMats().push({ id: fgNextMatId(), name: name }); });
+            close();
+            renderPartyCategory();
+        };
+        setTimeout(function () { const i = el.querySelector('#fgmp_name'); if (i) i.focus(); }, 0);
+    }
+    function fgUpgradeOrbOn() {
+        return campCustomMats().some(function (m) { return m.id === 'MAT_ORB'; });
+    }
+    function fgToggleUpgradeOrb() {
+        fgChange(function () {
+            const list = campCustomMats();
+            if (fgUpgradeOrbOn()) {
+                camp.customMaterials = list.filter(function (m) { return m.id !== 'MAT_ORB'; });
+                if (typeof setCantidadMaterialInicio === 'function') setCantidadMaterialInicio('MAT_ORB', 0);
+            } else {
+                list.push({ id: 'MAT_ORB', name: 'Upgrade Orb' });
+            }
+        });
+        renderPartyCategory();
+    }
     function renderPartyCategory() {
         const main = overlay.querySelector('#forgeMain');
         const st = fgStart();
@@ -3103,14 +3165,17 @@ const FG_FEAT_NAMES = {
         const act1 = rows.filter(function (r) { return r.act < 2; }).map(function (r) { return r.html; }).join('');
         const act2 = rows.filter(function (r) { return r.act >= 2; }).map(function (r) { return r.html; }).join('');
         const allowedAct2 = forgeAllowedAct2();
-        const matRows = ((typeof DATA !== 'undefined' && DATA && DATA.materials) || []).map(function (m) {
+        const matRow = function (m) {
             const img = (typeof imagenInicio === 'function') ? imagenInicio(m.id) : '';
             const q = (typeof cantidadMaterialInicio === 'function') ? cantidadMaterialInicio(m.id) : 0;
             return '<div style="display:flex;gap:6px;align-items:center;padding:4px 0;">' +
                 (img ? '<img src="' + img + '" alt="" style="width:28px;height:28px;object-fit:contain;" onerror="this.style.display=\'none\'">' : '') +
                 '<span style="flex:1;">' + esc(m.name_en || m.name || m.id) + '</span>' +
                 '<input type="number" min="0" value="' + esc(q) + '" data-fgmat="' + esc(m.id) + '" style="max-width:70px;"></div>';
-        }).join('');
+        };
+        const matRowsBase = ((typeof DATA !== 'undefined' && DATA && DATA.materials) || []).map(matRow).join('');
+        const matRowsCustom = campCustomMats().map(function (m) { return matRow({ id: m.id, name: m.name || m.id }); }).join('');
+        const matRows = matRowsBase + (matRowsCustom ? '<h3 style="margin:14px 0 6px 0;font-size:14px;color:var(--torch);">Custom Materials</h3>' + matRowsCustom : '');
 
         main.innerHTML =
             // top row: XP, gold and the initial button, centred above the two columns
@@ -3130,9 +3195,14 @@ const FG_FEAT_NAMES = {
             (allowedAct2 ? '<h2 style="margin:0 0 8px 0;font-size:16px;">Consumables - Act II</h2><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">' + (act2 || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') + specialHtml +
             '</div>' +
             // second column: materials
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;min-width:260px;"><h2 style="margin:0 0 8px 0;font-size:16px;">Materials</h2>' + (matRows || '<p style="color:var(--dim);">None</p>') + '</div>' +
+            '<div>' +
+            '<div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;">' + btn('fgAddOrb', fgUpgradeOrbOn() ? 'Disable Upgrade Orbs' : 'Enable Upgrade Orbs', true) + '</div>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;min-width:260px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><h2 style="margin:0;font-size:16px;">Materials</h2>' + btn('fgNewMat', 'Create new material') + '</div>' + (matRows || '<p style="color:var(--dim);">None</p>') + '</div>' +
+            '</div>' +
             '</div>';
 
+        wireBtn(main, 'fgNewMat', openMatPopup);
+        wireBtn(main, 'fgAddOrb', fgToggleUpgradeOrb);
         const xp = main.querySelector('#fgXp');
         if (xp) xp.addEventListener('change', function () { fgChange(function () { fgStart().xp = Math.max(0, Math.round(+xp.value || 0)); }); });
         const gold = main.querySelector('#fgGold');

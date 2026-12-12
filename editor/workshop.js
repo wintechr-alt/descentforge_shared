@@ -102,6 +102,34 @@ window.DescentForgeWorkshop = (function () {
       '</div></div>';
   }
 
+  // ---- custom materials (camp.customMaterials; quantities are set in the Forge's Party page) ----
+  function mats() { const c = getCamp(); if (!c) return []; if (!Array.isArray(c.customMaterials)) c.customMaterials = []; return c.customMaterials; }
+  function matCard(m, i) {
+    const inp = 'style="width:100%;padding:4px 6px;border:1px solid var(--edge);border-radius:4px;background:var(--panel);color:var(--text);box-sizing:border-box;"';
+    return '<div style="padding:10px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b>' + esc(m.id) + '</b>' +
+      '<button data-wmdel="' + i + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:4px 10px;cursor:pointer;font-size:12px;">' + T('Eliminar', 'Delete') + '</button></div>' +
+      '<label>' + T('Nombre', 'Name') + '<br><input data-wmi="' + i + '" value="' + esc(m.name || '') + '" ' + inp + '></label>' +
+      '</div>';
+  }
+  function bindMatCards(main) {
+    main.querySelectorAll('[data-wmi]').forEach(function (el) {
+      el.addEventListener('change', function () {
+        const m = mats()[+el.getAttribute('data-wmi')];
+        if (!m) return;
+        m.name = el.value;
+        changed();
+      });
+    });
+    main.querySelectorAll('[data-wmdel]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        mats().splice(+b.getAttribute('data-wmdel'), 1);
+        changed();
+        render();
+      });
+    });
+  }
+
   // ---- custom feats (camp.customFeats; edited here and in the Forge's Custom Feats page) ----
   function feats() { const c = getCamp(); if (!c) return []; if (!Array.isArray(c.customFeats)) c.customFeats = []; return c.customFeats; }
   function heroList() {
@@ -176,6 +204,26 @@ window.DescentForgeWorkshop = (function () {
         'color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border-radius:4px;cursor:pointer;">' + label + '</button>';
     };
 
+    if (tab === 'materials') {
+      const list = mats();
+      main.innerHTML =
+        '<h2 style="margin:0 0 8px 0;">' + T('Catálogo personalizado', 'Custom Catalog') + '</h2>' +
+        tabBtn('weapons', T('Piezas de arma', 'Weapon Parts')) +
+        tabBtn('trinkets', T('Abalorios', 'Trinkets')) +
+        tabBtn('enemies', T('Enemigos', 'Enemies')) +
+        tabBtn('feats', T('Proezas', 'Feats')) +
+        tabBtn('materials', T('Materiales', 'Materials')) +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:10px;">' +
+        (list.length ? list.map(matCard).join('') :
+          '<p style="color:#666;">' + T('Todavía no hay materiales. Créalos en la Forja, en Grupo, con «Crear nuevo material».',
+            'No custom materials yet. Create them in the Forge, on the Party page, with «Create new material».') + '</p>') +
+        '</div>';
+      main.querySelectorAll('[data-wstab]').forEach(function (b) {
+        b.addEventListener('click', function () { setTab(b.getAttribute('data-wstab')); });
+      });
+      bindMatCards(main);
+      return;
+    }
     if (tab === 'feats') {
       const list = feats();
       main.innerHTML =
@@ -184,6 +232,7 @@ window.DescentForgeWorkshop = (function () {
         tabBtn('trinkets', T('Abalorios', 'Trinkets')) +
         tabBtn('enemies', T('Enemigos', 'Enemies')) +
         tabBtn('feats', T('Proezas', 'Feats')) +
+        tabBtn('materials', T('Materiales', 'Materials')) +
         '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px;margin-top:10px;">' +
         (list.length ? list.map(featCard).join('') :
           '<p style="color:#666;">' + T('Todavía no hay proezas. Usa «Copiar» en la Forja, en Héroe, junto a cada proeza.',
@@ -217,6 +266,7 @@ window.DescentForgeWorkshop = (function () {
       tabBtn('trinkets', T('Abalorios', 'Trinkets')) +
       tabBtn('enemies', T('Enemigos', 'Enemies')) +
       tabBtn('feats', T('Proezas', 'Feats')) +
+      tabBtn('materials', T('Materiales', 'Materials')) +
       '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px;">' +
       body + '</div>';
 
@@ -381,7 +431,7 @@ window.DescentForgeWorkshop = (function () {
   }
 
   function setTab(t) {
-    tab = t === 'trinkets' ? 'trinkets' : (t === 'enemies' ? 'enemies' : (t === 'feats' ? 'feats' : 'weapons'));
+    tab = t === 'trinkets' ? 'trinkets' : (t === 'enemies' ? 'enemies' : (t === 'feats' ? 'feats' : (t === 'materials' ? 'materials' : 'weapons')));
     closePopup();
     render();
   }

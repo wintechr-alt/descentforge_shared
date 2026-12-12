@@ -9294,6 +9294,15 @@ function poolRecipeIdsDeCampana(){
 /* Piezas y abalorios propios de la campaña (Forja). Viajan dentro del .dcamp, igual
    que el inventario de salida, para que al abrirlo sigan existiendo. Se guardan los
    dos idiomas: name/name_en y text/text_en. */
+/* Inventario inicial, sin el orbe ni los materiales propios si sus interruptores están apagados. */
+function exportStartItems(){
+  const custom=new Set((Array.isArray(camp.customMaterials)?camp.customMaterials:[]).map(m=>m.id));
+  return (camp.start.items||[]).filter(i=>{
+    if(i.id==='MAT_ORB') return exportOpt.upgradeOrb;
+    if(custom.has(i.id)) return exportOpt.customMaterials;
+    return true;
+  });
+}
 function customsDeCampana(opt){
   opt=opt||{weaponParts:true,trinkets:true,customFeats:true};
   const limpia=(p,conClase)=>({id:String(p.id||''),
@@ -9315,7 +9324,9 @@ const EXPORT_OPTS=[
   {k:'weaponParts', es:'Piezas de arma propias', en:'Custom weapon parts'},
   {k:'trinkets', es:'Abalorios propios', en:'Custom trinkets'},
   {k:'recipes', es:'Recetas disponibles', en:'Available recipes'},
-  {k:'enemyPools', es:'Pools de enemigos aleatorios', en:'Random enemy pools'}];
+  {k:'enemyPools', es:'Pools de enemigos aleatorios', en:'Random enemy pools'},
+  {k:'customMaterials', es:'Materiales propios', en:'Custom materials'},
+  {k:'upgradeOrb', es:'Orbe de mejora', en:'Upgrade Orb'}];
 const exportOpt={};
 EXPORT_OPTS.forEach(o=>{ try{ exportOpt[o.k]=localStorage.getItem('dfExport_'+o.k)!=='0'; }catch(e){ exportOpt[o.k]=true; } });
 function setExportOpt(k,v){ exportOpt[k]=!!v; try{ localStorage.setItem('dfExport_'+k, v?'1':'0'); }catch(e){} }
@@ -9349,12 +9360,13 @@ document.getElementById('btnExport').onclick=()=>{
       // solo si hay algo: una campaña sin inventario de salida se exporta como siempre.
       // Las habilidades también cuentan: antes, unas habilidades solas se perdían
       ...((camp.start.gold||camp.start.items.length||(camp.start.skills||[]).length||(camp.start.feats||[]).length||camp.start.xp)?{start:{
-        gold:camp.start.gold||0, ...(camp.start.xp&&exportOpt.xp?{xp:camp.start.xp}:{}), items:camp.start.items,
+        gold:camp.start.gold||0, ...(camp.start.xp&&exportOpt.xp?{xp:camp.start.xp}:{}), items:exportStartItems(),
         ...((camp.start.skills||[]).length?{skills:camp.start.skills}:{}),
         ...((camp.start.feats||[]).length?{feats:camp.start.feats}:{})}}:{}),
       // los textos por idioma: el editor no los edita, pero no puede perderlos
       ...(camp.text?{text:camp.text}:{}),
       ...(exportOpt.recipes?{AvailableRecipeIds: poolRecipeIdsDeCampana()}:{}),
+      ...((Array.isArray(camp.customMaterials)&&camp.customMaterials.length&&exportOpt.customMaterials)?{customMaterials:camp.customMaterials.map(m=>({id:String(m.id),name:String(m.name||'')}))}:{}),
       // pools de enemigos aleatorios de la campaña
       ...(exportOpt.enemyPools && Array.isArray(camp.enemyPools) && camp.enemyPools.length
         ? {enemyPools: camp.enemyPools.map(p=>({name:String(p.name||''), enemies:(p.enemies||[]).map(String)}))} : {}),
@@ -9525,6 +9537,7 @@ document.getElementById('btnImport').onclick=()=>{
           customTrinkets:Array.isArray(d.customTrinkets)?d.customTrinkets:[],
           customFeats:Array.isArray(d.customFeats)?d.customFeats:[],
           enemyPools:Array.isArray(d.enemyPools)?d.enemyPools:[],
+          customMaterials:Array.isArray(d.customMaterials)?d.customMaterials:[],
           text:(d.text&&typeof d.text==='object'&&!Array.isArray(d.text))?d.text:undefined});
         camp.nodes.forEach(n=>{ n.spawn=n.spawn||{auto:true,afterNodes:[],afterQuests:[],questsThisAct:0};
           n.rewards=n.rewards||{items:[],materials:0}; n.coords=n.coords||[0,0]; });
