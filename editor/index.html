@@ -41,8 +41,10 @@
   body{margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);
        font-size:14px;line-height:1.5;height:100vh;display:flex;flex-direction:column;overflow:hidden}
 
-  header{display:flex;align-items:center;gap:14px;padding:9px 14px;
+  header{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;padding:9px 14px;
          background:var(--panel);border-bottom:1px solid var(--edge);flex:none}
+  header > *{flex-shrink:0}
+  header .langsel button{flex:none;white-space:nowrap}
   .brand h1{margin:0;font-family:var(--serif);font-size:18px;font-weight:600;white-space:nowrap}
   .brand span{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--dim)}
   .tools{display:flex;gap:3px;flex-wrap:wrap}
@@ -9308,9 +9310,11 @@ EXPORT_OPTS.forEach(o=>{ try{ exportOpt[o.k]=localStorage.getItem('dfExport_'+o.
 function setExportOpt(k,v){ exportOpt[k]=!!v; try{ localStorage.setItem('dfExport_'+k, v?'1':'0'); }catch(e){} }
 function abrirAjustes(){
   const tit = TS('Ajustes','Settings');
-  const filas = EXPORT_OPTS.map(o=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0">
-      <input type="checkbox" data-expopt="${o.k}" ${exportOpt[o.k]?'checked':''}>
-      <span>${TS(o.es,o.en)}</span></label>`).join('');
+  const filas = EXPORT_OPTS.map(o=>`<div style="display:block;margin:8px 0">
+      <label style="display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;margin:0;text-transform:none;letter-spacing:normal;font-size:14px;cursor:pointer;">
+        <input type="checkbox" data-expopt="${o.k}" ${exportOpt[o.k]?'checked':''} style="width:auto;margin:0;flex:none;">
+        <span style="display:inline;text-transform:none;letter-spacing:normal;font-size:14px;">${TS(o.es,o.en)}</span>
+      </label></div>`).join('');
   const body = `<h3 style="margin:0 0 8px 0">${TS('Ajustes de exportación','Export settings')}</h3>
     <p class="help">${TS('Campos que aún no se soportan del todo. Desmárcalos para no exportarlos.',
       'Fields not fully supported yet. Untick one to leave it out of the export.')}</p>${filas}`;
