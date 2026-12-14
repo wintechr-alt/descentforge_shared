@@ -2173,21 +2173,8 @@ function ensureCampLoadout(heroId){
 
   return L;
 }
-function partAName(id){ const w=(DATA.weaponParts||[]).find(x=>x.id===id); return w?(w.name_en||w.name):id; }
 function classOfPartA(id){ const w=(DATA.weaponParts||[]).find(x=>x.id===id); return w?w.class:''; }
 let hlPantallaHero=null;
-function syncLoadoutToStartItems(){
-  camp.start=camp.start||{gold:0,items:[]};
-  if(!Array.isArray(camp.start.items)) camp.start.items=[];
-  const ids=new Set(camp.start.items.map(i=>i.id));
-  Object.keys(camp.start.loadout||{}).forEach(h=>{
-    const L=camp.start.loadout[h]; if(!L) return;
-    if(L.trinket && !ids.has(L.trinket)){ addStartItem(L.trinket); ids.add(L.trinket); }
-    (L.slots||[]).forEach(sl=>{ [sl.a,sl.b,sl.c].forEach(id=>{
-      if(id && !/_0$/.test(id) && !ids.has(id)){ addStartItem(id); ids.add(id); }
-    }); });
-  });
-}
 function abrirPantallaLoadout(){
   const heroes=(DATA.heroes||[]).filter(h=>String(h.id||'').startsWith('HERO_'));
   if(!heroes.length) return;
@@ -2400,7 +2387,6 @@ function pickSharedB(rune){ const ids=sharedBIds(rune); const owned=ids.filter(s
 function pickSharedC(rune){ const ids=sharedCIds(rune); const owned=ids.filter(startHas); return owned[0] || ids[0] || ('WEAPON_PART_C_'+rune); }
 function usedSharedRunes(excludeHero, excludeSlot){ const used=new Set(); try{ Object.keys(camp.start.loadout||{}).forEach(h=>{ const L=camp.start.loadout[h]||{}; (L.slots||[]).forEach((sl,i)=>{ if(h===excludeHero && i===excludeSlot) return; const r=sharedRuneOf(sl && sl.a); if(r) used.add(r); }); }); }catch(e){} return used; }
 function sharedWeaponOptions(heroId, slotIndex){ const allowedAct2=(typeof camp!=='undefined' && camp.meta && (camp.meta.act!=='I' || !!camp.meta.requiresAct2)) || false; const used=usedSharedRunes(heroId, slotIndex); return SHARED_RUNES .filter(rune=>allowedAct2 || (itemActOf? (itemActOf({id:'WEAPON_PART_A_'+rune})<2) : true)) .filter(rune=>sharedAIds(rune).some(startHas)) .filter(rune=>!used.has(rune)) .map(rune=>({rune,a:pickSharedA(rune),b:pickSharedB(rune),c:pickSharedC(rune)})); }
-function sharedBtnHtml(heroId, slotIndex){ const opts=sharedWeaponOptions(heroId, slotIndex); if(!opts.length) return ''; return `<button class="sm" type="button" style="margin-left:4px" onclick="hlSharedWeapon('${heroId}',${slotIndex})">shared ▶</button>`; }
 function staticPartHtml(id){ const img=imagenParte(id); return `<div style="display:flex;align-items:center;gap:6px">${img?`<img src="${img}" alt="" style="max-height:64px;max-width:100%" onerror="this.style.display='none'">`:''}<div style="font-size:12px">${esc(nombreParte(id))}</div></div>`; }
 function hlSharedWeapon(heroId, slotIndex){ const opts=sharedWeaponOptions(heroId, slotIndex); if(!opts.length) return; const L=ensureCampLoadout(heroId); const curRune=isSharedPartA(L.slots[slotIndex].a)?sharedRuneOf(L.slots[slotIndex].a):null; let idx=opts.findIndex(o=>o.rune===curRune); if(idx<0) idx=-1; idx=(idx+1)%opts.length; const chosen=opts[idx]; cambio(()=>{ L.slots[slotIndex].a=chosen.a; L.slots[slotIndex].b=chosen.b; L.slots[slotIndex].c=chosen.c; }); pintarPantallaLoadout(); }
 function aplicarLoadout(heroId, field, slotIndex, value){
@@ -2413,39 +2399,6 @@ function aplicarLoadout(heroId, field, slotIndex, value){
     else if(field==='C') L.slots[slotIndex].c=value;
   });
   renderRight();
-}
-function abrirPickerLoadout(heroId, field, slotIndex){
-  const opts=opcionesLoadout(heroId, field, slotIndex);
-  const L=ensureCampLoadout(heroId);
-  let cur='';
-  if(field==='trinket') cur=L.trinket;
-  else cur=L.slots[slotIndex][field.toLowerCase()];
-  let idx=opts.findIndex(o=>o.id===cur);
-  if(idx<0) idx=0;
-  const title=T('start')+' · '+heroId.replace('HERO_','')+' · '+field+(slotIndex>=0?' '+(slotIndex+1):'');
-  const body=`
-    <div style="display:flex;align-items:center;gap:8px">
-      <button class="sm" id="hlPrev">◀</button>
-      <div class="card" id="hlCard" style="flex:1;min-height:90px;text-align:center;padding:8px"></div>
-      <button class="sm" id="hlNext">▶</button>
-    </div>
-    <div style="margin-top:8px;display:flex;gap:6px;justify-content:center">
-      <button class="primary" id="hlApply">${TS('Usar','Use')}</button>
-      <button id="hlCancel">${TS('Cancelar','Cancel')}</button>
-    </div>`;
-  openDlg(title, body, '');
-  const upd=()=>{ const it=opts[idx]; const img=imagenParte(it.id);
-    const badge=esMejora(it.id)?`<div style="font-size:11px;color:#d9a441;font-weight:700">Plus</div>`:'';
-    document.getElementById('hlCard').innerHTML=
-    (img?`<div style="position:relative;display:inline-block"><img src="${img}" alt="" style="max-height:96px;max-width:100%;display:block;margin:0 auto 4px" onerror="this.style.display='none'">${esMejora(it.id)?'<span style="position:absolute;top:0;right:0;background:#d9a441;color:#000;font-size:10px;padding:1px 4px;border-radius:3px">+</span>':''}</div>`:'')+
-    badge+
-    `<b>${esc(it.name||'(none)')}</b><br><small>${esc(it.id||'')}</small>`+
-    (it.cls?`<br><small>${esc(it.cls)}</small>`:''); };
-  document.getElementById('hlPrev').onclick=()=>{ idx=(idx-1+opts.length)%opts.length; upd(); };
-  document.getElementById('hlNext').onclick=()=>{ idx=(idx+1)%opts.length; upd(); };
-  document.getElementById('hlApply').onclick=()=>{ aplicarLoadout(heroId, field, slotIndex, opts[idx].id); dlg.close(); };
-  document.getElementById('hlCancel').onclick=()=>dlg.close();
-  upd();
 }
 /* El cuadro narrativo NO tiene «sin fondo»: cuando le llega `None` (el 0) el
    juego no toca la imagen y el cuadro sale con la pantalla en blanco. Se miró
@@ -3719,57 +3672,6 @@ function itemSala(k,i,icono,texto,extra=''){
   return `<button class="salait ${on?'on':''}" data-sit="${k}|${i}">${icono}<span class="nm">${esc(texto)}</span>${extra}</button>`;
 }
 function rayos(n){ return n?`<span class="rayo" title="${esc(TS('Tiene lo que pasa','Has scripted events'))}">⚡${n}</span>`:''; }
-function renderSalas(){
-  const el=document.getElementById('salasArbol'); if(!el) return;
-  if(mode==='campaign'){ el.innerHTML=`<p class="empty">${TS('Las salas son del escenario.','Rooms belong to the scenario.')}</p>`; return; }
-  const l=salasDelMapa(), selSala=salaDeSel(sel);
-  const nuevo=document.getElementById('salaNueva'); if(nuevo) nuevo.classList.toggle('on',pick?.salas===true);
-  el.innerHTML=`${state.board.tiles.length?'':`<p class="empty">${TS('Pon losetas: empiezan en la sala «Inicio». Luego, «+ Nueva sala» y rodea las que salen después.','Place tiles: they start in the «Start» room. Then «+ New room» and draw around the ones that appear later.')}</p>`}`+
-  l.map(s=>{
-    const abierta=salasAbiertas.has(s.k), on=sel?.k==='room'&&sel.g===s.k;
-    const ct=`${s.losetas.length}▦ ${s.objetos.length}◆ ${s.enemigos.length}☠`;
-    let bd='';
-    if(abierta){
-      const g=(t,h)=>h?`<div class="salagr">${t}</div>${h}`:'';
-      bd=`<div class="salabd">
-        ${g(TS('Losetas','Tiles'),s.losetas.map(i=>itemSala('tile',i,'▦',
-          `${state.board.tiles[i].tile}${state.board.tiles[i].level?' · '+TS('piso','lvl')+' '+state.board.tiles[i].level:''}`)).join(''))}
-        ${g(TS('Objetos','Objects'),s.objetos.map(i=>{ const o=state.spawns.interactables[i], im=arte('props',(o.type||'').toLowerCase());
-          return itemSala('prop',i,im?`<img class="pico" src="${im}" alt="">`:'<span class="pico"></span>',
-            o.name||L(propDef(o.type),'name'),rayos(disparadoresDelObjeto(i).length)); }).join(''))}
-        ${g(TS('Enemigos','Enemies'),s.enemigos.map(i=>{ const e=state.spawns.enemies[i], f=arte('portraits',ASSETS.enemyFamily[e.enemy]||'');
-          return itemSala('enemy',i,f?`<img class="face" src="${f}" alt="">`:'<span class="face"></span>',
-            (L(enemyById[e.enemy],'name')||e.enemy)+(e.group?' · '+e.group:''),rayos(disparadoresDelEnemigo(i).length)); }).join(''))}
-        ${s.salidas.length?`<div class="salagr">${TS('Salida de héroes','Hero start')}</div>
-          <div class="salait pasa">⚑ ${s.salidas.length} ${TS('casillas','cells')}</div>`:''}
-        ${s.zonas.length?g(TS('Al entrar','On entering'),s.zonas.map(ti=>
-          `<button class="salait pasa" data-strg="${ti}">↪ <span class="nm">${esc(state.triggers[ti].name||TS('sin nombre','unnamed'))}</span></button>`).join('')):''}
-      </div>`;
-    }
-    return `<div class="sala ${on?'on':''}" data-sala-wrap="${esc(s.k??'∅')}">
-      <button class="salahd" data-sala="${esc(s.k??'∅')}">
-        <span style="width:10px;color:var(--dim)">${abierta?'▾':'▸'}</span>
-        <span class="dot" style="background:${s.color}"></span>
-        <span class="nm">${esc(s.nombre)}</span><span class="ct">${ct}</span></button>
-      <div class="salacuando">${resumenSala(s)}</div>${bd}</div>`;
-  }).join('')+
-  `<p class="help" style="margin-top:10px">${TS('Las losetas nuevas van a','New tiles go to')}: <b>${esc((l.find(s=>s.k===salaActiva)||l[0]).nombre)}</b></p>`;
-
-  el.querySelectorAll('[data-sala]').forEach(b=>{
-    const k=b.dataset.sala==='∅'?null:b.dataset.sala;
-    b.onclick=()=>{
-      if(sel?.k==='room'&&sel.g===k&&salasAbiertas.has(k)){ salasAbiertas.delete(k); return renderSalas(); }
-      if(k!==null) elegirSala(k); else { salasAbiertas.add(k); renderSalas(); } };
-    b.onmouseenter=()=>{ salaHover=k; draw(); };
-    b.onmouseleave=()=>{ salaHover=null; draw(); };
-  });
-  el.querySelectorAll('[data-sit]').forEach(b=>b.onclick=()=>{
-    const [k,i]=b.dataset.sit.split('|'); sel={k,i:+i};
-    const p=piezaDe(sel); if(p&&(p.level||0)!==level) setLevel(p.level||0);
-    rtab='sel'; syncTabs(); draw(); renderRight(); });
-  el.querySelectorAll('[data-strg]').forEach(b=>b.onclick=()=>{
-    trgOpen=+b.dataset.strg; rtab='trg'; syncTabs(); renderRight(); });
-}
 function elegirSala(k){
   const ya=sel?.k==='room'&&sel.g===k;
   sel={k:'room',g:k}; salaActiva=k; if(!ya){ salasAbiertas.clear(); salasAbiertas.add(k); }
@@ -5933,16 +5835,6 @@ function pintarMapEnemyPools(){
     });
   });
 }
-function abrirPoolsMapa(){
-  openDlg('Enemy pools (per map)', '<div id="mapEnemyPoolsBody"></div>',
-    '<button id="mpPoolAdd" class="sm">+ pool</button> <button id="mpPoolDone" class="sm">Done</button>');
-  const add=document.getElementById('mpPoolAdd');
-  if(add) add.onclick=function(){ if(!state.spawns.enemyPools) state.spawns.enemyPools=[];
-    state.spawns.enemyPools.push({name:'Pool '+(state.spawns.enemyPools.length+1), enemies:[]});
-    pintarMapEnemyPools(); renderPalette(); renderRight(); refreshRandomPoolDropdown(); };
-  pintarMapEnemyPools();
-  const done=document.getElementById('mpPoolDone'); if(done) done.onclick=function(){ dlg.close(); };
-}
 
 function refreshRandomPoolDropdown(){
   try{
@@ -6091,40 +5983,6 @@ function renderMap(el){
   el.querySelector('#f_scene').onchange=e=>{state.board.baseScene=e.target.value||undefined;};
 }
 
-function selectObjectiveTarget(i){
-  const P=(state.objectives&&state.objectives.primary)||[];
-  const o=P[i]; if(!o) return;
-  // keep the map highlight as before
-  const prevHighlight = objHighlight && objHighlight.idx===i;
-  highlightObjective(i);
-  // If highlightObjective toggled off, undo that toggle intent? keep behavior simple.
-  const params=o.params||{};
-  let target=null;
-  if(params.interactable!==undefined && params.interactable!==null && params.interactable!==''){
-    const idx=Number(params.interactable);
-    if(idx>=0 && idx < (state.spawns.interactables||[]).length) target={k:'prop',i:idx};
-  }
-  if(!target && params.enemy){
-    const ei=(state.spawns.enemies||[]).findIndex(e=>e.enemy===params.enemy);
-    if(ei>=0) target={k:'enemy',i:ei};
-  }
-  if(!target && params.group){
-    const ei=(state.spawns.enemies||[]).findIndex(e=>e.group===params.group);
-    if(ei>=0) target={k:'enemy',i:ei};
-  }
-  if(!target && Array.isArray(params.cell) && params.cell.length>=2){
-    const lv=params.cell.length>=3?params.cell[2]:0;
-    const ti=(state.board.tiles||[]).findIndex(t=>(t.level||0)===lv && tileCells(t).some(c=>c[0]===params.cell[0]&&c[1]===params.cell[1]));
-    if(ti>=0) target={k:'tile',i:ti};
-  }
-  if(!target && Array.isArray(params.area) && params.area.length>=4){
-    const ti=(state.board.tiles||[]).findIndex(t=>(t.level||0)===0 && tileCells(t).some(c=>c[0]===params.area[0]&&c[1]===params.area[1]));
-    if(ti>=0) target={k:'tile',i:ti};
-  }
-  if(target){ sel=target; rtab='sel'; }
-  else rtab='obj';
-  syncTabs(); renderRight();
-}
 function selectObjectiveForEditing(i){
   highlightObjective(i);
   sel={k:'objective',i}; rtab='sel'; syncTabs();
@@ -12964,7 +12822,6 @@ function itemActOf(x){
 let ini_item_idx=0; let ini_grupo=0; let wpHeroFilter='all';
 
 function candidatosGrupo(){ const g=GRUPOS_INICIO()[ini_grupo]||GRUPOS_INICIO()[0]; const k=g?g[0]:''; const l=g?g[1]||[]:[]; return (l||[]).map(x=>({id:x.id,name:L(x,'name'),group:k,act:itemActOf(x)})).sort((a,b)=>(a.act||1)-(b.act||1) || String(a.name||a.id).localeCompare(String(b.name||b.id))); }
-function candidatosInicio(){ return candidatosGrupo(); }
 function renderInicioAdd(){
   const act2Allowed = (camp.meta.act!=='I') || !!camp.meta.requiresAct2;
   const grupos=GRUPOS_INICIO().filter(g=>g && g[0]!=='loot');
@@ -13028,8 +12885,6 @@ function renderInicioAdd(){
     }).join('');
     body += `<p class="help" style="margin-top:6px">${T('startQtyHelp')}</p>`;
   } else {
-    const imgFor=(fam)=>imagenInicio(fam.baseItemId||fam.upgradedItemId||fam.baseId);
-    const hasToggle=(id)=> (camp.start.items||[]).some(i=>i.id===id);
     body = `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
       <button class="sm" type="button" onclick="cambio(()=>{ addBulkStartItems('all'); }); pintarInicioPopup(); renderRight();">Add all</button>
       <button class="sm" type="button" onclick="cambio(()=>{ addBulkStartItems('act1'); }); pintarInicioPopup(); renderRight();">Add all Act I</button>
@@ -13229,26 +13084,6 @@ function pintarSkillsPopup(){
         if(cb.checked){ if(!arr.includes(id)) arr.push(id); }
         else { camp.start.skills=arr.filter(s=>s!==id); }
       }); pintarSkillsPopup(); renderRight(); };
-  });
-}
-function addAllUpgradedStartItems(){
-  const grupos=GRUPOS_INICIO().filter(x=>x&&x[0]!=='loot');
-  const g=grupos[ini_grupo]||grupos[0]; if(!g) return;
-  const l=g[1]||[];
-  const families=new Map();
-  (l||[]).forEach(x=>{
-    const raw=String(x.id||'');
-    const isRecipe=raw.indexOf('RECIPE_')===0;
-    const base=itemFamilyId(raw);
-    if(!families.has(base)) families.set(base,{baseId:base, recipeBaseId:'', baseIdItem:base, upgradedBaseId:base, upgradedItemId:'', plusRecipeId:'', act:itemActOf(x), cls:x.class||''});
-    const f=families.get(base);
-    if(!f.cls && x.class) f.cls=x.class;
-    if(isRecipe){ if(/_PLUS$|_UPGRADED$/i.test(recipeToItem(raw))) f.plusRecipeId=raw; else f.recipeBaseId=raw; }
-    else { if(/_PLUS$|_UPGRADED$/i.test(raw)) f.upgradedItemId=raw; else f.baseItemId=raw; }
-    f.act=f.act||itemActOf(x);
-  });
-  [...families.values()].forEach(fam=>{
-    if(fam.upgradedItemId) addStartItem(fam.upgradedItemId);
   });
 }
 function addAllUpgradedGlobal(){
