@@ -9133,21 +9133,35 @@ function completaTextos(){
 }
 /* Item pool de la Forja, tal como la ve el jugador: recetas disponibles que no están
    reservadas ni en el inventario inicial (mismas reglas que la pestaña Item Pool). */
-function poolRecipeIdsDeCampana(){
+function poolDeCampana(){
+  /* Item pool de la Forja: lo que el jugador puede conseguir y no está ya en el
+     inventario inicial ni reservado. Devuelve dos listas:
+     recetas (RECIPE_...) y objetos (piezas, armaduras, abalorios sin receta base). */
   const items=(camp.start&&Array.isArray(camp.start.items))?camp.start.items:[];
-  const inicioIds=new Set(items.map(i=>String(i.id)));
+  const norm=id=>String(id||'').replace(/^RECIPE_/i,'');
+  const inicioRaw=new Set(items.map(i=>norm(i.id)));
   const inicioFam=new Set(items.map(i=>itemFamilyId(i.id)));
-  const reservadas=new Set((camp.start&&Array.isArray(camp.start.reservedItems))?camp.start.reservedItems:[]);
+  const reservadas=new Set(((camp.start&&Array.isArray(camp.start.reservedItems))?camp.start.reservedItems:[]).map(norm));
   const acto2=!!(camp.meta&&(camp.meta.act!=='I'||camp.meta.requiresAct2));
-  const out=[];
-  GRUPOS_INICIO().filter(g=>g&&g[0]!=='loot').forEach(g=>(g[1]||[]).forEach(x=>{
-    const id=String(x.id||'');
-    if(!/^RECIPE_/i.test(id)) return;
+  const todos=[];
+  GRUPOS_INICIO().filter(g=>g&&g[0]!=='loot').forEach(g=>(g[1]||[]).forEach(x=>{ if(x&&x.id) todos.push(x); }));
+  // Un objeto que tiene receta (base o mejorada) se vende como receta: no se lista también como objeto.
+  const conReceta=new Set(todos.filter(x=>/^RECIPE_/i.test(String(x.id))).map(x=>norm(x.id)));
+  const vistos=new Set(), recetas=[], objetos=[];
+  todos.forEach(x=>{
+    const id=String(x.id);
+    if(vistos.has(id)) return; vistos.add(id);
+    const esReceta=/^RECIPE_/i.test(id);
+    const raw=norm(id);
     if(!acto2 && itemActOf(x)>=2) return;
-    if(reservadas.has(id)||inicioIds.has(id)||inicioFam.has(itemFamilyId(id))) return;
-    if(out.indexOf(id)<0) out.push(id);
-  }));
-  return out;
+    if(reservadas.has(raw)||inicioRaw.has(raw)) return;
+    // La mejorada solo se oculta si ella misma está en el inventario; la base se oculta si hay base o mejorada.
+    const esUpg=/_PLUS$|_UPGRADED$/i.test(raw);
+    if(!esUpg && inicioFam.has(itemFamilyId(id))) return;
+    if(!esReceta && conReceta.has(raw)) return;
+    (esReceta?recetas:objetos).push(id);
+  });
+  return {recetas, objetos};
 }
 /* Piezas y abalorios propios de la campaña (Forja). Viajan dentro del .dcamp, igual
    que el inventario de salida, para que al abrirlo sigan existiendo. Se guardan los
@@ -9182,6 +9196,7 @@ const EXPORT_OPTS=[
   {k:'weaponParts', es:'Piezas de arma propias', en:'Custom weapon parts'},
   {k:'trinkets', es:'Abalorios propios', en:'Custom trinkets'},
   {k:'recipes', es:'Recetas disponibles', en:'Available recipes'},
+  {k:'items', es:'Objetos disponibles', en:'Available items'},
   {k:'enemyPools', es:'Pools de enemigos aleatorios', en:'Random enemy pools'},
   {k:'customMaterials', es:'Materiales propios', en:'Custom materials'},
   {k:'upgradeOrb', es:'Orbe de mejora', en:'Upgrade Orb'}];
@@ -9223,7 +9238,8 @@ document.getElementById('btnExport').onclick=()=>{
         ...((camp.start.feats||[]).length?{feats:camp.start.feats}:{})}}:{}),
       // los textos por idioma: el editor no los edita, pero no puede perderlos
       ...(camp.text?{text:camp.text}:{}),
-      ...(exportOpt.recipes?{AvailableRecipeIds: poolRecipeIdsDeCampana()}:{}),
+      ...(exportOpt.recipes?{AvailableRecipeIds: poolDeCampana().recetas}:{}),
+      ...(exportOpt.items?{AvailableItemIds: poolDeCampana().objetos}:{}),
       ...((Array.isArray(camp.customMaterials)&&camp.customMaterials.length&&exportOpt.customMaterials)?{customMaterials:camp.customMaterials.map(m=>({id:String(m.id),name:String(m.name||'')}))}:{}),
       // pools de enemigos aleatorios de la campaña
       ...(exportOpt.enemyPools && Array.isArray(camp.enemyPools) && camp.enemyPools.length

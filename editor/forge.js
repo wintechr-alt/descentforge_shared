@@ -101,6 +101,27 @@
       if (p && p.imageId) return p.imageId;
       return String(id || '').replace(/_UPGRADED$|_PLUS$/i, '');
     }
+    // Orden de la Item Pool y Reservado: por el número del id; a igual número, por familia;
+    // base antes que mejorado (_UPGRADED / _PLUS).
+    function poolOrderKey(id) {
+        const raw = String(id || '').replace(/^RECIPE_/i, '');
+        const m = raw.match(/\d+/);
+        return {
+            num: m ? +m[0] : Infinity,
+            fam: raw.replace(/_UPGRADED$|_PLUS$/i, '').replace(/\d+/, ''),
+            up: /_UPGRADED$|_PLUS$/i.test(raw) ? 1 : 0,
+            raw: raw
+        };
+    }
+    function sortPoolItems(list) {
+        return list.slice().sort(function (a, b) {
+            const ka = poolOrderKey(a && a.id), kb = poolOrderKey(b && b.id);
+            if (ka.num !== kb.num) return ka.num < kb.num ? -1 : 1;
+            if (ka.fam !== kb.fam) return ka.fam < kb.fam ? -1 : 1;
+            if (ka.up !== kb.up) return ka.up - kb.up;
+            return ka.raw < kb.raw ? -1 : (ka.raw > kb.raw ? 1 : 0);
+        });
+    }
     // ---- Campaign custom weapon parts & trinkets ----
     // Stored in camp.customWeaponParts / camp.customTrinkets (saved with the campaign).
     // Mirrored into state.weaponParts / DATA.gear so they behave like built-in items.
@@ -2139,7 +2160,7 @@ img.onerror = function () { img.style.display = 'none'; };
         const poolById = {};
         allPool.forEach(function (x) { if (x && x.id)
             poolById[x.id] = x; });
-        const allItems = ids.map(function (id) { var x = poolById[id] || (typeof DATA !== 'undefined' && DATA.recipes ? DATA.recipes.find(function (r) { return r.id === id; }) : null) || { id: id }; return x; });
+        const allItems = sortPoolItems(ids.map(function (id) { var x = poolById[id] || (typeof DATA !== 'undefined' && DATA.recipes ? DATA.recipes.find(function (r) { return r.id === id; }) : null) || { id: id }; return x; }));
         function imageFor(id) {
             id = String(id || '');
             const _raw = id.replace(/^RECIPE_/i, ''); let base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
@@ -2219,17 +2240,12 @@ img.onerror = function () { img.style.display = 'none'; };
         }
         const allowedAct2 = (typeof camp !== 'undefined' && camp.meta && (camp.meta.act !== 'I' || !!camp.meta.requiresAct2)) || false;
         allItems = allItems.filter(function (x) { return !camp || allowedAct2 || ((typeof itemActOf === 'function') ? itemActOf(x) : 1) < 2; });
-        const avail = allItems.filter(function (x, idx) {
-            const fam = (typeof itemFamilyId === 'function') ? itemFamilyId(x.id) : String(x.id || '').replace(/^RECIPE_/i, '').replace(/_PLUS$|_UPGRADED$/i, '');
-            const reservedIds = (typeof camp !== 'undefined' && camp.start && Array.isArray(camp.start.reservedItems)) ? camp.start.reservedItems : [];
-            // Upgraded recipes stay in the pool when only the base item is owned: they are hidden only by their exact id.
-            // Base recipes are hidden when any member of the family (base or upgraded) is owned.
-            const rawId = String(x.id || '').replace(/^RECIPE_/i, '');
-            const isUpg = /_UPGRADED$|_PLUS$/i.test(rawId);
-            const ownedExact = invIds.some(function (i) { return String(i || '').replace(/^RECIPE_/i, '') === rawId; });
-            const ownedFamily = !isUpg && invFamilies.has(fam);
-            return allItems.indexOf(x) === idx && /^RECIPE_/i.test(String(x.id || '')) && reservedIds.indexOf(String(x.id)) === -1 && !ownedExact && !ownedFamily;
-        });
+        // Misma regla que la exportación (poolDeCampana en index.html): recetas y objetos disponibles.
+        const pool = (typeof poolDeCampana === 'function') ? poolDeCampana() : { recetas: [], objetos: [] };
+        const poolIds = new Set(pool.recetas.concat(pool.objetos));
+        const avail = sortPoolItems(allItems.filter(function (x, idx) {
+            return allItems.indexOf(x) === idx && poolIds.has(String(x.id));
+        }));
         function imageFor(id) {
             id = String(id || '');
             const _raw = id.replace(/^RECIPE_/i, ''); let base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
