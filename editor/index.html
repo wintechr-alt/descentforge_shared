@@ -9133,6 +9133,13 @@ function completaTextos(){
 }
 /* Item pool de la Forja, tal como la ve el jugador: recetas disponibles que no están
    reservadas ni en el inventario inicial (mismas reglas que la pestaña Item Pool). */
+/* Consumibles que no se pueden poner en el inventario inicial ni en el Item Pool (ni se exportan). */
+const DF_EXCLUDED_CSM=['CSM_CAUTION','CSM_ENDURANCE_POTION','CSM_INVISIBILITY_POTION','CSM_KNACK','CSM_MUD_POTION','CSM_MUTATION_POTION','CSM_PHOENIX_ASH_POTION','CSM_SLAYER_POTION'];
+function idSinRecetaNiMejora(id){ return String(id||'').replace(/^RECIPE_/i,'').replace(/_PLUS$|_UPGRADED$/i,''); }
+function isExcludedItem(id){ return DF_EXCLUDED_CSM.indexOf(idSinRecetaNiMejora(id))>=0; }
+/* Los "_0" de piezas de arma son huecos ("ninguna"), no objetos. */
+function isPlaceholderPart(id){ return /^WEAPON_PART_[ABC]_.+_0$/.test(idSinRecetaNiMejora(id)); }
+function isHiddenPoolItem(id){ return isExcludedItem(id)||isPlaceholderPart(id); }
 function poolDeCampana(){
   /* Item pool de la Forja: lo que el jugador puede conseguir y no está ya en el
      inventario inicial ni reservado. Devuelve dos listas:
@@ -9151,6 +9158,7 @@ function poolDeCampana(){
   todos.forEach(x=>{
     const id=String(x.id);
     if(vistos.has(id)) return; vistos.add(id);
+    if(isHiddenPoolItem(id)) return;
     const esReceta=/^RECIPE_/i.test(id);
     const raw=norm(id);
     if(!acto2 && itemActOf(x)>=2) return;
@@ -9170,6 +9178,7 @@ function poolDeCampana(){
 function exportStartItems(){
   const custom=new Set((Array.isArray(camp.customMaterials)?camp.customMaterials:[]).map(m=>m.id));
   return (camp.start.items||[]).filter(i=>{
+    if(isHiddenPoolItem(i.id)) return false;
     if(i.id==='MAT_ORB') return exportOpt.upgradeOrb;
     if(custom.has(i.id)) return exportOpt.customMaterials;
     return true;

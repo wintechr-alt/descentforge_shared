@@ -122,6 +122,93 @@
             return ka.raw < kb.raw ? -1 : (ka.raw > kb.raw ? 1 : 0);
         });
     }
+    // ---- Item Pool / Reservado: agrupación compartida ----
+    function slugPool(s) { return String(s || '').replace(/[^A-Za-z0-9]+/g, '-'); }
+    function poolGroupOf(x) {
+        const id = String(x.id || '').toUpperCase();
+        if (/ARMOR/.test(id)) return 'Armor';
+        if (/TRINKET/.test(id)) return 'Trinkets';
+        if (/WEAPON_PART/.test(id)) return 'Weapons';
+        if (/CSM/.test(id)) return 'Consumables';
+        if (/MAT_/.test(id)) return 'Materials';
+        return 'Other';
+    }
+    function poolImageFor(id) {
+        id = String(id || '');
+        const _raw = id.replace(/^RECIPE_/i, '');
+        const base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
+        let folder = null;
+        if (/ARMOR/.test(id)) folder = 'armor';
+        else if (/TRINKET/.test(id)) folder = 'trinket';
+        else if (/WEAPON_PART/.test(id)) folder = 'weapon';
+        else if (/CSM/.test(id) || /MAT_/.test(id)) folder = 'csm';
+        if (!folder) return '';
+        return '<img src="../img/' + folder + '/' + base + '.png" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">';
+    }
+    function poolWeaponInfo(x) {
+        const base = String(x.id || '').replace(/^RECIPE_/i, '').replace(/_UPGRADED$|_PLUS$/i, '');
+        const parts = (typeof DATA !== 'undefined' && Array.isArray(DATA.weaponParts)) ? DATA.weaponParts : [];
+        const w = parts.find(function (p) { return p.id === base; }) || parts.find(function (p) { return base.indexOf(p.id) === 0; }) || null;
+        let hero = 'Common';
+        if (w && typeof HERO_FOR_CLASS !== 'undefined') hero = HERO_FOR_CLASS[w.class] || hero;
+        const heroLabel = (typeof HERO_LABELS !== 'undefined' && hero !== 'Common') ? (HERO_LABELS[hero] || hero) : hero;
+        return { hero: heroLabel, slot: w ? w.slot : '', cls: w ? w.class : 'Other' };
+    }
+    function poolClassLabel(c) {
+        const m = { DualBlades: 'Dual Blades', ThrowingKnives: 'Throwing Knives' };
+        return m[c] || String(c || 'Other');
+    }
+    // Armas: héroe > tipo principal (Sword, Warhammer...) > piezas por número, base antes que mejorada.
+    function poolWeaponsHtml(items, cellFn, nav) {
+        const heroes = {};
+        items.forEach(function (x) {
+            const info = poolWeaponInfo(x);
+            const slot = info.slot || '?';
+            const cl = poolClassLabel(info.cls);
+            heroes[info.hero] = heroes[info.hero] || {};
+            heroes[info.hero][slot] = heroes[info.hero][slot] || {};
+            (heroes[info.hero][slot][cl] = heroes[info.hero][slot][cl] || []).push(x);
+        });
+        const countOf = function (o) { return Object.keys(o).reduce(function (n, k) { return n + o[k].length; }, 0); };
+        return Object.keys(heroes).sort().map(function (hero) {
+            const slots = heroes[hero];
+            const total = Object.keys(slots).reduce(function (n, s) { return n + countOf(slots[s]); }, 0);
+            const heroKey = 'sec-weapons-hero-' + slugPool(hero);
+            nav.push({ key: heroKey, label: hero + ' (' + total + ')', depth: 1 });
+            const slotHtml = Object.keys(slots).sort().map(function (slot) {
+                const classes = slots[slot];
+                const stot = countOf(classes);
+                const skey = 'sec-weapons-slot-' + slugPool(hero + '-' + slot);
+                nav.push({ key: skey, label: 'Part ' + slot + ' (' + stot + ')', depth: 2 });
+                const classHtml = Object.keys(classes).sort().map(function (cl) {
+                    const key = 'sec-weapons-cls-' + slugPool(hero + '-' + slot + '-' + cl);
+                    const n = classes[cl].length;
+                    nav.push({ key: key, label: cl + ' (' + n + ')', depth: 3 });
+                    return '<div data-poolsec="' + key + '" style="margin:0 0 6px 8px;"><div style="font-size:12px;color:var(--dim);font-weight:600;margin-bottom:3px;">' + esc(cl) + ' (' + n + ')</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + classes[cl].map(cellFn).join('') + '</div></div>';
+                }).join('');
+                return '<div data-poolsec="' + skey + '" style="margin:0 0 8px 0;"><div style="font-size:12px;color:var(--text);font-weight:700;margin-bottom:4px;">Part ' + esc(slot) + ' (' + stot + ')</div>' + classHtml + '</div>';
+            }).join('');
+            return '<div data-poolsec="' + heroKey + '" style="margin-bottom:8px;"><h4 style="margin:0 0 4px 0;font-size:13px;color:var(--text);font-weight:700;">' + esc(hero) + ' (' + total + ')</h4>' + slotHtml + '</div>';
+        }).join('');
+    }
+    // Secciones por grupo (Armor, Trinkets, Weapons...). Devuelve el HTML y la lista para el menú rápido.
+    function poolSectionsHtml(list, cellFn) {
+        const order = ['Armor', 'Trinkets', 'Weapons', 'Consumables', 'Materials', 'Other'];
+        const grouped = {};
+        list.forEach(function (x) { const g = poolGroupOf(x); (grouped[g] = grouped[g] || []).push(x); });
+        const nav = [];
+        const html = order.map(function (gn) {
+            const items = grouped[gn];
+            if (!items || !items.length) return '';
+            const key = 'sec-' + slugPool(gn);
+            nav.push({ key: key, label: gn + ' (' + items.length + ')', depth: 0 });
+            const head = '<h3 data-poolsec="' + key + '" style="margin:0 0 6px 0;font-size:15px;color:var(--text);font-weight:700;">' + esc(gn) + ' (' + items.length + ')</h3>';
+            if (gn === 'Weapons') return '<div style="margin-bottom:8px;">' + head + poolWeaponsHtml(items, cellFn, nav) + '</div>';
+            return '<div style="margin-bottom:8px;">' + head + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + items.map(cellFn).join('') + '</div></div>';
+        }).join('');
+        return { html: html, nav: nav };
+    }
+
     // ---- Campaign custom weapon parts & trinkets ----
     // Stored in camp.customWeaponParts / camp.customTrinkets (saved with the campaign).
     // Mirrored into state.weaponParts / DATA.gear so they behave like built-in items.
@@ -577,6 +664,7 @@
         return false;
     } }
     function setStartInv(id, on) { try {
+        if (on && typeof isHiddenPoolItem === 'function' && isHiddenPoolItem(id)) return;
         if (typeof camp === 'undefined' || !camp)
             return;
         camp.start = camp.start || { items: [] };
@@ -2153,68 +2241,29 @@ img.onerror = function () { img.style.display = 'none'; };
         if (!Array.isArray(camp.start.reservedItems))
             camp.start.reservedItems = [];
         const ids = camp.start.reservedItems.slice();
-        let allPool = [];
+        const allPool = [];
         if (typeof GRUPOS_INICIO === 'function') {
             GRUPOS_INICIO().filter(function (g) { return g && g[0] !== 'loot'; }).forEach(function (g) { (g[1] || []).forEach(function (x) { allPool.push(x); }); });
         }
         const poolById = {};
-        allPool.forEach(function (x) { if (x && x.id)
-            poolById[x.id] = x; });
-        const allItems = sortPoolItems(ids.map(function (id) { var x = poolById[id] || (typeof DATA !== 'undefined' && DATA.recipes ? DATA.recipes.find(function (r) { return r.id === id; }) : null) || { id: id }; return x; }));
-        function imageFor(id) {
-            id = String(id || '');
-            const _raw = id.replace(/^RECIPE_/i, ''); let base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
-            let folder = null;
-            if (/ARMOR/.test(id))
-                folder = 'armor';
-            else if (/TRINKET/.test(id))
-                folder = 'trinket';
-            else if (/WEAPON_PART/.test(id))
-                folder = 'weapon';
-            else if (/CSM/.test(id) || /MAT_/.test(id))
-                folder = 'csm';
-            if (!folder)
-                return '';
-            return '<img src="../img/' + folder + '/' + base + '.png" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">';
-        }
-        function groupOf(x) {
-            const id = String(x.id || '').toUpperCase();
-            if (/ARMOR/.test(id))
-                return 'Armor';
-            if (/TRINKET/.test(id))
-                return 'Trinkets';
-            if (/WEAPON_PART/.test(id))
-                return 'Weapons';
-            if (/CSM/.test(id))
-                return 'Consumables';
-            if (/MAT_/.test(id))
-                return 'Materials';
-            return 'Other';
-        }
-        const groupOrder = ['Armor', 'Trinkets', 'Weapons', 'Consumables', 'Materials', 'Other'];
-        const grouped = {};
-        allItems.forEach(function (x) { const g = groupOf(x); if (!grouped[g])
-            grouped[g] = []; grouped[g].push(x); });
-        const sections = groupOrder.map(function (gn) {
-            const items = grouped[gn];
-            if (!items || !items.length)
-                return '';
-            const cells = items.map(function (x) {
-                const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
-                const flavor = (typeof partFlavor === 'function') ? partFlavor(x) : '';
-                const title = flavor || name || x.id;
-                const img = imageFor(x.id);
-                return '<div style="padding:8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + img + '<span style="word-break:break-all;flex:1;">' + esc(title) + (title !== x.id ? '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div>' : '') + '</span><button data-release="' + x.id + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">REL</button></div>';
-            }).join('');
-            return '<div style="margin-bottom:8px;"><h3 style="margin:0 0 6px 0;font-size:15px;color:var(--text);font-weight:700;">' + esc(gn) + ' (' + items.length + ')</h3><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">' + cells + '</div></div>';
-        }).join('');
+        allPool.forEach(function (x) { if (x && x.id) poolById[x.id] = x; });
+        const allItems = sortPoolItems(ids.map(function (id) {
+            return poolById[id] || (typeof DATA !== 'undefined' && DATA.recipes ? DATA.recipes.find(function (r) { return r.id === id; }) : null) || { id: id };
+        }));
+        const cellFn = function (x) {
+            const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
+            const flavor = (typeof partFlavor === 'function') ? partFlavor(x) : '';
+            const title = flavor || name || x.id;
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(title) + (title !== x.id ? '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div>' : '') + '</span><button data-release="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">Release</button></div>';
+        };
+        const built = poolSectionsHtml(allItems, cellFn);
         main.innerHTML =
             '<div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap;position:static;background:var(--panel2);padding:8px 0;">' +
                 '<button id="forgeReservedClear" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Clear</button>' +
                 '</div>' +
                 '<div style="color:var(--dim);font-size:12px;margin-bottom:8px;text-align:center;">Reserved items (story/feat rewards).</div>' +
                 (ids.length ? '' : '<p style="color:var(--dim);text-align:center;margin-top:20px;">No reserved items.</p>') +
-                sections;
+                built.html;
         main.querySelectorAll('[data-release]').forEach(function (b) {
             b.addEventListener('click', function () {
                 const id = b.getAttribute('data-release');
@@ -2230,98 +2279,47 @@ img.onerror = function () { img.style.display = 'none'; };
         const main = overlay.querySelector('#forgeMain');
         if (!main)
             return;
-        const invIds = (typeof camp !== 'undefined' && camp.start && Array.isArray(camp.start.items)) ? camp.start.items.map(function (i) { return i.id; }) : [];
-        const invFamilies = new Set(invIds.map(function (id) { return (typeof itemFamilyId === 'function') ? itemFamilyId(id) : String(id || '').replace(/^RECIPE_/i, '').replace(/_PLUS$|_UPGRADED$/i, ''); }));
-        let allItems = [];
-        if (typeof GRUPOS_INICIO === 'function') {
-            GRUPOS_INICIO().filter(function (g) { return g && g[0] !== 'loot'; }).forEach(function (g) {
-                (g[1] || []).forEach(function (x) { allItems.push(x); });
-            });
-        }
-        const allowedAct2 = (typeof camp !== 'undefined' && camp.meta && (camp.meta.act !== 'I' || !!camp.meta.requiresAct2)) || false;
-        allItems = allItems.filter(function (x) { return !camp || allowedAct2 || ((typeof itemActOf === 'function') ? itemActOf(x) : 1) < 2; });
-        // Misma regla que la exportación (poolDeCampana en index.html): recetas y objetos disponibles.
         const pool = (typeof poolDeCampana === 'function') ? poolDeCampana() : { recetas: [], objetos: [] };
         const poolIds = new Set(pool.recetas.concat(pool.objetos));
-        const avail = sortPoolItems(allItems.filter(function (x, idx) {
-            return allItems.indexOf(x) === idx && poolIds.has(String(x.id));
-        }));
-        function imageFor(id) {
-            id = String(id || '');
-            const _raw = id.replace(/^RECIPE_/i, ''); let base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
-            let folder = null;
-            if (/ARMOR/.test(id))
-                folder = 'armor';
-            else if (/TRINKET/.test(id))
-                folder = 'trinket';
-            else if (/WEAPON_PART/.test(id))
-                folder = 'weapon';
-            else if (/CSM/.test(id) || /MAT_/.test(id))
-                folder = 'csm';
-            if (!folder)
-                return '';
-            return '<img src="../img/' + folder + '/' + base + '.png" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">';
-        }
-        function groupOf(x) {
-            const id = String(x.id || '').toUpperCase();
-            if (/ARMOR/.test(id))
-                return 'Armor';
-            if (/TRINKET/.test(id))
-                return 'Trinkets';
-            if (/WEAPON_PART/.test(id))
-                return 'Weapons';
-            if (/CSM/.test(id))
-                return 'Consumables';
-            if (/MAT_/.test(id))
-                return 'Materials';
-            return 'Other';
-        }
-        const groupOrder = ['Armor', 'Trinkets', 'Weapons', 'Consumables', 'Materials', 'Other'];
-        const grouped = {};
-        avail.forEach(function (x) { const g = groupOf(x); if (!grouped[g])
-            grouped[g] = []; grouped[g].push(x); });
-        const sections = groupOrder.map(function (gn) {
-            const items = grouped[gn];
-            if (!items || !items.length)
-                return '';
-            if (gn !== 'Weapons') {
-                const cells = items.map(function (x) {
-                    const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
-                    const img = imageFor(x.id);
-                    return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + img + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-reserve="' + x.id + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">RSV</button></div>';
-                }).join('');
-                return '<div style="margin-bottom:8px;"><h3 style="margin:0 0 6px 0;font-size:15px;color:var(--text);font-weight:700;">' + esc(gn) + ' (' + items.length + ')</h3><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + cells + '</div></div>';
-            }
-            // group weapons by hero
-            const heroGroups = {};
-            items.forEach(function (x) {
-                let hero = 'Common';
-                const base = String(x.id || '').replace(/^RECIPE_/i, '').replace(/_UPGRADED$|_PLUS$/i, '');
-                const w = (typeof DATA !== 'undefined' && Array.isArray(DATA.weaponParts)) ? (DATA.weaponParts.find(function (p) { return p.id === base; }) || DATA.weaponParts.find(function (p) { return base.indexOf(p.id) === 0; })) : null;
-                if (w && typeof HERO_FOR_CLASS !== 'undefined') {
-                    hero = HERO_FOR_CLASS[w.class] || hero;
-                }
-                const label = (typeof HERO_LABELS !== 'undefined' && hero !== 'Common') ? (HERO_LABELS[hero] || hero) : hero;
-                if (!heroGroups[label])
-                    heroGroups[label] = [];
-                heroGroups[label].push(x);
+        const allItems = [];
+        const seen = {};
+        if (typeof GRUPOS_INICIO === 'function') {
+            GRUPOS_INICIO().filter(function (g) { return g && g[0] !== 'loot'; }).forEach(function (g) {
+                (g[1] || []).forEach(function (x) {
+                    if (x && x.id && !seen[x.id]) { seen[x.id] = 1; allItems.push(x); }
+                });
             });
-            const heroNames = Object.keys(heroGroups).sort();
-            const blocks = heroNames.map(function (label) {
-                const its = heroGroups[label];
-                const cells = its.map(function (x) {
-                    const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
-                    const img = imageFor(x.id);
-                    return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + img + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-reserve="' + x.id + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">RSV</button></div>';
-                }).join('');
-                return '<div style="margin-bottom:6px;"><h4 style="margin:0 0 4px 0;font-size:13px;color:var(--text);font-weight:700;">' + esc(label) + ' (' + its.length + ')</h4><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + cells + '</div></div>';
-            }).join('');
-            return '<div style="margin-bottom:8px;"><h3 style="margin:0 0 6px 0;font-size:15px;color:var(--text);font-weight:700;">Weapons (' + items.length + ')</h3>' + blocks + '</div>';
+        }
+        const avail = sortPoolItems(allItems.filter(function (x) { return poolIds.has(String(x.id)); }));
+        const excluded = sortPoolItems(allItems.filter(function (x) { return typeof isExcludedItem === 'function' && isExcludedItem(x.id); }));
+        const cellFn = function (x) {
+            const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-reserve="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">RSV</button></div>';
+        };
+        const plainCell = function (x) {
+            const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;opacity:0.75;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span></div>';
+        };
+        const built = poolSectionsHtml(avail, cellFn);
+        const nav = built.nav.slice();
+        let exclHtml = '';
+        if (excluded.length) {
+            nav.push({ key: 'sec-excluded', label: 'Excluded (' + excluded.length + ')', depth: 0 });
+            exclHtml = '<div data-poolsec="sec-excluded" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--edge);">' +
+                '<h3 style="margin:0 0 2px 0;font-size:15px;color:var(--text);font-weight:700;">Excluded (' + excluded.length + ')</h3>' +
+                '<div style="color:var(--dim);font-size:11px;margin-bottom:6px;">Cannot be added to the Starting Inventory or the Item Pool, and is not exported.</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + excluded.map(plainCell).join('') + '</div></div>';
+        }
+        const navHtml = nav.map(function (n) {
+            return '<button data-pooljump="' + n.key + '" style="display:block;width:100%;text-align:left;margin:0 0 4px 0;padding:5px 8px;padding-left:' + (8 + n.depth * 12) + 'px;background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;cursor:pointer;font-size:12px;">' + esc(n.label) + '</button>';
         }).join('');
         main.innerHTML =
             '<div style="color:var(--dim);font-size:12px;margin-bottom:8px;text-align:center;">Available recipes and items not in Starting Inventory.</div>' +
-                (avail.length ? '' : '<p style="color:var(--dim);text-align:center;margin-top:20px;">No available items.</p>') +
-                sections;
+            (avail.length ? '' : '<p style="color:var(--dim);text-align:center;margin-top:20px;">No available items.</p>') +
+            '<div style="display:flex;gap:12px;align-items:flex-start;">' +
+                '<nav style="width:160px;flex:none;position:sticky;top:0;align-self:flex-start;max-height:70vh;overflow:auto;">' + navHtml + '</nav>' +
+                '<div style="flex:1;min-width:0;">' + built.html + exclHtml + '</div>' +
+            '</div>';
         main.querySelectorAll('[data-reserve]').forEach(function (b) {
             b.addEventListener('click', function () {
                 const id = b.getAttribute('data-reserve');
@@ -2331,6 +2329,13 @@ img.onerror = function () { img.style.display = 'none'; };
                 if (camp.start.reservedItems.indexOf(id) === -1)
                     camp.start.reservedItems.push(id);
                 renderItemPoolCategory();
+            });
+        });
+        main.querySelectorAll('[data-pooljump]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                const t = main.querySelector('[data-poolsec="' + b.getAttribute('data-pooljump') + '"]');
+                if (t)
+                    t.scrollIntoView({ behavior: 'smooth', block: 'start' });
             });
         });
     }
@@ -2729,6 +2734,93 @@ const FG_FEAT_NAMES = {
         "FEAT_VAERIX_11": "Stormbound Pendant Recipe (upgraded)",
         "FEAT_VAERIX_12": "Mage Dust Recipe (upgraded)"
     };
+    /* Id del objeto que da cada proeza (si da uno). Las que solo dan una habilidad no tienen id. */
+    const FG_FEAT_REWARD_IDS = {
+        "FEAT_BRYNN_10": "RECIPE_TRINKET4_ID_PLUS",
+        "FEAT_BRYNN_11": "RECIPE_TRINKET5_ID_PLUS",
+        "FEAT_BRYNN_12": "RECIPE_CSM_WARRIOR_BREATH",
+        "FEAT_BRYNN_2": "RECIPE_WEAPON_PART_B_WARHAMMER_2",
+        "FEAT_BRYNN_3": "RECIPE_WEAPON_PART_C_WARHAMMER_3",
+        "FEAT_BRYNN_5": "RECIPE_WEAPON_PART_C_SWORD_3",
+        "FEAT_BRYNN_6": "RECIPE_WEAPON_PART_B_SWORD_2",
+        "FEAT_BRYNN_9": "RECIPE_CSM_GUARDIAN_POTION",
+        "FEAT_CHANCE_1": "RECIPE_WEAPON_PART_B_KNIVES_3",
+        "FEAT_CHANCE_10": "RECIPE_TRINKET8_ID_PLUS",
+        "FEAT_CHANCE_11": "RECIPE_CSM_ROGUE_SWEAT",
+        "FEAT_CHANCE_12": "RECIPE_WEAPON_PART_A_RUNE_OF_BLADES_UPGRADED",
+        "FEAT_CHANCE_2": "RECIPE_WEAPON_PART_B_GAUNTLET_1",
+        "FEAT_CHANCE_5": "RECIPE_WEAPON_PART_C_KNIVES_2",
+        "FEAT_CHANCE_6": "RECIPE_WEAPON_PART_C_GAUNTLET_3",
+        "FEAT_CHANCE_9": "RECIPE_CSM_SMOKE_BOMB",
+        "FEAT_GALADEN_1": "RECIPE_WEAPON_PART_B_BOW_1",
+        "FEAT_GALADEN_10": "RECIPE_TRINKET1_ID_PLUS",
+        "FEAT_GALADEN_12": "RECIPE_CSM_CRIMSON_POTION",
+        "FEAT_GALADEN_2": "RECIPE_WEAPON_PART_B_DUAL_BLADES_2",
+        "FEAT_GALADEN_3": "RECIPE_WEAPON_PART_C_BOW_3",
+        "FEAT_GALADEN_4": "RECIPE_WEAPON_PART_C_DUAL_BLADES_2",
+        "FEAT_GALADEN_7": "RECIPE_CSM_WARRIOR_BREATH_PLUS",
+        "FEAT_GALADEN_8": "RECIPE_TRINKET12_ID_PLUS",
+        "FEAT_KEHLI_10": "RECIPE_TRINKET7_ID_PLUS",
+        "FEAT_KEHLI_11": "RECIPE_TRINKET2_ID_PLUS",
+        "FEAT_KEHLI_2": "RECIPE_WEAPON_PART_B_HAMMER_3",
+        "FEAT_KEHLI_3": "RECIPE_WEAPON_PART_C_HAMMER_3",
+        "FEAT_KEHLI_4": "RECIPE_WEAPON_PART_B_CROSSBOW_3",
+        "FEAT_KEHLI_6": "RECIPE_WEAPON_PART_C_CROSSBOW_2",
+        "FEAT_KEHLI_7": "RECIPE_CSM_ROGUE_SWEAT_PLUS",
+        "FEAT_KEHLI_9": "RECIPE_CSM_GUARDIAN_POTION",
+        "FEAT_SYRUS_10": "RECIPE_TRINKET3_ID_PLUS",
+        "FEAT_SYRUS_2": "RECIPE_WEAPON_PART_C_STAFF_2",
+        "FEAT_SYRUS_3": "RECIPE_WEAPON_PART_C_WAND_3",
+        "FEAT_SYRUS_4": "RECIPE_WEAPON_PART_B_WAND_2",
+        "FEAT_SYRUS_6": "RECIPE_WEAPON_PART_B_STAFF_2",
+        "FEAT_SYRUS_7": "RECIPE_WEAPON_PART_A_LIGHTNING_STRIKE_UPGRADED",
+        "FEAT_SYRUS_8": "RECIPE_CSM_SMOKE_BOMB_PLUS",
+        "FEAT_SYRUS_9": "RECIPE_CSM_MAGE_DUST",
+        "FEAT_VAERIX_11": "RECIPE_TRINKET9_ID_PLUS",
+        "FEAT_VAERIX_12": "RECIPE_CSM_MAGE_DUST_PLUS",
+        "FEAT_VAERIX_2": "RECIPE_WEAPON_PART_C_WARBELL_2",
+        "FEAT_VAERIX_3": "RECIPE_WEAPON_PART_B_SPEAR_2",
+        "FEAT_VAERIX_5": "RECIPE_WEAPON_PART_B_WARBELL_2",
+        "FEAT_VAERIX_6": "RECIPE_WEAPON_PART_C_SPEAR_1",
+        "FEAT_VAERIX_7": "RECIPE_TRINKET11_ID_PLUS",
+        "FEAT_VAERIX_8": "RECIPE_CSM_CRIMSON_POTION_PLUS",
+        "FEAT_BRYNN_1": "SKILL_BRYNN_2",
+        "FEAT_BRYNN_4": "SKILL_BRYNN_3",
+        "FEAT_BRYNN_7": "SKILL_BRYNN_7",
+        "FEAT_BRYNN_8": "SKILL_BRYNN_6",
+        "FEAT_CHANCE_3": "SKILL_CHANCE_3",
+        "FEAT_CHANCE_4": "SKILL_CHANCE_4",
+        "FEAT_CHANCE_7": "SKILL_CHANCE_5",
+        "FEAT_CHANCE_8": "SKILL_CHANCE_6",
+        "FEAT_GALADEN_11": "SKILL_GALADEN_6",
+        "FEAT_GALADEN_5": "SKILL_GALADEN_3",
+        "FEAT_GALADEN_6": "SKILL_GALADEN_1",
+        "FEAT_GALADEN_9": "SKILL_GALADEN_5",
+        "FEAT_KEHLI_1": "SKILL_KEHLI_1",
+        "FEAT_KEHLI_12": "SKILL_KEHLI_5",
+        "FEAT_KEHLI_5": "SKILL_KEHLI_4",
+        "FEAT_KEHLI_8": "SKILL_KEHLI_7",
+        "FEAT_SYRUS_1": "SKILL_SYRUS_4",
+        "FEAT_SYRUS_11": "SKILL_SYRUS_7",
+        "FEAT_SYRUS_12": "SKILL_SYRUS_6",
+        "FEAT_SYRUS_5": "SKILL_SYRUS_3",
+        "FEAT_VAERIX_1": "SKILL_VAERIX_2",
+        "FEAT_VAERIX_10": "SKILL_VAERIX_7",
+        "FEAT_VAERIX_4": "SKILL_VAERIX_3",
+        "FEAT_VAERIX_9": "SKILL_VAERIX_5"
+    };
+    /* Reward que se guarda en la proeza: el id del objeto si lo hay, si no el texto de la habilidad. */
+    function fgFeatRewardValue(src) { return FG_FEAT_REWARD_IDS[src] || FG_FEAT_REWARDS[src] || ''; }
+    function fgRewardIsItem(r) { return /^(RECIPE_|SKILL_)/i.test(String(r || '')); }
+    /* Texto bonito para la página, sacado de la proeza o del nombre del objeto en los datos. */
+    function fgRewardText(r) {
+        if (!r) return '';
+        if (!fgRewardIsItem(r)) return r;
+        const feat = Object.keys(FG_FEAT_REWARD_IDS).find(function (k) { return FG_FEAT_REWARD_IDS[k] === r; });
+        if (feat) return FG_FEAT_REWARDS[feat];
+        const rec = ((typeof DATA !== 'undefined' && DATA && DATA.recipes) || []).find(function (x) { return x.id === r; });
+        return rec ? prettyName((typeof L === 'function') ? L(rec, 'name') : (rec.name || rec.name_en)) : r;
+    }
     function fgFeatId(h, n) { return 'FEAT_' + String(HERO_LABELS[h] || h).toUpperCase() + '_' + n; }
     function renderHeroCategory() {
         const main = overlay.querySelector('#forgeMain');
@@ -2775,11 +2867,11 @@ const FG_FEAT_NAMES = {
         };
         const featRow = function (n) {
             const id = fgFeatId(h, n);
-            return '<div style="display:flex;align-items:center;gap:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(FG_FEAT_REWARDS[id]) + '</span>' : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
+            return '<div style="display:flex;align-items:center;gap:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(fgFeatRewardValue(id))) + '</span>' + (fgRewardIsItem(fgFeatRewardValue(id)) ? '<br><small style="opacity:.7;">' + esc(fgFeatRewardValue(id)) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
         };
         const customRows = campCustomFeats().map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return x.f.hero === h && (allowed2 || (x.f.act || 1) < 2); }).map(function (x) {
             const f = x.f;
-            return '<div style="display:flex;align-items:center;gap:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + esc(f.id) + '"' + (feats.indexOf(f.id) >= 0 ? ' checked' : '') + '><span>' + esc(f.name || f.id) + '<br><small style="opacity:.7;">' + esc(f.id) + (f.requirement ? ' · ' + esc(f.requirement) + ' (' + (f.target || 1) + ')' : '') + '</small>' + (f.reward ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(f.reward) + '</span>' : '') + '</span></label><button type="button" data-fgcedit="' + x.i + '" style="padding:2px 8px;font-size:12px;">Edit</button></div>';
+            return '<div style="display:flex;align-items:center;gap:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + esc(f.id) + '"' + (feats.indexOf(f.id) >= 0 ? ' checked' : '') + '><span>' + esc(f.name || f.id) + '<br><small style="opacity:.7;">' + esc(f.id) + (f.requirement ? ' · ' + esc(f.requirement) + ' (' + (f.target || 1) + ')' : '') + '</small>' + (f.reward ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(f.reward)) + '</span>' + (fgRewardIsItem(f.reward) ? '<br><small style="opacity:.7;">' + esc(f.reward) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcedit="' + x.i + '" style="padding:2px 8px;font-size:12px;">Edit</button></div>';
         }).join('') || none;
         let feats1 = '', feats2 = '';
         for (let n = 1; n <= 20; n++) { if (n <= 12) feats1 += featRow(n); else feats2 += featRow(n); }
@@ -2882,7 +2974,7 @@ const FG_FEAT_NAMES = {
             requirement: mm ? mm[2] : '',
             target: mm ? +mm[3] : 1,
             act: n <= 12 ? 1 : 2,
-            reward: FG_FEAT_REWARDS[src] || ''
+            reward: fgFeatRewardValue(src)
         };
     }
     function fgCopyAllFeats(heroes, allowed2) {
@@ -2912,7 +3004,7 @@ const FG_FEAT_NAMES = {
         const actOpts = [1, 2].map(function (a) { return '<option value="' + a + '"' + ((f.act || 1) === a ? ' selected' : '') + '>Act ' + a + '</option>'; }).join('');
         const rewards = fgRewardOptions();
         if (f.reward && rewards.indexOf(f.reward) < 0) rewards.push(f.reward);
-        const rewardOpts = '<option value="">(none)</option>' + rewards.map(function (r) { return '<option value="' + esc(r) + '"' + (r === f.reward ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('');
+        const rewardOpts = '<option value="">(none)</option>' + rewards.map(function (r) { return '<option value="' + esc(r) + '"' + (r === f.reward ? ' selected' : '') + '>' + esc(fgRewardText(r)) + '</option>'; }).join('');
         const inp = 'style="width:100%;padding:6px 8px;border:1px solid var(--edge);border-radius:4px;background:var(--panel);color:var(--text);box-sizing:border-box;margin-top:3px;"';
         const btnStyle = 'background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;';
         el.innerHTML = '<div style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:8px;padding:16px;width:min(520px,92vw);max-height:88vh;overflow:auto;">' +
@@ -2964,17 +3056,18 @@ const FG_FEAT_NAMES = {
             requirement: mm ? mm[2] : '',
             target: mm ? +mm[3] : 1,
             act: n <= 12 ? 1 : 2,
-            reward: FG_FEAT_REWARDS[src] || ''
+            reward: fgFeatRewardValue(src)
         };
         fgChange(function () { campCustomFeats().push(rec); });
     }
     function fgRewardOptions() {
         const set = new Set();
-        Object.keys(FG_FEAT_REWARDS).forEach(function (k) { set.add(FG_FEAT_REWARDS[k]); });
+        Object.keys(FG_FEAT_REWARD_IDS).forEach(function (k) { set.add(FG_FEAT_REWARD_IDS[k]); });
+        Object.keys(FG_FEAT_REWARDS).forEach(function (k) { if (!FG_FEAT_REWARD_IDS[k]) set.add(FG_FEAT_REWARDS[k]); });
         Object.keys(FG_SKILL_NAMES).forEach(function (k) { set.add(FG_SKILL_NAMES[k]); });
-        ((typeof DATA !== 'undefined' && DATA && DATA.recipes) || []).forEach(function (r) { if (r && (r.name_en || r.name)) set.add(r.name_en || r.name); });
+        ((typeof DATA !== 'undefined' && DATA && DATA.recipes) || []).forEach(function (r) { if (r && r.id) set.add(r.id); });
         campCustomFeats().forEach(function (f) { if (f.reward) set.add(f.reward); });
-        return Array.from(set).filter(Boolean).sort();
+        return Array.from(set).filter(Boolean).sort(function (a, b) { return fgRewardText(a).localeCompare(fgRewardText(b)); });
     }
     function renderCustomFeatsCategory() {
         const main = overlay.querySelector('#forgeMain');
@@ -2987,7 +3080,7 @@ const FG_FEAT_NAMES = {
         const cards = list.length ? list.map(function (f, i) {
             const heroOpts = HERO_NAMES.map(function (x) { return '<option value="' + x + '"' + (x === f.hero ? ' selected' : '') + '>' + esc(HERO_LABELS[x] || x) + '</option>'; }).join('');
             const actOpts = [1, 2].map(function (a) { return '<option value="' + a + '"' + (a === (f.act || 1) ? ' selected' : '') + '>Act ' + a + '</option>'; }).join('');
-            const rewardOpts = '<option value="">(none)</option>' + rewards.map(function (r) { return '<option value="' + esc(r) + '"' + (r === f.reward ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('');
+            const rewardOpts = '<option value="">(none)</option>' + rewards.map(function (r) { return '<option value="' + esc(r) + '"' + (r === f.reward ? ' selected' : '') + '>' + esc(fgRewardText(r)) + '</option>'; }).join('');
             return '<div style="padding:10px;margin-bottom:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b>' + esc(f.id) + '</b>' +
                 '<button type="button" data-cfdel="' + i + '" style="padding:3px 10px;">Delete</button></div>' +
