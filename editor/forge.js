@@ -2222,7 +2222,13 @@ img.onerror = function () { img.style.display = 'none'; };
         const avail = allItems.filter(function (x, idx) {
             const fam = (typeof itemFamilyId === 'function') ? itemFamilyId(x.id) : String(x.id || '').replace(/^RECIPE_/i, '').replace(/_PLUS$|_UPGRADED$/i, '');
             const reservedIds = (typeof camp !== 'undefined' && camp.start && Array.isArray(camp.start.reservedItems)) ? camp.start.reservedItems : [];
-            return allItems.indexOf(x) === idx && /^RECIPE_/i.test(String(x.id || '')) && reservedIds.indexOf(String(x.id)) === -1 && invIds.indexOf(String(x.id)) === -1 && !invFamilies.has(fam);
+            // Upgraded recipes stay in the pool when only the base item is owned: they are hidden only by their exact id.
+            // Base recipes are hidden when any member of the family (base or upgraded) is owned.
+            const rawId = String(x.id || '').replace(/^RECIPE_/i, '');
+            const isUpg = /_UPGRADED$|_PLUS$/i.test(rawId);
+            const ownedExact = invIds.some(function (i) { return String(i || '').replace(/^RECIPE_/i, '') === rawId; });
+            const ownedFamily = !isUpg && invFamilies.has(fam);
+            return allItems.indexOf(x) === idx && /^RECIPE_/i.test(String(x.id || '')) && reservedIds.indexOf(String(x.id)) === -1 && !ownedExact && !ownedFamily;
         });
         function imageFor(id) {
             id = String(id || '');
