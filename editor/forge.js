@@ -138,6 +138,7 @@
         const _raw = id.replace(/^RECIPE_/i, '');
         const base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
         let folder = null;
+        if (hasNoArt(id)) return '';
         if (/ARMOR/.test(id)) folder = 'armor';
         else if (/TRINKET/.test(id)) folder = 'trinket';
         else if (/WEAPON_PART/.test(id)) folder = 'weapon';
@@ -2044,7 +2045,7 @@ img.onerror = function () { img.style.display = 'none'; };
                 return '<div style="color:var(--dim);font-size:12px;text-align:center;padding:8px 0;">none</div>';
             const p = arr[idx];
             const name = prettyName((typeof L === 'function') ? L(p, 'name') : (p.name || p.name_en || p.id));
-            const imgTag = showImg ? '<img src="../img/weapon/' + String(p.id).replace(/_UPGRADED$/i, '').replace(/_PLUS$/i, '') + '.png" style="width:100%;max-width:180px;aspect-ratio:1/1;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:6px;margin-bottom:6px;" onerror="this.style.display=&quot;none&quot;;">' : '';
+            const imgTag = (showImg && !hasNoArt(p.id)) ? '<img src="../img/weapon/' + String(p.id).replace(/_UPGRADED$/i, '').replace(/_PLUS$/i, '') + '.png" style="width:100%;max-width:180px;aspect-ratio:1/1;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:6px;margin-bottom:6px;" onerror="this.style.display=&quot;none&quot;;">' : '';
             const flavor = prettyName(partFlavor(p));
             const owned = arr.filter(function (w) { return inStartInv(w.id); }).length;
             return '<div style="border:1px solid var(--edge);background:var(--panel);border-radius:6px;padding:8px;width:100%;max-width:240px;">' +

@@ -2330,7 +2330,7 @@ function esMejora(id){ return /_UPGRADED$|_PLUS$/.test(id||''); }
 function imagenParte(id){
   if(!id) return '';
   const base=(id||'').replace(/_UPGRADED$|_PLUS$/,'');
-  if(base.indexOf('WEAPON_PART_')===0) return '../img/weapon/'+base+'.png';
+  if(base.indexOf('WEAPON_PART_')===0) return hasNoArt(base)?'':'../img/weapon/'+base+'.png';
   if(base.indexOf('TRINKET')===0) return '../img/trinket/'+base+'.png';
   return '';
 }
@@ -9138,6 +9138,9 @@ const DF_EXCLUDED_CSM=['CSM_CAUTION','CSM_ENDURANCE_POTION','CSM_INVISIBILITY_PO
 function idSinRecetaNiMejora(id){ return String(id||'').replace(/^RECIPE_/i,'').replace(/_PLUS$|_UPGRADED$/i,''); }
 /* Armas compartidas (base, sin mejora): se excluyen por id exacto, las mejoradas siguen igual. */
 const DF_EXCLUDED_SHARED=['WEAPON_PART_A_DRAGONSBANE','WEAPON_PART_A_FEAR','WEAPON_PART_A_ICE_STORM','WEAPON_PART_A_LIGHTNING_STRIKE','WEAPON_PART_A_RUNE_OF_BLADES','WEAPON_PART_A_SUNBURST','WEAPON_PART_B_DRAGONSBANE','WEAPON_PART_B_FEAR','WEAPON_PART_B_SUNBURST','WEAPON_PART_B_RUNE_OF_BLADES','WEAPON_PART_B_ICE_STORM','WEAPON_PART_B_LIGHTNING_STRIKE','WEAPON_PART_C_DRAGONSBANE','WEAPON_PART_C_SUNBURST','WEAPON_PART_C_RUNE_OF_BLADES','WEAPON_PART_C_FEAR','WEAPON_PART_C_ICE_STORM','WEAPON_PART_C_LIGHTNING_STRIKE'];
+/* Piezas B y C de las armas compartidas: se excluyen, pero no tienen imagen (no se pide). */
+const DF_NOART_PARTS=['WEAPON_PART_B_DRAGONSBANE','WEAPON_PART_B_FEAR','WEAPON_PART_B_SUNBURST','WEAPON_PART_B_RUNE_OF_BLADES','WEAPON_PART_B_ICE_STORM','WEAPON_PART_B_LIGHTNING_STRIKE','WEAPON_PART_C_DRAGONSBANE','WEAPON_PART_C_SUNBURST','WEAPON_PART_C_RUNE_OF_BLADES','WEAPON_PART_C_FEAR','WEAPON_PART_C_ICE_STORM','WEAPON_PART_C_LIGHTNING_STRIKE'];
+function hasNoArt(id){ return DF_NOART_PARTS.indexOf(idSinRecetaNiMejora(id))>=0; }
 function isExcludedItem(id){
   const raw=String(id||'').replace(/^RECIPE_/i,'');
   return DF_EXCLUDED_CSM.indexOf(idSinRecetaNiMejora(id))>=0 || DF_EXCLUDED_SHARED.indexOf(raw)>=0;
@@ -12829,7 +12832,7 @@ new MutationObserver(()=>{texPat={};draw();}).observe(document.documentElement,{
 function imagenInicio(id){
   if(!id) return '';
   const c=id.trim();
-  if(c.indexOf('WEAPON_PART_')===0) return '../img/weapon/'+c+'.png';
+  if(c.indexOf('WEAPON_PART_')===0) return hasNoArt(c)?'':'../img/weapon/'+c+'.png';
   if(c.indexOf('TRINKET')===0) return '../img/trinket/'+c+'.png';
   if(c.indexOf('ARMOR')===0) return '../img/armor/'+c+'.png';
   if(c.indexOf('CSM_')===0) return '../img/csm/'+c+'.png';
