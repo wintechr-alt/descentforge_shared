@@ -167,30 +167,36 @@
             const slot = info.slot || '?';
             const cl = poolClassLabel(info.cls);
             heroes[info.hero] = heroes[info.hero] || {};
-            heroes[info.hero][slot] = heroes[info.hero][slot] || {};
-            (heroes[info.hero][slot][cl] = heroes[info.hero][slot][cl] || []).push(x);
+            heroes[info.hero][cl] = heroes[info.hero][cl] || {};
+            (heroes[info.hero][cl][slot] = heroes[info.hero][cl][slot] || []).push(x);
         });
         const countOf = function (o) { return Object.keys(o).reduce(function (n, k) { return n + o[k].length; }, 0); };
         const heroRank = function (l) { const i = Object.keys(HERO_LABELS).map(function (k) { return HERO_LABELS[k]; }).indexOf(l); return i < 0 ? 99 : i; };
         return Object.keys(heroes).sort(function (a, b) { return heroRank(a) - heroRank(b) || (a < b ? -1 : 1); }).map(function (hero) {
-            const slots = heroes[hero];
-            const total = Object.keys(slots).reduce(function (n, s) { return n + countOf(slots[s]); }, 0);
+            const types = heroes[hero];
+            const isShared = hero === 'Shared';
+            const total = Object.keys(types).reduce(function (n, t) { return n + countOf(types[t]); }, 0);
             const heroKey = 'sec-weapons-hero-' + slugPool(hero);
             nav.push({ key: heroKey, label: hero + ' (' + total + ')', depth: 1 });
-            const slotHtml = Object.keys(slots).sort().map(function (slot) {
-                const classes = slots[slot];
-                const stot = countOf(classes);
-                const skey = 'sec-weapons-slot-' + slugPool(hero + '-' + slot);
-                nav.push({ key: skey, label: 'Part ' + slot + ' (' + stot + ')', depth: 2 });
-                const classHtml = Object.keys(classes).sort().map(function (cl) {
-                    const key = 'sec-weapons-cls-' + slugPool(hero + '-' + slot + '-' + cl);
-                    const n = classes[cl].length;
-                    nav.push({ key: key, label: cl + ' (' + n + ')', depth: 3 });
-                    return '<div data-poolsec="' + key + '" style="margin:0 0 6px 8px;"><div style="font-size:12px;color:var(--dim);font-weight:600;margin-bottom:3px;">' + esc(cl) + ' (' + n + ')</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + classes[cl].map(cellFn).join('') + '</div></div>';
-                }).join('');
-                return '<div data-poolsec="' + skey + '" style="margin:0 0 8px 0;"><div style="font-size:12px;color:var(--text);font-weight:700;margin-bottom:4px;">Part ' + esc(slot) + ' (' + stot + ')</div>' + classHtml + '</div>';
+            const typeHtml = Object.keys(types).sort().map(function (cl) {
+                const slots = types[cl];
+                const tcount = countOf(slots);
+                const tkey = 'sec-weapons-cls-' + slugPool(hero + '-' + cl);
+                if (!isShared) nav.push({ key: tkey, label: cl + ' (' + tcount + ')', depth: 2 });
+                let inner;
+                if (isShared) {
+                    inner = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + Object.keys(slots).sort().map(function (s) { return slots[s].map(cellFn).join(''); }).join('') + '</div>';
+                } else {
+                    inner = Object.keys(slots).sort().map(function (slot) {
+                        const skey = 'sec-weapons-slot-' + slugPool(hero + '-' + cl + '-' + slot);
+                        const n = slots[slot].length;
+                        nav.push({ key: skey, label: 'Part ' + slot + ' (' + n + ')', depth: 3 });
+                        return '<div data-poolsec="' + skey + '" style="margin:0 0 6px 0;"><div style="font-size:12px;color:var(--text);font-weight:700;margin-bottom:3px;">Part ' + esc(slot) + ' (' + n + ')</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + slots[slot].map(cellFn).join('') + '</div></div>';
+                    }).join('');
+                }
+                return '<div data-poolsec="' + tkey + '" style="margin:0 0 8px 8px;"><div style="font-size:12px;color:var(--dim);font-weight:600;margin-bottom:3px;">' + esc(cl) + ' (' + tcount + ')</div>' + inner + '</div>';
             }).join('');
-            return '<div data-poolsec="' + heroKey + '" style="margin-bottom:8px;"><h4 style="margin:0 0 4px 0;font-size:13px;color:var(--text);font-weight:700;">' + esc(hero) + ' (' + total + ')</h4>' + slotHtml + '</div>';
+            return '<div data-poolsec="' + heroKey + '" style="margin-bottom:8px;"><h4 style="margin:0 0 4px 0;font-size:13px;color:var(--text);font-weight:700;">' + esc(hero) + ' (' + total + ')</h4>' + typeHtml + '</div>';
         }).join('');
     }
     // Secciones por grupo (Armor, Trinkets, Weapons...). Devuelve el HTML y la lista para el menú rápido.
@@ -2283,6 +2289,24 @@ img.onerror = function () { img.style.display = 'none'; };
         if (clearBtn)
             clearBtn.addEventListener('click', function () { camp.start.reservedItems = []; renderReservedItemsCategory(); });
     }
+    // Menú rápido en árbol: cada héroe y cada tipo de arma se pliega; las piezas A/B/C son los botones.
+    function poolNavHtml(nav) {
+        const btn = function (n) {
+            return '<button data-pooljump="' + n.key + '" style="display:block;width:100%;text-align:left;margin:0 0 4px 0;padding:4px 8px;background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;cursor:pointer;font-size:12px;">' + esc(n.label) + '</button>';
+        };
+        let i = 0;
+        const node = function (d) {
+            let out = '';
+            while (i < nav.length && nav[i].depth >= d) {
+                const n = nav[i]; i++;
+                const kids = (i < nav.length && nav[i].depth > n.depth) ? node(n.depth + 1) : '';
+                if (kids) out += '<details open style="margin:0 0 2px 0;"><summary style="cursor:pointer;list-style:revert;">' + btn(n) + '</summary><div style="padding-left:10px;">' + kids + '</div></details>';
+                else out += btn(n);
+            }
+            return out;
+        };
+        return node(0);
+    }
     function renderItemPoolCategory() {
         const main = overlay.querySelector('#forgeMain');
         if (!main)
@@ -2320,15 +2344,13 @@ img.onerror = function () { img.style.display = 'none'; };
                 '<div style="color:var(--dim);font-size:11px;margin-bottom:6px;">Cannot be added to the Starting Inventory or the Item Pool, and is not exported.</div>' +
                 (excluded.length ? '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + excluded.map(plainCell).join('') + '</div>' : '<p style="color:var(--dim);font-size:12px;">No excluded items for this act.</p>') + '</div>';
         }
-        const navHtml = nav.map(function (n) {
-            return '<button data-pooljump="' + n.key + '" style="display:block;width:100%;text-align:left;margin:0 0 4px 0;padding:5px 8px;padding-left:' + (8 + n.depth * 12) + 'px;background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;cursor:pointer;font-size:12px;">' + esc(n.label) + '</button>';
-        }).join('');
+        const navHtml = poolNavHtml(nav);
         main.innerHTML =
             '<div style="color:var(--dim);font-size:12px;margin-bottom:8px;text-align:center;">Available recipes and items not in Starting Inventory.</div>' +
             (avail.length ? '' : '<p style="color:var(--dim);text-align:center;margin-top:20px;">No available items.</p>') +
             '<div style="display:flex;gap:12px;align-items:flex-start;">' +
                 '<nav style="width:160px;flex:none;position:sticky;top:0;align-self:flex-start;max-height:70vh;overflow:auto;">' + navHtml + '</nav>' +
-                '<div style="flex:1;min-width:0;">' + built.html + exclHtml + '</div>' +
+                '<div style="flex:1;min-width:0;padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;">' + built.html + exclHtml + '</div>' +
             '</div>';
         main.querySelectorAll('[data-reserve]').forEach(function (b) {
             b.addEventListener('click', function () {
