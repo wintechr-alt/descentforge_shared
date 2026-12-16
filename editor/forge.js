@@ -170,7 +170,8 @@
             (heroes[info.hero][slot][cl] = heroes[info.hero][slot][cl] || []).push(x);
         });
         const countOf = function (o) { return Object.keys(o).reduce(function (n, k) { return n + o[k].length; }, 0); };
-        return Object.keys(heroes).sort().map(function (hero) {
+        const heroRank = function (l) { const i = Object.keys(HERO_LABELS).map(function (k) { return HERO_LABELS[k]; }).indexOf(l); return i < 0 ? 99 : i; };
+        return Object.keys(heroes).sort(function (a, b) { return heroRank(a) - heroRank(b) || (a < b ? -1 : 1); }).map(function (hero) {
             const slots = heroes[hero];
             const total = Object.keys(slots).reduce(function (n, s) { return n + countOf(slots[s]); }, 0);
             const heroKey = 'sec-weapons-hero-' + slugPool(hero);
@@ -643,8 +644,8 @@
     forgeLangObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     applyForgeTranslations(overlay);
     const HERO_NAMES = ['HERO_BRYNN', 'HERO_SYRUS', 'HERO_GALADEN', 'HERO_VAERIX', 'HERO_KEHLI', 'HERO_CHANCE'];
-    const HERO_LABELS = { 'HERO_BRYNN': 'Brynn', 'HERO_SYRUS': 'Syrus', 'HERO_GALADEN': 'Galaden', 'HERO_VAERIX': 'Vaerix', 'HERO_KEHLI': 'Kehli', 'HERO_CHANCE': 'Chance' };
-    const HERO_weapons = { 'HERO_BRYNN': ['Sword', 'Warhammer'], 'HERO_SYRUS': ['Staff', 'Wand'], 'HERO_GALADEN': ['DualBlades', 'Bow'], 'HERO_VAERIX': ['Warbell', 'Spear'], 'HERO_KEHLI': ['Hammer', 'Crossbow'], 'HERO_CHANCE': ['Gauntlet', 'ThrowingKnives'] };
+    const HERO_LABELS = { 'HERO_BRYNN': 'Brynn', 'HERO_SYRUS': 'Syrus', 'HERO_GALADEN': 'Galaden', 'HERO_VAERIX': 'Vaerix', 'HERO_KEHLI': 'Kehli', 'HERO_CHANCE': 'Chance', 'HERO_SHARED': 'Shared' };
+    const HERO_weapons = { 'HERO_BRYNN': ['Sword', 'Warhammer'], 'HERO_SYRUS': ['Staff', 'Wand'], 'HERO_GALADEN': ['DualBlades', 'Bow'], 'HERO_VAERIX': ['Warbell', 'Spear'], 'HERO_KEHLI': ['Hammer', 'Crossbow'], 'HERO_CHANCE': ['Gauntlet', 'ThrowingKnives'], 'HERO_SHARED': ['Rune'] };
     let selectedHero = 'HERO_BRYNN';
     let activeCat = 'weaponinv';
     let selected = null;
@@ -2344,7 +2345,8 @@ img.onerror = function () { img.style.display = 'none'; };
   if (!main) return;
   if (!selectedHero) selectedHero = 'HERO_BRYNN';
   const heroes = (typeof HERO_ORDER !== 'undefined') ? HERO_ORDER : Object.keys(HERO_LABELS);
-  const classes = HERO_DEFAULT_LOADOUT_CLASSES[selectedHero] || [];
+  // Shared has no loadout slots: its list is the Rune class (Part A only).
+  const classes = selectedHero === 'HERO_SHARED' ? ['Rune'] : (HERO_DEFAULT_LOADOUT_CLASSES[selectedHero] || []);
   const left = heroes.map(function (h) {
     const on = h === selectedHero;
     return '<button data-hero="' + h + '" style="padding:10px 6px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') +
@@ -2400,7 +2402,7 @@ img.onerror = function () { img.style.display = 'none'; };
 
   const slotsHtml = classes.map(function (cls, i) {
     return '<div style="border:1px solid var(--edge);border-radius:8px;padding:8px;margin-bottom:10px;background:var(--panel);">' +
-      '<div style="font-weight:600;margin-bottom:8px;">Slot ' + (i + 1) + ' - ' + esc(cls) + '</div>' +
+      '<div style="font-weight:600;margin-bottom:8px;">' + (selectedHero === 'HERO_SHARED' ? 'Shared' : 'Slot ' + (i + 1) + ' - ' + esc(cls)) + '</div>' +
       '<div style="margin-bottom:6px;font-size:12px;color:var(--dim);">Part A</div>' + (groupRows(cls, 'A') || '<p style="color:var(--dim);font-size:12px;">No items</p>') +
       '<div style="margin:8px 0 6px 0;font-size:12px;color:var(--dim);">Part B</div>' + (groupRows(cls, 'B') || '<p style="color:var(--dim);font-size:12px;">No items</p>') +
       '<div style="margin:8px 0 6px 0;font-size:12px;color:var(--dim);">Part C</div>' + (groupRows(cls, 'C') || '<p style="color:var(--dim);font-size:12px;">No items</p>') +

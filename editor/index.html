@@ -12943,8 +12943,8 @@ function itemFamilyId(id){
   if(id.indexOf('RECIPE_')===0) id=recipeToItem(id);
   return id.replace(/_PLUS$|_UPGRADED$/i,'');
 }
-const HERO_FOR_CLASS = {"Sword":"HERO_BRYNN","Warhammer":"HERO_BRYNN","Staff":"HERO_SYRUS","Wand":"HERO_SYRUS","DualBlades":"HERO_GALADEN","Bow":"HERO_GALADEN","Warbell":"HERO_VAERIX","Spear":"HERO_VAERIX","Hammer":"HERO_KEHLI","Crossbow":"HERO_KEHLI","Gauntlet":"HERO_CHANCE","ThrowingKnives":"HERO_CHANCE"};
-const HERO_ORDER = ["HERO_BRYNN","HERO_SYRUS","HERO_GALADEN","HERO_VAERIX","HERO_KEHLI","HERO_CHANCE"];
+const HERO_FOR_CLASS = {"Sword":"HERO_BRYNN","Warhammer":"HERO_BRYNN","Staff":"HERO_SYRUS","Wand":"HERO_SYRUS","DualBlades":"HERO_GALADEN","Bow":"HERO_GALADEN","Warbell":"HERO_VAERIX","Spear":"HERO_VAERIX","Hammer":"HERO_KEHLI","Crossbow":"HERO_KEHLI","Gauntlet":"HERO_CHANCE","ThrowingKnives":"HERO_CHANCE","Rune":"HERO_SHARED"};
+const HERO_ORDER = ["HERO_BRYNN","HERO_SYRUS","HERO_GALADEN","HERO_VAERIX","HERO_KEHLI","HERO_CHANCE","HERO_SHARED"];
 function heroNameById(id){ const h=(DATA.heroes||[]).find(x=>x.id===id); return h?h.name||id:id; }
 function renderWeaponRows(familyList, act2Allowed, kind){
   if(kind!=='weaponParts'){
