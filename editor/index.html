@@ -9136,7 +9136,12 @@ function completaTextos(){
 /* Consumibles que no se pueden poner en el inventario inicial ni en el Item Pool (ni se exportan). */
 const DF_EXCLUDED_CSM=['CSM_CAUTION','CSM_ENDURANCE_POTION','CSM_INVISIBILITY_POTION','CSM_KNACK','CSM_MUD_POTION','CSM_MUTATION_POTION','CSM_PHOENIX_ASH_POTION','CSM_SLAYER_POTION'];
 function idSinRecetaNiMejora(id){ return String(id||'').replace(/^RECIPE_/i,'').replace(/_PLUS$|_UPGRADED$/i,''); }
-function isExcludedItem(id){ return DF_EXCLUDED_CSM.indexOf(idSinRecetaNiMejora(id))>=0; }
+/* Armas compartidas (base, sin mejora): se excluyen por id exacto, las mejoradas siguen igual. */
+const DF_EXCLUDED_SHARED=['WEAPON_PART_A_DRAGONSBANE','WEAPON_PART_A_FEAR','WEAPON_PART_A_ICE_STORM','WEAPON_PART_A_LIGHTNING_STRIKE','WEAPON_PART_A_RUNE_OF_BLADES','WEAPON_PART_A_SUNBURST','WEAPON_PART_B_DRAGONSBANE','WEAPON_PART_B_FEAR','WEAPON_PART_B_SUNBURST','WEAPON_PART_B_RUNE_OF_BLADES','WEAPON_PART_B_ICE_STORM','WEAPON_PART_B_LIGHTNING_STRIKE','WEAPON_PART_C_DRAGONSBANE','WEAPON_PART_C_SUNBURST','WEAPON_PART_C_RUNE_OF_BLADES','WEAPON_PART_C_FEAR','WEAPON_PART_C_ICE_STORM','WEAPON_PART_C_LIGHTNING_STRIKE'];
+function isExcludedItem(id){
+  const raw=String(id||'').replace(/^RECIPE_/i,'');
+  return DF_EXCLUDED_CSM.indexOf(idSinRecetaNiMejora(id))>=0 || DF_EXCLUDED_SHARED.indexOf(raw)>=0;
+}
 /* Los "_0" de piezas de arma son huecos ("ninguna"), no objetos. */
 function isPlaceholderPart(id){ return /^WEAPON_PART_[ABC]_.+_0$/.test(idSinRecetaNiMejora(id)); }
 function isHiddenPoolItem(id){ return isExcludedItem(id)||isPlaceholderPart(id); }

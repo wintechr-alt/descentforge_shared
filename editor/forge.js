@@ -2292,7 +2292,9 @@ img.onerror = function () { img.style.display = 'none'; };
             });
         }
         const avail = sortPoolItems(allItems.filter(function (x) { return poolIds.has(String(x.id)); }));
-        const excluded = sortPoolItems(allItems.filter(function (x) { return typeof isExcludedItem === 'function' && isExcludedItem(x.id); }));
+        const excludedAll = sortPoolItems(allItems.filter(function (x) { return typeof isExcludedItem === 'function' && isExcludedItem(x.id); }));
+        // Sigue el filtro de Act principal: en Act I no se muestran objetos de Act II.
+        const excluded = excludedAll.filter(function (x) { return forgeAllowedAct2() || itemActOf(x) < 2; });
         const cellFn = function (x) {
             const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
             return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-reserve="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">RSV</button></div>';
@@ -2304,12 +2306,12 @@ img.onerror = function () { img.style.display = 'none'; };
         const built = poolSectionsHtml(avail, cellFn);
         const nav = built.nav.slice();
         let exclHtml = '';
-        if (excluded.length) {
+        if (excludedAll.length) {
             nav.push({ key: 'sec-excluded', label: 'Excluded (' + excluded.length + ')', depth: 0 });
             exclHtml = '<div data-poolsec="sec-excluded" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--edge);">' +
                 '<h3 style="margin:0 0 2px 0;font-size:15px;color:var(--text);font-weight:700;">Excluded (' + excluded.length + ')</h3>' +
                 '<div style="color:var(--dim);font-size:11px;margin-bottom:6px;">Cannot be added to the Starting Inventory or the Item Pool, and is not exported.</div>' +
-                '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + excluded.map(plainCell).join('') + '</div></div>';
+                (excluded.length ? '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + excluded.map(plainCell).join('') + '</div>' : '<p style="color:var(--dim);font-size:12px;">No excluded items for this act.</p>') + '</div>';
         }
         const navHtml = nav.map(function (n) {
             return '<button data-pooljump="' + n.key + '" style="display:block;width:100%;text-align:left;margin:0 0 4px 0;padding:5px 8px;padding-left:' + (8 + n.depth * 12) + 'px;background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;cursor:pointer;font-size:12px;">' + esc(n.label) + '</button>';
