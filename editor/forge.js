@@ -855,9 +855,9 @@ img.onerror = function () { img.style.display = 'none'; };
                 '<div style="padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;max-width:1080px;margin:0 auto;">' +
                 '<h2 style="margin:0 0 6px 0;font-size:16px;">Armor</h2>' +
                 '<h3 style="margin:12px 0 6px 0;font-size:14px;color:var(--torch);">Act I</h3>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;">' + (act1Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:8px;">' + (act1Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' +
                 (allowedAct2 ? '<h3 style="margin:14px 0 6px 0;font-size:14px;color:var(--torch);">Act II</h3>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;">' + (act2Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:8px;">' + (act2Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') +
                 '</div>' +
                 '<div id="forgeEditor" style="margin-top:12px;"></div>';
         main.querySelectorAll('input[data-startid]').forEach(function (cb) {
@@ -926,9 +926,9 @@ img.onerror = function () { img.style.display = 'none'; };
             '<div style="padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;max-width:1080px;margin:0 auto;">' +
                 '<h2 style="margin:0 0 6px 0;font-size:16px;">Trinkets</h2>' +
                 '<h3 style="margin:12px 0 6px 0;font-size:14px;color:var(--torch);">Act I</h3>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;">' + (act1Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:8px;">' + (act1Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' +
                 (allowedAct2 ? '<h3 style="margin:14px 0 6px 0;font-size:14px;color:var(--torch);">Act II</h3>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;">' + (act2Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:8px;">' + (act2Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') +
                 '</div>' +
             '<div id="forgeEditor" style="margin-top:12px;"></div>';
         main.querySelectorAll('input[data-startid]').forEach(function (cb) {
