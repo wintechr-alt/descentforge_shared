@@ -2889,8 +2889,9 @@ const FG_FEAT_NAMES = {
         for (let n = 1; n <= 20; n++) { if (n <= 12) feats1 += featRow(n); else feats2 += featRow(n); }
         // Estilo de grupos como en Weapons: caja exterior clara (--panel), grupos de Act y filas en caja oscura (--panel2).
         const colBox = function (btns, title, body) {
-            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;align-self:start;">' + btns +
-                '<h2 style="margin:0 0 6px 0;font-size:16px;">' + title + '</h2>' + body + '</div>';
+            return '<div>' + btns +
+                '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;">' +
+                '<h2 style="margin:0 0 6px 0;font-size:16px;">' + title + '</h2>' + body + '</div></div>';
         };
         const actGroup = function (inner) {
             return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;margin-bottom:8px;">' + inner + '</div>';
