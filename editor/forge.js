@@ -200,7 +200,7 @@
     }
     // Secciones por grupo (Armor, Trinkets, Weapons...). Devuelve el HTML y la lista para el menú rápido.
     function poolSectionsHtml(list, cellFn) {
-        const order = ['Armor', 'Trinkets', 'Weapons', 'Consumables', 'Materials', 'Other'];
+        const order = ['Trinkets', 'Weapons', 'Armor', 'Consumables', 'Materials', 'Other'];
         const grouped = {};
         list.forEach(function (x) { const g = poolGroupOf(x); (grouped[g] = grouped[g] || []).push(x); });
         const nav = [];
@@ -2134,6 +2134,21 @@ img.onerror = function () { img.style.display = 'none'; };
         if (typeof pintarPantallaLoadout === 'function')
             pintarPantallaLoadout();
     }
+    // Botones del menú rápido: llevan a la sección correspondiente.
+    function poolWireJump(main) {
+        main.querySelectorAll('[data-pooljump]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                const t = main.querySelector('[data-poolsec="' + b.getAttribute('data-pooljump') + '"]');
+                if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+    }
+    // Diseño común: menú rápido a la izquierda y caja clara con los grupos a la derecha.
+    function poolLayoutHtml(built) {
+        return '<div style="display:flex;gap:12px;align-items:flex-start;">' +
+            '<nav style="width:160px;flex:none;position:sticky;top:0;align-self:flex-start;max-height:70vh;overflow:auto;">' + poolNavHtml(built.nav) + '</nav>' +
+            '<div style="flex:1;min-width:0;padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;">' + built.html + '</div></div>';
+    }
     function renderStartingInventoryCategory() {
         const main = overlay.querySelector('#forgeMain');
         if (!main)
@@ -2187,46 +2202,19 @@ img.onerror = function () { img.style.display = 'none'; };
             }).join('');
             return cells;
         }
-        const groupOrder = ['Armor', 'Trinkets', 'Weapons', 'Consumables', 'Materials', 'Other'];
-        const byGroup = {};
-        allItems.forEach(function (x) { const g = groupOf(x); if (!byGroup[g])
-            byGroup[g] = []; byGroup[g].push(x); });
-        let sections = '';
-        groupOrder.forEach(function (gn) {
-            const items = byGroup[gn];
-            if (!items || !items.length)
-                return;
-            if (gn === 'Weapons') {
-                const heroGroups = {};
-                items.forEach(function (x) {
-                    let hero = 'Common';
-                    const base = String(x.id || '').replace(/^RECIPE_/i, '').replace(/_UPGRADED$|_PLUS$/i, '');
-                    const w = (typeof DATA !== 'undefined' && Array.isArray(DATA.weaponParts)) ? (DATA.weaponParts.find(function (p) { return p.id === base; }) || DATA.weaponParts.find(function (p) { return base.indexOf(p.id) === 0; })) : null;
-                    if (w && typeof HERO_FOR_CLASS !== 'undefined') {
-                        hero = HERO_FOR_CLASS[w.class] || hero;
-                    }
-                    const label = (typeof HERO_LABELS !== 'undefined' && hero !== 'Common') ? (HERO_LABELS[hero] || hero) : hero;
-                    if (!heroGroups[label])
-                        heroGroups[label] = [];
-                    heroGroups[label].push(x);
-                });
-                const heroNames = Object.keys(heroGroups).sort();
-                const blocks = heroNames.map(function (label) {
-                    return '<div style="margin-bottom:6px;"><h4 style="margin:0 0 4px 0;font-size:13px;color:var(--text);font-weight:700;">' + esc(label) + ' (' + heroGroups[label].length + ')</h4><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">' + renderGroup(heroGroups[label]) + '</div></div>';
-                }).join('');
-                sections += '<div style="margin-bottom:8px;"><h3 style="margin:0 0 6px 0;font-size:15px;color:var(--text);font-weight:700;">Weapons (' + items.length + ')</h3>' + blocks + '</div>';
-            }
-            else {
-                sections += '<div style="margin-bottom:8px;"><h3 style="margin:0 0 6px 0;font-size:15px;color:var(--text);font-weight:700;">' + esc(gn) + ' (' + items.length + ')</h3><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">' + renderGroup(items) + '</div></div>';
-            }
-        });
+        const startCell = function (x) {
+            const name = titleOf(x);
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-remove="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">Remove</button></div>';
+        };
+        const startBuilt = poolSectionsHtml(allItems, startCell);
         main.innerHTML =
             '<div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap;position:static;background:var(--panel2);padding:8px 0;">' +
                 '<button id="forgeStartClear" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Clear</button>' +
                 '</div>' +
                 '<div style="color:var(--dim);font-size:12px;margin-bottom:8px;text-align:center;">Items in Starting Inventory.</div>' +
                 (ids.length ? '' : '<p style="color:var(--dim);text-align:center;margin-top:20px;">No items.</p>') +
-                sections;
+                poolLayoutHtml(startBuilt);
+        poolWireJump(main);
         main.querySelectorAll('[data-remove]').forEach(function (b) {
             b.addEventListener('click', function () {
                 const id = b.getAttribute('data-remove');
@@ -2276,7 +2264,8 @@ img.onerror = function () { img.style.display = 'none'; };
                 '</div>' +
                 '<div style="color:var(--dim);font-size:12px;margin-bottom:8px;text-align:center;">Reserved items (story/feat rewards).</div>' +
                 (ids.length ? '' : '<p style="color:var(--dim);text-align:center;margin-top:20px;">No reserved items.</p>') +
-                built.html;
+                poolLayoutHtml(built);
+        poolWireJump(main);
         main.querySelectorAll('[data-release]').forEach(function (b) {
             b.addEventListener('click', function () {
                 const id = b.getAttribute('data-release');
