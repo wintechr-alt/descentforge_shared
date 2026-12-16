@@ -2880,15 +2880,15 @@ const FG_FEAT_NAMES = {
         const actHead = function (t) { return '<h3 style="margin:14px 0 6px 0;font-size:14px;color:var(--torch);">' + t + '</h3>'; };
         const none = '<p style="color:var(--dim);">None</p>';
         const skillRow = function (s) {
-            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgskill="' + esc(s.id) + '"' + (skills.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_SKILL_NAMES[s.id] || s.id) + '<br><small style="opacity:.7;">' + esc(s.id) + ' · ' + (s.xp || 0) + ' XP</small></span></label>';
+            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:6px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgskill="' + esc(s.id) + '"' + (skills.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_SKILL_NAMES[s.id] || s.id) + '<br><small style="opacity:.7;">' + esc(s.id) + ' · ' + (s.xp || 0) + ' XP</small></span></label>';
         };
         const featRow = function (n) {
             const id = fgFeatId(h, n);
-            return '<div style="display:flex;align-items:center;gap:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(fgFeatRewardValue(id))) + '</span>' + (fgRewardIsItem(fgFeatRewardValue(id)) ? '<br><small style="opacity:.7;">' + esc(fgFeatRewardValue(id)) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
+            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(fgFeatRewardValue(id))) + '</span>' + (fgRewardIsItem(fgFeatRewardValue(id)) ? '<br><small style="opacity:.7;">' + esc(fgFeatRewardValue(id)) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
         };
         const customRows = campCustomFeats().map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return x.f.hero === h && (allowed2 || (x.f.act || 1) < 2); }).map(function (x) {
             const f = x.f;
-            return '<div style="display:flex;align-items:center;gap:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + esc(f.id) + '"' + (feats.indexOf(f.id) >= 0 ? ' checked' : '') + '><span>' + esc(f.name || f.id) + '<br><small style="opacity:.7;">' + esc(f.id) + (f.requirement ? ' · ' + esc(f.requirement) + ' (' + (f.target || 1) + ')' : '') + '</small>' + (f.reward ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(f.reward)) + '</span>' + (fgRewardIsItem(f.reward) ? '<br><small style="opacity:.7;">' + esc(f.reward) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcedit="' + x.i + '" style="padding:2px 8px;font-size:12px;">Edit</button></div>';
+            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + esc(f.id) + '"' + (feats.indexOf(f.id) >= 0 ? ' checked' : '') + '><span>' + esc(f.name || f.id) + '<br><small style="opacity:.7;">' + esc(f.id) + (f.requirement ? ' · ' + esc(f.requirement) + ' (' + (f.target || 1) + ')' : '') + '</small>' + (f.reward ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(f.reward)) + '</span>' + (fgRewardIsItem(f.reward) ? '<br><small style="opacity:.7;">' + esc(f.reward) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcedit="' + x.i + '" style="padding:2px 8px;font-size:12px;">Edit</button></div>';
         }).join('') || none;
         let feats1 = '', feats2 = '';
         for (let n = 1; n <= 20; n++) { if (n <= 12) feats1 += featRow(n); else feats2 += featRow(n); }
@@ -2899,7 +2899,7 @@ const FG_FEAT_NAMES = {
                 '<h2 style="margin:0 0 6px 0;font-size:16px;">' + title + '</h2>' + body + '</div></div>';
         };
         const actGroup = function (inner) {
-            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;margin-bottom:8px;">' + inner + '</div>';
+            return '<div style="margin-bottom:6px;">' + inner + '</div>';
         };
         const featsBody = actGroup(actHead('Act 1') + feats1) + (allowed2 ? actGroup(actHead('Act 2') + feats2) : '') +
             actGroup(actHead('Custom') + customRows);
@@ -3276,7 +3276,7 @@ const FG_FEAT_NAMES = {
             '<label style="display:flex;gap:6px;align-items:center;">Gold <input id="fgGold" type="number" min="0" value="' + esc(st.gold || 0) + '" style="max-width:90px;"></label>' +
             btn('fgInitial', 'Add initial') +
             '</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;">' +
+            '<div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start;">' +
             // left column: consumables
             '<div>' +
             colBtns(btn('fgCsmAddBase', 'Add all base') + btn('fgCsmAddUpgraded', 'Add all upgraded', true) + btn('fgCsmClear', 'Clear')) +
