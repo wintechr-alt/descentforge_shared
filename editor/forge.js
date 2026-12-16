@@ -2860,10 +2860,17 @@ const FG_FEAT_NAMES = {
             btn('fgFtAll', 'Add All', true) + btn('fgFtAllHeroes', 'Add All (All Heroes)', true)) +
             wrapBtns(btn('fgFtClear', 'Clear All') + btn('fgFtClearHeroes', 'Clear All (All Heroes)')) +
             wrapBtns(goldBtn('fgFtCopyAll', 'Copy All') + goldBtn('fgFtCopyAllHeroes', 'Copy All (All Heroes)'));
+        const heroTileImg = function (x) {
+    var base = '../img/heros/' + (HERO_LABELS[x] || x);
+        return '<img src="' + base + '.jpeg" data-alt="' + base + '.png" '
+          + 'onerror="if(this.dataset.alt){var a=this.dataset.alt;this.dataset.alt=\'\';this.src=a;}else{this.style.display=\'none\';}" '
+          + 'style="width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;border-radius:4px;display:block;margin:0 0 4px;">';
+        };
         const left = HERO_NAMES.map(function (x) {
             const on = x === h;
-            return '<button data-hero="' + x + '" style="display:flex;flex-direction:column;align-items:center;width:100%;padding:8px 6px;margin-bottom:8px;background:' + (on ? 'var(--torch)' : 'var(--panel2)') + ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' +
-                fgHeroPortrait(x) + '<span>' + esc(HERO_LABELS[x] || x) + '</span></button>';
+            return '<button data-hero="' + x + '" style="padding:10px 6px;margin-bottom:8px;width:100%;background:' + (on ? 'var(--torch)' : 'var(--panel2)') +
+                ';color:' + (on ? 'var(--ink)' : 'var(--text)') + ';border:1px solid var(--edge);border-radius:6px;cursor:pointer;font-weight:' + (on ? '700' : '400') + ';">' +
+                heroTileImg(x) + '<span>' + esc(HERO_LABELS[x] || x) + '</span></button>';
         }).join('');
         const actHead = function (t) { return '<h3 style="margin:14px 0 6px 0;font-size:14px;color:var(--torch);">' + t + '</h3>'; };
         const none = '<p style="color:var(--dim);">None</p>';
@@ -2883,14 +2890,15 @@ const FG_FEAT_NAMES = {
         main.innerHTML =
             '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">' +
             '<div>' + left + '</div>' +
+            '<div>' +
+            skillBtns + featBtns +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;text-align:center;">' + skillBtns + '<h2 style="margin:16px 0 0 0;font-size:16px;">Skills</h2>' +
-                '<div style="display:inline-block;text-align:left;max-width:100%;">' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 6px 0;font-size:16px;">Skills</h2>' +
                 actHead('Act 1') + (skillsAct1.map(skillRow).join('') || none) +
-                (allowed2 ? actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none) : '') + '</div></div>' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' + featBtns + '<h2 style="margin:16px 0 0 0;font-size:16px;">Feats</h2>' +
+                (allowed2 ? actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none) : '') + '</div>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 6px 0;font-size:16px;">Feats</h2>' +
                 actHead('Act 1') + feats1 + (allowed2 ? actHead('Act 2') + feats2 : '') + actHead('Custom') + customRows + '</div>' +
-            '</div></div>';
+            '</div></div></div>';
 
         main.querySelectorAll('[data-hero]').forEach(function (b) {
             b.addEventListener('click', function () { selectedHero = b.getAttribute('data-hero'); renderHeroCategory(); });
