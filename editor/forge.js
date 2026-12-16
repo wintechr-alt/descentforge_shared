@@ -3240,7 +3240,7 @@ const FG_FEAT_NAMES = {
         const specialFams = families.filter(isSpecialFam);
         const specialHtml = specialFams.length ?
             '<div style="margin-top:12px;"><h3 style="margin:12px 0 6px 0;font-size:14px;color:var(--torch);">Special Consumables - Limited</h3>' +
-            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' +
+            '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;">' +
             specialFams.map(function (base) {
                 const d = csm.find(function (x) { return x.id === base; }) || csm.find(function (x) { return x.id === base + '_PLUS'; }) || {};
                 return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;">' +
