@@ -3240,11 +3240,11 @@ const FG_FEAT_NAMES = {
         const specialFams = families.filter(isSpecialFam);
         const specialHtml = specialFams.length ?
             '<div style="margin-top:12px;"><h3 style="margin:12px 0 6px 0;font-size:14px;color:var(--torch);">Special Consumables - Limited</h3>' +
-            '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">' +
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' +
             specialFams.map(function (base) {
                 const d = csm.find(function (x) { return x.id === base; }) || csm.find(function (x) { return x.id === base + '_PLUS'; }) || {};
-                return '<div style="padding:4px 6px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:6px;font-size:11px;">' +
-                    '<img src="../img/csm/' + esc(base) + '.png" alt="" style="width:24px;height:24px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;" onerror="this.style.display=\'none\'">' +
+                return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;">' +
+                    '<img src="../img/csm/' + esc(base) + '.png" alt="" style="width:48px;height:48px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;" onerror="this.style.display=\'none\'">' +
                     '<div>' + esc(d.name_en || d.name || base) + '<br><span style="color:var(--dim);font-size:11px;">' + esc(base) + '</span></div></div>';
             }).join('') + '</div></div>' : '';
         const mainFams = families.filter(function (b) { return !isSpecialFam(b); });
