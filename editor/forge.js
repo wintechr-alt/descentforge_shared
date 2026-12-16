@@ -834,7 +834,7 @@ img.onerror = function () { img.style.display = 'none'; };
             const act = (typeof itemActOf === 'function') ? itemActOf({ id: baseId }) : 1;
             const baseData = gear.find(function (x) { return x.id === baseId; });
             const img = baseData ? '<img src="../img/armor/' + baseId + '.png" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">' : '';
-            return { act: act, html: '<div style="padding:8px;margin-bottom:6px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+            return { act: act, html: '<div style="padding:8px;margin-bottom:6px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;">' +
                     img +
                     '<div style="flex:1;min-width:140px;">' + esc(name) + '<br style="clear:both;"> <span style="color:var(--dim);font-size:11px;">' + baseId + '</span>' + (act >= 2 ? ' (Act II)' : '') + '</div>' +
                     '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">' +
@@ -855,9 +855,9 @@ img.onerror = function () { img.style.display = 'none'; };
                 '<div style="padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;max-width:1080px;margin:0 auto;">' +
                 '<h2 style="margin:0 0 6px 0;font-size:16px;">Armor</h2>' +
                 '<h3 style="margin:12px 0 6px 0;font-size:14px;color:var(--torch);">Act I</h3>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;">' + (act1Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;">' + (act1Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' +
                 (allowedAct2 ? '<h3 style="margin:14px 0 6px 0;font-size:14px;color:var(--torch);">Act II</h3>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;">' + (act2Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;">' + (act2Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') +
                 '</div>' +
                 '<div id="forgeEditor" style="margin-top:12px;"></div>';
         main.querySelectorAll('input[data-startid]').forEach(function (cb) {
@@ -904,7 +904,7 @@ img.onerror = function () { img.style.display = 'none'; };
             const img = '<img src="../img/trinket/' + esc(artBase(baseId)) + '.png" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">';
             return {
                 act: act,
-                html: '<div style="padding:8px;margin-bottom:6px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' +
+                html: '<div style="padding:8px;margin-bottom:6px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;">' +
                     img +
                     '<div style="flex:1;min-width:140px;">' + esc(name) + '<br><span style="color:var(--dim);font-size:11px;">' + esc(baseId) + '</span>' + (act >= 2 ? ' (Act II)' : '') + '</div>' +
                     '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">' +
@@ -926,9 +926,9 @@ img.onerror = function () { img.style.display = 'none'; };
             '<div style="padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;max-width:1080px;margin:0 auto;">' +
                 '<h2 style="margin:0 0 6px 0;font-size:16px;">Trinkets</h2>' +
                 '<h3 style="margin:12px 0 6px 0;font-size:14px;color:var(--torch);">Act I</h3>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;">' + (act1Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;">' + (act1Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' +
                 (allowedAct2 ? '<h3 style="margin:14px 0 6px 0;font-size:14px;color:var(--torch);">Act II</h3>' +
-                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;">' + (act2Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') +
+                '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;">' + (act2Rows || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') +
                 '</div>' +
             '<div id="forgeEditor" style="margin-top:12px;"></div>';
         main.querySelectorAll('input[data-startid]').forEach(function (cb) {
