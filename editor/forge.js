@@ -2884,9 +2884,10 @@ const FG_FEAT_NAMES = {
             '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">' +
             '<div>' + left + '</div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' + skillBtns + '<h2 style="margin:16px 0 0 0;font-size:16px;">Skills</h2>' +
+            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;text-align:center;">' + skillBtns + '<h2 style="margin:16px 0 0 0;font-size:16px;">Skills</h2>' +
+                '<div style="display:inline-block;text-align:left;max-width:100%;">' +
                 actHead('Act 1') + (skillsAct1.map(skillRow).join('') || none) +
-                (allowed2 ? actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none) : '') + '</div>' +
+                (allowed2 ? actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none) : '') + '</div></div>' +
             '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' + featBtns + '<h2 style="margin:16px 0 0 0;font-size:16px;">Feats</h2>' +
                 actHead('Act 1') + feats1 + (allowed2 ? actHead('Act 2') + feats2 : '') + actHead('Custom') + customRows + '</div>' +
             '</div></div>';
