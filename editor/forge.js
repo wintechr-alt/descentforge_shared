@@ -2887,18 +2887,25 @@ const FG_FEAT_NAMES = {
         }).join('') || none;
         let feats1 = '', feats2 = '';
         for (let n = 1; n <= 20; n++) { if (n <= 12) feats1 += featRow(n); else feats2 += featRow(n); }
+        // Estilo de grupos como en Weapons: caja exterior clara (--panel), grupos de Act y filas en caja oscura (--panel2).
+        const colBox = function (btns, title, body) {
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;align-self:start;">' + btns +
+                '<h2 style="margin:0 0 6px 0;font-size:16px;">' + title + '</h2>' + body + '</div>';
+        };
+        const actGroup = function (inner) {
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;margin-bottom:8px;">' + inner + '</div>';
+        };
+        const featsBody = actGroup(actHead('Act 1') + feats1) + (allowed2 ? actGroup(actHead('Act 2') + feats2) : '') +
+            actGroup(actHead('Custom') + customRows);
+        const skillsBody = actGroup(actHead('Act 1') + (skillsAct1.map(skillRow).join('') || none)) +
+            (allowed2 ? actGroup(actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none)) : '');
         main.innerHTML =
             '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">' +
             '<div>' + left + '</div>' +
-            '<div>' +
-            skillBtns + featBtns +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 6px 0;font-size:16px;">Skills</h2>' +
-                actHead('Act 1') + (skillsAct1.map(skillRow).join('') || none) +
-                (allowed2 ? actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none) : '') + '</div>' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 6px 0;font-size:16px;">Feats</h2>' +
-                actHead('Act 1') + feats1 + (allowed2 ? actHead('Act 2') + feats2 : '') + actHead('Custom') + customRows + '</div>' +
-            '</div></div></div>';
+            colBox(featBtns, 'Feats', featsBody) +
+            colBox(skillBtns, 'Skills', skillsBody) +
+            '</div></div>';
 
         main.querySelectorAll('[data-hero]').forEach(function (b) {
             b.addEventListener('click', function () { selectedHero = b.getAttribute('data-hero'); renderHeroCategory(); });
