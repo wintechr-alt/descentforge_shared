@@ -190,7 +190,6 @@
                     inner = Object.keys(slots).sort().map(function (slot) {
                         const skey = 'sec-weapons-slot-' + slugPool(hero + '-' + cl + '-' + slot);
                         const n = slots[slot].length;
-                        nav.push({ key: skey, label: 'Part ' + slot + ' (' + n + ')', depth: 3 });
                         return '<div data-poolsec="' + skey + '" style="margin:0 0 6px 0;"><div style="font-size:12px;color:var(--text);font-weight:700;margin-bottom:3px;">Part ' + esc(slot) + ' (' + n + ')</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + slots[slot].map(cellFn).join('') + '</div></div>';
                     }).join('');
                 }
@@ -2290,22 +2289,11 @@ img.onerror = function () { img.style.display = 'none'; };
             clearBtn.addEventListener('click', function () { camp.start.reservedItems = []; renderReservedItemsCategory(); });
     }
     // Menú rápido en árbol: cada héroe y cada tipo de arma se pliega; las piezas A/B/C son los botones.
+    // Menú rápido compacto y sin plegar: cada héroe, y debajo sus tipos de arma con sangría.
     function poolNavHtml(nav) {
-        const btn = function (n) {
-            return '<button data-pooljump="' + n.key + '" style="display:block;width:100%;text-align:left;margin:0 0 4px 0;padding:4px 8px;background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;cursor:pointer;font-size:12px;">' + esc(n.label) + '</button>';
-        };
-        let i = 0;
-        const node = function (d) {
-            let out = '';
-            while (i < nav.length && nav[i].depth >= d) {
-                const n = nav[i]; i++;
-                const kids = (i < nav.length && nav[i].depth > n.depth) ? node(n.depth + 1) : '';
-                if (kids) out += '<details open style="margin:0 0 2px 0;"><summary style="cursor:pointer;list-style:revert;">' + btn(n) + '</summary><div style="padding-left:10px;">' + kids + '</div></details>';
-                else out += btn(n);
-            }
-            return out;
-        };
-        return node(0);
+        return nav.map(function (n) {
+            return '<button data-pooljump="' + n.key + '" style="display:block;width:100%;text-align:left;margin:0 0 3px 0;padding:3px 8px;padding-left:' + (8 + (n.depth > 1 ? 14 : 0)) + 'px;background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;cursor:pointer;font-size:12px;font-weight:' + (n.depth <= 1 ? '600' : '400') + ';">' + esc(n.label) + '</button>';
+        }).join('');
     }
     function renderItemPoolCategory() {
         const main = overlay.querySelector('#forgeMain');
