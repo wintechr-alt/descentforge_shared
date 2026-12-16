@@ -3239,11 +3239,11 @@ const FG_FEAT_NAMES = {
         };
         const specialFams = families.filter(isSpecialFam);
         const specialHtml = specialFams.length ?
-            '<div style="margin-top:12px;padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><h2 style="margin:0 0 8px 0;font-size:16px;">Special Consumables - Limited</h2>' +
+            '<div style="margin-top:12px;"><h3 style="margin:12px 0 6px 0;font-size:14px;color:var(--torch);">Special Consumables - Limited</h3>' +
             '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">' +
             specialFams.map(function (base) {
                 const d = csm.find(function (x) { return x.id === base; }) || csm.find(function (x) { return x.id === base + '_PLUS'; }) || {};
-                return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;display:flex;align-items:center;gap:10px;">' +
+                return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;">' +
                     '<img src="../img/csm/' + esc(base) + '.png" alt="" style="width:48px;height:48px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;" onerror="this.style.display=\'none\'">' +
                     '<div>' + esc(d.name_en || d.name || base) + '<br><span style="color:var(--dim);font-size:11px;">' + esc(base) + '</span></div></div>';
             }).join('') + '</div></div>' : '';
@@ -3255,7 +3255,7 @@ const FG_FEAT_NAMES = {
         const matRow = function (m) {
             const img = (typeof imagenInicio === 'function') ? imagenInicio(m.id) : '';
             const q = (typeof cantidadMaterialInicio === 'function') ? cantidadMaterialInicio(m.id) : 0;
-            return '<div style="display:flex;gap:6px;align-items:center;padding:4px 0;">' +
+            return '<div style="display:flex;gap:6px;align-items:center;padding:6px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' +
                 (img ? '<img src="' + img + '" alt="" style="width:28px;height:28px;object-fit:contain;" onerror="this.style.display=\'none\'">' : '') +
                 '<span style="flex:1;">' + esc(m.name_en || m.name || m.id) + '</span>' +
                 '<input type="number" min="0" value="' + esc(q) + '" data-fgmat="' + esc(m.id) + '" style="max-width:70px;"></div>';
@@ -3264,6 +3264,11 @@ const FG_FEAT_NAMES = {
         const matRowsCustom = campCustomMats().map(function (m) { return matRow({ id: m.id, name: m.name || m.id }); }).join('');
         const matRows = matRowsBase + (matRowsCustom ? '<h3 style="margin:14px 0 6px 0;font-size:14px;color:var(--torch);">Custom Materials</h3>' + matRowsCustom : '');
 
+        const colBtns = function (inner) { return '<div style="min-height:44px;display:flex;gap:8px;justify-content:center;align-items:flex-start;flex-wrap:wrap;margin-bottom:8px;">' + inner + '</div>'; };
+        const lightBox = function (inner) { return '<div style="padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;">' + inner + '</div>'; };
+        const actHead3 = function (t) { return '<h3 style="margin:12px 0 6px 0;font-size:14px;color:var(--torch);">' + t + '</h3>'; };
+        const cellGrid = function (inner) { return '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;">' + inner + '</div>'; };
+        const none = '<p style="color:var(--dim);">No items found.</p>';
         main.innerHTML =
             // top row: XP, gold and the initial button, centred above the two columns
             '<div style="display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:12px;background:var(--panel2);padding:8px 0;">' +
@@ -3271,20 +3276,19 @@ const FG_FEAT_NAMES = {
             '<label style="display:flex;gap:6px;align-items:center;">Gold <input id="fgGold" type="number" min="0" value="' + esc(st.gold || 0) + '" style="max-width:90px;"></label>' +
             btn('fgInitial', 'Add initial') +
             '</div>' +
-            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,max-content));gap:12px;align-items:start;justify-content:center;margin:0 auto;">' +
-            // first column: consumables
+            '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;">' +
+            // left column: consumables
             '<div>' +
-            '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">' +
-            btn('fgCsmAddBase', 'Add all base') + btn('fgCsmAddUpgraded', 'Add all upgraded', true) + btn('fgCsmClear', 'Clear') +
+            colBtns(btn('fgCsmAddBase', 'Add all base') + btn('fgCsmAddUpgraded', 'Add all upgraded', true) + btn('fgCsmClear', 'Clear')) +
+            lightBox('<h2 style="margin:0 0 6px 0;font-size:16px;">Consumables</h2>' +
+                actHead3('Act I') + cellGrid(act1 || none) +
+                (allowedAct2 ? actHead3('Act II') + cellGrid(act2 || none) : '') + specialHtml) +
             '</div>' +
-            '<h2 style="margin:0 0 8px 0;font-size:16px;">Consumables - Act I</h2>' +
-            '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:12px;">' + (act1 || '<p style="color:var(--dim);">No items found.</p>') + '</div>' +
-            (allowedAct2 ? '<h2 style="margin:0 0 8px 0;font-size:16px;">Consumables - Act II</h2><div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">' + (act2 || '<p style="color:var(--dim);">No items found.</p>') + '</div>' : '') + specialHtml +
-            '</div>' +
-            // second column: materials
+            // right column: materials
             '<div>' +
-            '<div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;">' + btn('fgAddOrb', fgUpgradeOrbOn() ? 'Disable Upgrade Orbs' : 'Enable Upgrade Orbs', true) + '</div>' +
-            '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;min-width:260px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><h2 style="margin:0;font-size:16px;">Materials</h2>' + btn('fgNewMat', 'Create new material') + '</div>' + (matRows || '<p style="color:var(--dim);">None</p>') + '</div>' +
+            colBtns(btn('fgAddOrb', fgUpgradeOrbOn() ? 'Disable Upgrade Orbs' : 'Enable Upgrade Orbs', true)) +
+            lightBox('<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;"><h2 style="margin:0;font-size:16px;">Materials</h2>' + btn('fgNewMat', 'Create new material') + '</div>' +
+                (matRows || none)) +
             '</div>' +
             '</div>';
 
