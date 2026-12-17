@@ -124,6 +124,10 @@
     }
     // ---- Item Pool / Reservado: agrupación compartida ----
     function slugPool(s) { return String(s || '').replace(/[^A-Za-z0-9]+/g, '-'); }
+    // Etiqueta de Act II en caja (en vez de texto), para las tarjetas de objetos.
+    function actBadgeHtml(x) {
+        return (typeof itemActOf === 'function' && itemActOf(x) >= 2) ? '<span style="display:inline-block;border:1px solid var(--torch);color:var(--torch);border-radius:4px;padding:0 6px;font-size:11px;margin-left:6px;vertical-align:middle;">Act II</span>' : '';
+    }
     function poolGroupOf(x) {
         const id = String(x.id || '').toUpperCase();
         if (/ARMOR/.test(id)) return 'Armor';
@@ -841,7 +845,7 @@ img.onerror = function () { img.style.display = 'none'; };
             const img = baseData ? '<img src="../img/armor/' + baseId + '.png" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">' : '';
             return { act: act, html: '<div style="padding:8px;margin-bottom:6px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;">' +
                     img +
-                    '<div style="flex:1;min-width:140px;">' + esc(name) + '<br style="clear:both;"> <span style="color:var(--dim);font-size:11px;">' + baseId + '</span>' + (act >= 2 ? ' (Act II)' : '') + '</div>' +
+                    '<div style="flex:1;min-width:140px;">' + esc(name) + '<br style="clear:both;"> <span style="color:var(--dim);font-size:11px;">' + baseId + '</span>' + (act >= 2 ? '<span style="display:inline-block;border:1px solid var(--torch);color:var(--torch);border-radius:4px;padding:0 6px;font-size:11px;margin-left:6px;vertical-align:middle;">Act II</span>' : '') + '</div>' +
                     '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">' +
                     '<label style="display:flex;align-items:center;gap:4px;font-size:12px;' + (plusOwned ? 'opacity:.45;' : '') + '"><input type="checkbox" data-startid="' + baseId + '" ' + (baseOwned ? 'checked' : '') + (plusOwned ? ' disabled' : '') + '> Base</label>' +
                     '<label style="display:flex;align-items:center;gap:4px;font-size:12px;"><input type="checkbox" data-startid="' + plusId + '" ' + (plusOwned ? 'checked' : '') + '> Upgraded</label>' +
@@ -911,7 +915,7 @@ img.onerror = function () { img.style.display = 'none'; };
                 act: act,
                 html: '<div style="padding:8px;margin-bottom:6px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;">' +
                     img +
-                    '<div style="flex:1;min-width:140px;">' + esc(name) + '<br><span style="color:var(--dim);font-size:11px;">' + esc(baseId) + '</span>' + (act >= 2 ? ' (Act II)' : '') + '</div>' +
+                    '<div style="flex:1;min-width:140px;">' + esc(name) + '<br><span style="color:var(--dim);font-size:11px;">' + esc(baseId) + '</span>' + (act >= 2 ? '<span style="display:inline-block;border:1px solid var(--torch);color:var(--torch);border-radius:4px;padding:0 6px;font-size:11px;margin-left:6px;vertical-align:middle;">Act II</span>' : '') + '</div>' +
                     '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">' +
                     '<label style="display:flex;align-items:center;gap:4px;font-size:12px;' + (plusOwned ? 'opacity:.45;' : '') + '"><input type="checkbox" data-startid="' + esc(baseId) + '" ' + (baseOwned ? 'checked' : '') + (plusOwned ? ' disabled' : '') + '> Base</label>' +
                     '<label style="display:flex;align-items:center;gap:4px;font-size:12px;"><input type="checkbox" data-startid="' + esc(plusId) + '" ' + (plusOwned ? 'checked' : '') + '> Upgraded</label>' +
@@ -2204,7 +2208,7 @@ img.onerror = function () { img.style.display = 'none'; };
         }
         const startCell = function (x) {
             const name = titleOf(x);
-            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-remove="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">Remove</button></div>';
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(name) + actBadgeHtml(x) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-remove="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">Remove</button></div>';
         };
         const startBuilt = poolSectionsHtml(allItems, startCell);
         main.innerHTML =
@@ -2255,7 +2259,7 @@ img.onerror = function () { img.style.display = 'none'; };
             const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
             const flavor = (typeof partFlavor === 'function') ? partFlavor(x) : '';
             const title = flavor || name || x.id;
-            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(title) + (title !== x.id ? '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div>' : '') + '</span><button data-release="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">Release</button></div>';
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(title) + actBadgeHtml(x) + (title !== x.id ? '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div>' : '') + '</span><button data-release="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">Release</button></div>';
         };
         const built = poolSectionsHtml(allItems, cellFn);
         main.innerHTML =
@@ -2305,11 +2309,11 @@ img.onerror = function () { img.style.display = 'none'; };
         const excluded = excludedAll.filter(function (x) { return forgeAllowedAct2() || itemActOf(x) < 2; });
         const cellFn = function (x) {
             const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
-            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-reserve="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">RSV</button></div>';
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(name) + actBadgeHtml(x) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span><button data-reserve="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">RSV</button></div>';
         };
         const plainCell = function (x) {
             const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
-            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;opacity:0.75;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(name) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span></div>';
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;opacity:0.75;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(name) + actBadgeHtml(x) + '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div></span></div>';
         };
         const built = poolSectionsHtml(avail, cellFn);
         const nav = built.nav.slice();
@@ -2396,7 +2400,7 @@ img.onerror = function () { img.style.display = 'none'; };
       const partAct = itemActOf({ id: baseId });
       return '<div style="padding:6px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:8px;">' +
         img +
-        '<div style="flex:1;font-size:12px;word-break:break-all;">' + esc(wname) + (partAct >= 2 ? ' (Act II)' : '') +
+        '<div style="flex:1;font-size:12px;word-break:break-all;">' + esc(wname) + (partAct >= 2 ? '<span style="display:inline-block;border:1px solid var(--torch);color:var(--torch);border-radius:4px;padding:0 6px;font-size:11px;margin-left:6px;vertical-align:middle;">Act II</span>' : '') +
         (flavor && flavor !== wname ? '<div style="color:var(--dim);font-size:11px;">' + esc(flavor) + '</div>' : '') +
         '<div style="color:var(--dim);font-size:11px;">' + esc(baseId) + '</div></div>' +
         '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start;">' +
@@ -3256,7 +3260,7 @@ const FG_FEAT_NAMES = {
             const img = (typeof imagenInicio === 'function') ? imagenInicio(m.id) : '';
             const q = (typeof cantidadMaterialInicio === 'function') ? cantidadMaterialInicio(m.id) : 0;
             return '<div style="display:flex;gap:6px;align-items:center;padding:6px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' +
-                (img ? '<img src="' + img + '" alt="" style="width:48px;height:48px;object-fit:contain;" onerror="this.style.display=\'none\'">' : '') +
+                (img ? '<img src="' + img + '" alt="" style="width:64px;height:64px;object-fit:contain;" onerror="this.style.display=\'none\'">' : '') +
                 '<span style="flex:1;">' + esc(m.name_en || m.name || m.id) + '</span>' +
                 '<input type="number" min="0" value="' + esc(q) + '" data-fgmat="' + esc(m.id) + '" style="max-width:70px;"></div>';
         };
