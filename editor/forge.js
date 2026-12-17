@@ -128,17 +128,28 @@
     function actBadgeHtml(x) {
         return (typeof itemActOf === 'function' && itemActOf(x) >= 2) ? '<span style="display:inline-block;border:1px solid var(--torch);color:var(--torch);border-radius:4px;padding:0 6px;font-size:11px;margin-left:6px;vertical-align:middle;">Act II</span>' : '';
     }
+    /* WEAPON_RUNE_X (a rune weapon) matches the rune weapon part WEAPON_PART_A_X, which carries its image and hero. */
+    function fgRunePartId(id) {
+        const m = String(id || '').match(/^WEAPON_RUNE_(.+)$/i);
+        if (!m) return null;
+        const x = m[1].toUpperCase();
+        // Try the plain name first (ICE_STORM -> WEAPON_PART_A_ICE_STORM), then the RUNE_ form (OF_BLADES -> WEAPON_PART_A_RUNE_OF_BLADES).
+        const cands = ['WEAPON_PART_A_' + x, 'WEAPON_PART_A_RUNE_' + x];
+        const parts = (typeof DATA !== 'undefined' && Array.isArray(DATA.weaponParts)) ? DATA.weaponParts : [];
+        return cands.find(function (c) { return parts.some(function (p) { return p.id === c; }); }) || cands[0];
+    }
     function poolGroupOf(x) {
         const id = String(x.id || '').toUpperCase();
         if (/ARMOR/.test(id)) return 'Armor';
         if (/TRINKET/.test(id)) return 'Trinkets';
-        if (/WEAPON_PART/.test(id)) return 'Weapons';
+        if (/WEAPON_PART/.test(id) || fgRunePartId(id)) return 'Weapons';
         if (/CSM/.test(id)) return 'Consumables';
         if (/MAT_/.test(id)) return 'Materials';
         return 'Other';
     }
     function poolImageFor(id) {
         id = String(id || '');
+        if (fgRunePartId(id)) return poolImageFor('RECIPE_' + fgRunePartId(id) + '_UPGRADED');
         const _raw = id.replace(/^RECIPE_/i, '');
         const base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
         let folder = null;
@@ -151,7 +162,7 @@
         return '<img src="../img/' + folder + '/' + base + '.png" style="width:64px;height:64px;object-fit:contain;background:var(--ink);border:1px solid var(--edge);border-radius:4px;margin-right:8px;" onerror="this.style.display=&quot;none&quot;;">';
     }
     function poolWeaponInfo(x) {
-        const base = String(x.id || '').replace(/^RECIPE_/i, '').replace(/_UPGRADED$|_PLUS$/i, '');
+        const base = fgRunePartId(x.id) || String(x.id || '').replace(/^RECIPE_/i, '').replace(/_UPGRADED$|_PLUS$/i, '');
         const parts = (typeof DATA !== 'undefined' && Array.isArray(DATA.weaponParts)) ? DATA.weaponParts : [];
         const w = parts.find(function (p) { return p.id === base; }) || parts.find(function (p) { return base.indexOf(p.id) === 0; }) || null;
         let hero = 'Common';
@@ -682,6 +693,10 @@
         if (!Array.isArray(camp.start.items))
             camp.start.items = [];
         if (on) {
+            if (fgIsItemReward(id) && fgReservedHas(fgItemKey(id))) {
+                alert('That item is reserved for a feat (see Reserved). Release it there first.');
+                return;
+            }
             if (!camp.start.items.some(function (i) { return i.id === id; }))
                 camp.start.items.push({ id: id, qty: 1 });
         }
@@ -800,8 +815,19 @@ img.onerror = function () { img.style.display = 'none'; };
             defaultParts.forEach(function (id) {
                 // Checks if: 1. Base item is not selected AND 2. No upgrade (starts with baseID_) is selected in the starting inventory.
                 if (!camp.start.items.some(function (i) { return i.id === id; }) && !camp.start.items.some(function (i) { return i.id.startsWith(id + '_'); })) {
+                    if (fgReservedHas(fgItemKey(id))) return;
                     camp.start.items.push({ id: id, qty: 1 });
                 }
+            });
+            // Reserved: every item-type feat reward (skills are not inventory items), plus the extra fixed list.
+            // Duplicates are skipped, so clicking this more than once never repeats an entry.
+            camp.start.reservedItems = Array.isArray(camp.start.reservedItems) ? camp.start.reservedItems : [];
+            const featRewardItems = Object.keys(FG_FEAT_REWARD_IDS)
+                .map(function (k) { return FG_FEAT_REWARD_IDS[k]; })
+                .filter(function (r) { return fgRewardIsItem(r) && !/^SKILL_/i.test(String(r)); });
+            featRewardItems.concat(FG_DEFAULT_RESERVED_EXTRA).forEach(function (id) {
+                if (camp.start.reservedItems.indexOf(id) === -1)
+                    camp.start.reservedItems.push(id);
             });
         }
         catch (e) {
@@ -2253,13 +2279,13 @@ img.onerror = function () { img.style.display = 'none'; };
         const poolById = {};
         allPool.forEach(function (x) { if (x && x.id) poolById[x.id] = x; });
         const allItems = sortPoolItems(ids.map(function (id) {
-            return poolById[id] || (typeof DATA !== 'undefined' && DATA.recipes ? DATA.recipes.find(function (r) { return r.id === id; }) : null) || { id: id };
+            return poolById[id] || (typeof DATA !== 'undefined' && DATA.recipes ? DATA.recipes.find(function (r) { return r.id === id; }) : null) || (typeof DATA !== 'undefined' && DATA.gear ? DATA.gear.find(function (g) { return g.id === id; }) : null) || (typeof DATA !== 'undefined' && DATA.weapons ? DATA.weapons.find(function (w) { return w.id === id; }) : null) || { id: id };
         }));
         const cellFn = function (x) {
             const name = prettyName((typeof L === 'function') ? L(x, 'name') : (x.name || x.name_en || x.id));
             const flavor = (typeof partFlavor === 'function') ? partFlavor(x) : '';
             const title = flavor || name || x.id;
-            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(title) + actBadgeHtml(x) + (title !== x.id ? '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div>' : '') + '</span><button data-release="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">Release</button></div>';
+            return '<div style="padding:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.2;">' + poolImageFor(x.id) + '<span style="word-break:break-all;flex:1;">' + esc(title) + actBadgeHtml(x) + fgReservedBadgeHtml(x.id) + (title !== x.id ? '<div style="color:var(--dim);font-size:11px;">' + esc(x.id) + '</div>' : '') + fgReservedDetailHtml(x.id) + '</span><button data-release="' + esc(x.id) + '" style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:2px 6px;cursor:pointer;font-size:10px;">Release</button></div>';
         };
         const built = poolSectionsHtml(allItems, cellFn);
         main.innerHTML =
@@ -2835,6 +2861,49 @@ const FG_FEAT_NAMES = {
         const rec = ((typeof DATA !== 'undefined' && DATA && DATA.recipes) || []).find(function (x) { return x.id === r; });
         return rec ? prettyName((typeof L === 'function') ? L(rec, 'name') : (rec.name || rec.name_en)) : r;
     }
+    /* Extra items the Default Starting Inventory always reserves (not tied to a feat). */
+    const FG_DEFAULT_RESERVED_EXTRA = [
+        'ARMOR_3', 'ARMOR_8', 'ARMOR_10', 'ARMOR_11', 'ARMOR_14',
+        'TRINKET7_ID', 'TRINKET10_ID', 'TRINKET11_ID', 'TRINKET12_ID',
+        'WEAPON_RUNE_OF_BLADES', 'WEAPON_RUNE_ICE_STORM', 'WEAPON_RUNE_LIGHTNING_STRIKE'
+    ];
+    /* Why a reserved item is there: which feats grant it, whether it is also a starting item, or the default list. */
+    function fgReservedSources(id) {
+        const feats = Object.keys(FG_FEAT_REWARD_IDS).filter(function (k) { return FG_FEAT_REWARD_IDS[k] === id; });
+        const inStart = !!(camp && camp.start && Array.isArray(camp.start.items) && camp.start.items.some(function (i) { return i.id === id; }));
+        const isDefault = FG_DEFAULT_RESERVED_EXTRA.indexOf(id) >= 0;
+        return { feats: feats, inStart: inStart, isDefault: isDefault };
+    }
+    function fgFeatHeroName(feat) {
+        const tok = ((String(feat).match(/^FEAT_([A-Z]+)_/) || [])[1]) || '';
+        return tok ? tok.charAt(0) + tok.slice(1).toLowerCase() : '';
+    }
+    /* Small badges shown on the reserved cell. */
+    function fgReservedBadgeHtml(id) {
+        const s = fgReservedSources(id);
+        const pill = function (text, color, tip) {
+            return '<span title="' + esc(tip) + '" style="display:inline-block;border:1px solid ' + color + ';color:' + color + ';border-radius:4px;padding:0 6px;font-size:11px;margin-left:6px;vertical-align:middle;">' + esc(text) + '</span>';
+        };
+        let out = '';
+        if (s.feats.length)
+            out += pill('Feat reward', 'var(--torch)', 'Granted by ' + s.feats.length + ' feat' + (s.feats.length > 1 ? 's' : '') + ' (see below)');
+        if (s.inStart)
+            out += pill('Starting item', 'var(--verd)', 'Also in the Starting Inventory');
+        if (s.isDefault)
+            out += pill('Default reserved', 'var(--gold)', 'Reserved by the Default Starting Inventory button (not from a feat)');
+        if (!s.feats.length && !s.inStart && !s.isDefault)
+            out += pill('Manual', 'var(--dim)', 'Added to Reserved by hand');
+        return out;
+    }
+    /* Line under the name: the feat(s) that give the item, with the feat's description. */
+    function fgReservedDetailHtml(id) {
+        const s = fgReservedSources(id);
+        if (!s.feats.length) return '';
+        return s.feats.map(function (f) {
+            const hero = fgFeatHeroName(f);
+            return '<div style="color:var(--torch);font-size:11px;margin-top:2px;">Reward: ' + esc(hero) + ' - ' + esc(f) + '</div>';
+        }).join('');
+    }
     function fgFeatId(h, n) { return 'FEAT_' + String(HERO_LABELS[h] || h).toUpperCase() + '_' + n; }
     function renderHeroCategory() {
         const main = overlay.querySelector('#forgeMain');
@@ -2980,6 +3049,8 @@ const FG_FEAT_NAMES = {
         wire('fgFtClearHeroes', function () { editList('feats', featIdsFor(true), false); });
     }
     window.__forgeFeatRewards = function () { return fgRewardOptions(); };
+    window.__forgeFeatRewardGroups = function () { return fgRewardGroups(); };
+    window.__forgeSetFeatReward = function (feat, reward) { return fgSetFeatReward(feat, reward); };
     /* ---- Custom feats (saved in camp.customFeats, exported with the .dcamp) ---- */
     function campCustomFeats() {
         if (typeof camp === 'undefined' || !camp) return [];
@@ -3033,9 +3104,7 @@ const FG_FEAT_NAMES = {
         el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10010;display:flex;align-items:center;justify-content:center;';
         const heroOpts = HERO_NAMES.map(function (x) { return '<option value="' + x + '"' + (x === f.hero ? ' selected' : '') + '>' + esc(HERO_LABELS[x] || x) + '</option>'; }).join('');
         const actOpts = [1, 2].map(function (a) { return '<option value="' + a + '"' + ((f.act || 1) === a ? ' selected' : '') + '>Act ' + a + '</option>'; }).join('');
-        const rewards = fgRewardOptions();
-        if (f.reward && rewards.indexOf(f.reward) < 0) rewards.push(f.reward);
-        const rewardOpts = '<option value="">(none)</option>' + rewards.map(function (r) { return '<option value="' + esc(r) + '"' + (r === f.reward ? ' selected' : '') + '>' + esc(fgRewardText(r)) + '</option>'; }).join('');
+        const rewardOpts = '<option value="">(none)</option>' + fgRewardGroups().map(function (g) { return '<optgroup label="' + esc(g.label) + '">' + g.items.map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === f.reward ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</optgroup>'; }).join('');
         const inp = 'style="width:100%;padding:6px 8px;border:1px solid var(--edge);border-radius:4px;background:var(--panel);color:var(--text);box-sizing:border-box;margin-top:3px;"';
         const btnStyle = 'background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;';
         el.innerHTML = '<div style="background:var(--panel);color:var(--text);border:1px solid var(--edge);border-radius:8px;padding:16px;width:min(520px,92vw);max-height:88vh;overflow:auto;">' +
@@ -3046,6 +3115,7 @@ const FG_FEAT_NAMES = {
             '<label style="display:block;margin-bottom:8px;">Hero<select id="fgfp_hero" ' + inp + '>' + heroOpts + '</select></label>' +
             '<label style="display:block;margin-bottom:8px;">Act<select id="fgfp_act" ' + inp + '>' + actOpts + '</select></label>' +
             '<label style="display:block;margin-bottom:8px;">Reward<select id="fgfp_reward" ' + inp + '>' + rewardOpts + '</select></label>' +
+            '<div id="fgfp_note" style="color:var(--torch);font-size:12px;margin:-4px 0 8px 0;">' + esc(fgRewardNote(f, f.reward)) + '</div>' +
             '<div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end;">' +
             '<button id="fgfp_del" type="button" style="' + btnStyle + '">Delete</button>' +
             '<button id="fgfp_cancel" type="button" style="' + btnStyle + '">Cancel</button>' +
@@ -3054,25 +3124,35 @@ const FG_FEAT_NAMES = {
         document.body.appendChild(el);
         const close = function () { el.remove(); };
         el.onclick = function (e) { if (e.target === el) close(); };
+        el.querySelector('#fgfp_reward').addEventListener('change', function () {
+            el.querySelector('#fgfp_note').textContent = fgRewardNote(f, this.value);
+        });
         el.querySelector('#fgfp_cancel').onclick = close;
         el.querySelector('#fgfp_save').onclick = function () {
             const v = function (id) { return el.querySelector('#' + id).value; };
+            const cur = campCustomFeats()[i];
+            if (!cur) return;
+            const newReward = v('fgfp_reward');
+            const err = (newReward !== (cur.reward || '')) ? fgRewardConflict(cur, newReward) : null;
+            if (err) { window.alert(err); return; }
             fgChange(function () {
-                const cur = campCustomFeats()[i];
-                if (!cur) return;
                 cur.name = v('fgfp_name');
                 cur.requirement = v('fgfp_req');
                 cur.target = Math.max(1, +v('fgfp_target') || 1);
                 cur.hero = v('fgfp_hero');
                 cur.act = +v('fgfp_act') || 1;
-                cur.reward = v('fgfp_reward');
+                fgSetFeatReward(cur, newReward);
             });
             close();
             renderHeroCategory();
         };
         el.querySelector('#fgfp_del').onclick = function () {
             if (!window.confirm('Delete this custom feat?')) return;
-            fgChange(function () { campCustomFeats().splice(i, 1); });
+            fgChange(function () {
+                const cur = campCustomFeats()[i];
+                if (cur) fgSetFeatReward(cur, '');
+                campCustomFeats().splice(i, 1);
+            });
             close();
             renderHeroCategory();
         };
@@ -3089,7 +3169,120 @@ const FG_FEAT_NAMES = {
             act: n <= 12 ? 1 : 2,
             reward: fgFeatRewardValue(src)
         };
-        fgChange(function () { campCustomFeats().push(rec); });
+        fgChange(function () {
+            const err = fgRewardConflict(rec, rec.reward);
+            if (err) { alert(err + ' The copy was made without a reward.'); rec.reward = ''; }
+            else if (rec.reward) fgSetFeatReward(rec, rec.reward);
+            campCustomFeats().push(rec);
+        });
+    }
+    /* Item key: strips RECIPE_ and the _UPGRADED / _PLUS suffixes so a recipe and its item compare equal. */
+    function fgItemKey(id) {
+        return String(id || '').replace(/^RECIPE_/i, '').replace(/_UPGRADED$|_PLUS$/i, '');
+    }
+    function fgIsItemReward(r) {
+        return !!r && !/^SKILL_|^MAT_/i.test(String(r));
+    }
+    /* Returns a message if this reward can't go on this feat, otherwise null. */
+    function fgRewardConflict(feat, reward) {
+        if (!fgIsItemReward(reward)) return null;
+        const key = fgItemKey(reward);
+        if (typeof camp !== 'undefined' && camp && camp.start && Array.isArray(camp.start.items)) {
+            const hit = camp.start.items.find(function (i) { return fgItemKey(i.id) === key; });
+            if (hit) return 'That item is already in the Starting Inventory (' + hit.id + '). Remove it there first.';
+        }
+        return null;
+    }
+    /* Inline note for a reward dropdown: empty when nothing else gives this reward. */
+    function fgRewardNote(feat, reward) {
+        const h = fgRewardHolders(feat, reward);
+        return h.length ? 'Already the reward for ' + h.join(', ') + '. Shared reserved item.' : '';
+    }
+    window.__forgeRewardNote = function (feat, reward) { return fgRewardNote(feat, reward); };
+    /* Feats (default or custom, other than this one) that already give this reward. */
+    function fgRewardHolders(feat, reward) {
+        const key = fgItemKey(reward);
+        if (!fgIsItemReward(reward)) return [];
+        const out = [];
+        Object.keys(FG_FEAT_REWARD_IDS).forEach(function (k) {
+            if (fgItemKey(FG_FEAT_REWARD_IDS[k]) === key) out.push(k);
+        });
+        campCustomFeats().forEach(function (f) {
+            if (f !== feat && f.reward && fgItemKey(f.reward) === key) out.push(f.id);
+        });
+        return out;
+    }
+    /* Reserved list entries are matched by item key too, so duplicates are skipped. */
+    function fgReservedHas(key) {
+        return Array.isArray(camp.start && camp.start.reservedItems) && camp.start.reservedItems.some(function (r) { return fgItemKey(r) === key; });
+    }
+    /* Sets a feat's reward and keeps Reserved in step. Returns an error message, or null on success. */
+    function fgSetFeatReward(feat, reward) {
+        const err = fgRewardConflict(feat, reward);
+        if (err) return err;
+        const holders = fgRewardHolders(feat, reward);
+        if (holders.length) {
+            window.alert('Note: ' + fgRewardText(reward) + ' is already the reward for ' + holders.join(', ') +
+                '. Allowed, but both feats will share this one reserved item.');
+        }
+        const old = feat.reward;
+        feat.reward = reward || '';
+        if (typeof camp === 'undefined' || !camp) return null;
+        camp.start = camp.start || { items: [] };
+        if (!Array.isArray(camp.start.reservedItems)) camp.start.reservedItems = [];
+        // Release the old reward if nothing else still needs it.
+        if (fgIsItemReward(old) && old !== feat.reward) {
+            const oldKey = fgItemKey(old);
+            const stillUsed = campCustomFeats().some(function (f) { return f.reward && fgItemKey(f.reward) === oldKey; }) ||
+                Object.keys(FG_FEAT_REWARD_IDS).some(function (k) { return fgItemKey(FG_FEAT_REWARD_IDS[k]) === oldKey; }) ||
+                FG_DEFAULT_RESERVED_EXTRA.some(function (x) { return fgItemKey(x) === oldKey; });
+            if (!stillUsed) camp.start.reservedItems = camp.start.reservedItems.filter(function (r) { return fgItemKey(r) !== oldKey; });
+        }
+        if (fgIsItemReward(feat.reward) && !fgReservedHas(fgItemKey(feat.reward)))
+            camp.start.reservedItems.push(feat.reward);
+        return null;
+    }
+    /* Grouped, ordered reward list for dropdowns: [{ label, items: [{ id, label }] }]. */
+    const FG_CLASS_ORDER = ['Sword', 'Warhammer', 'Staff', 'Wand', 'Bow', 'DualBlades', 'Spear', 'Warbell', 'Crossbow', 'Hammer', 'Gauntlet', 'ThrowingKnives', 'Knives', 'Rune'];
+    function fgRewardGroups() {
+        const fixed = ['Upgrade Orbs', 'Armor', 'Trinkets'];
+        const tail = ['Consumables', 'Other', 'Skills'];
+        const buckets = {};
+        const weapon = {};
+        fixed.concat(tail).forEach(function (g) { buckets[g] = []; });
+        if (fgUpgradeOrbOn()) buckets['Upgrade Orbs'].push({ id: 'MAT_ORB', label: 'Upgrade Orb' });
+        fgRewardOptions().forEach(function (id) {
+            if (id === 'MAT_ORB') return;
+            const label = fgRewardText(id);
+            if (/^SKILL_/i.test(id)) { buckets['Skills'].push({ id: id, label: label }); return; }
+            const pg = (typeof poolGroupOf === 'function') ? poolGroupOf({ id: id }) : 'Other';
+            if (/Weapons/.test(pg)) {
+                const info = (typeof poolWeaponInfo === 'function') ? poolWeaponInfo({ id: id }) : { cls: 'Other', slot: '' };
+                const cls = info.cls || 'Other';
+                (weapon[cls] = weapon[cls] || []).push({ id: id, label: label, slot: info.slot || '' });
+                return;
+            }
+            const g = /Armor/.test(pg) ? 'Armor' : (/Trinkets/.test(pg) ? 'Trinkets' : (/Consumables/.test(pg) ? 'Consumables' : 'Other'));
+            buckets[g].push({ id: id, label: label });
+        });
+        const sortItems = function (arr) { arr.sort(function (a, b) { return (a.slot || '').localeCompare(b.slot || '') || a.label.localeCompare(b.label); }); return arr; };
+        const weaponClasses = Object.keys(weapon).sort(function (a, b) {
+            const ia = FG_CLASS_ORDER.indexOf(a), ib = FG_CLASS_ORDER.indexOf(b);
+            if (ia < 0 && ib < 0) return a.localeCompare(b);
+            if (ia < 0) return 1;
+            if (ib < 0) return -1;
+            return ia - ib;
+        });
+        const out = [];
+        const push = function (label, items) { if (items.length) out.push({ label: label, items: items }); };
+        push('Upgrade Orbs', buckets['Upgrade Orbs']);
+        push('Armor', sortItems(buckets['Armor']));
+        push('Trinkets', sortItems(buckets['Trinkets']));
+        weaponClasses.forEach(function (c) { push(poolClassLabel(c), sortItems(weapon[c])); });
+        push('Consumables', sortItems(buckets['Consumables']));
+        push('Other', sortItems(buckets['Other']));
+        push('Skills', sortItems(buckets['Skills']));
+        return out;
     }
     function fgRewardOptions() {
         const set = new Set();
@@ -3111,7 +3304,7 @@ const FG_FEAT_NAMES = {
         const cards = list.length ? list.map(function (f, i) {
             const heroOpts = HERO_NAMES.map(function (x) { return '<option value="' + x + '"' + (x === f.hero ? ' selected' : '') + '>' + esc(HERO_LABELS[x] || x) + '</option>'; }).join('');
             const actOpts = [1, 2].map(function (a) { return '<option value="' + a + '"' + (a === (f.act || 1) ? ' selected' : '') + '>Act ' + a + '</option>'; }).join('');
-            const rewardOpts = '<option value="">(none)</option>' + rewards.map(function (r) { return '<option value="' + esc(r) + '"' + (r === f.reward ? ' selected' : '') + '>' + esc(fgRewardText(r)) + '</option>'; }).join('');
+            const rewardOpts = '<option value="">(none)</option>' + fgRewardGroups().map(function (g) { return '<optgroup label="' + esc(g.label) + '">' + g.items.map(function (r) { return '<option value="' + esc(r.id) + '"' + (r.id === f.reward ? ' selected' : '') + '>' + esc(r.label) + '</option>'; }).join('') + '</optgroup>'; }).join('');
             return '<div style="padding:10px;margin-bottom:8px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' +
                 '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b>' + esc(f.id) + '</b>' +
                 '<button type="button" data-cfdel="' + i + '" style="padding:3px 10px;">Delete</button></div>' +
@@ -3122,6 +3315,7 @@ const FG_FEAT_NAMES = {
                 '<label>Requirement<br><input data-cfi="' + i + '" data-cff="requirement" value="' + esc(f.requirement || '') + '" style="width:100%;"></label>' +
                 '<label>Target<br><input type="number" min="1" data-cfi="' + i + '" data-cff="target" value="' + esc(f.target || 1) + '" style="width:100%;"></label>' +
                 '<label>Reward<br>' + sel('reward', f.reward, rewardOpts).replace('data-cf="reward"', 'data-cfi="' + i + '" data-cff="reward" style="width:100%;"') + '</label>' +
+                '<div style="grid-column:1/-1;color:var(--torch);font-size:12px;">' + esc(fgRewardNote(f, f.reward)) + '</div>' +
                 '</div></div>';
         }).join('') : '<p style="color:var(--dim);">No custom feats yet. Use the Copy button on a feat in the Hero page.</p>';
         main.innerHTML = '<div style="max-width:900px;margin:0 auto;"><h2 style="margin:0 0 10px 0;font-size:16px;">Custom Feats</h2>' + cards + '</div>';
@@ -3131,6 +3325,13 @@ const FG_FEAT_NAMES = {
             el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'change', function () {
                 let v = el.value;
                 if (key === 'target' || key === 'act') v = +v || (key === 'act' ? 1 : 1);
+                if (key === 'reward') {
+                    const f = campCustomFeats()[i];
+                    const err = f ? fgSetFeatReward(f, v) : 'Feat not found.';
+                    if (err) alert(err);
+                    renderCustomFeatsCategory();
+                    return;
+                }
                 set(i, key, v);
                 if (key === 'hero' || key === 'name' || key === 'reward' || key === 'act') renderCustomFeatsCategory();
             });
@@ -3138,7 +3339,11 @@ const FG_FEAT_NAMES = {
         main.querySelectorAll('[data-cfdel]').forEach(function (b) {
             b.addEventListener('click', function () {
                 const i = +b.getAttribute('data-cfdel');
-                fgChange(function () { campCustomFeats().splice(i, 1); });
+                fgChange(function () {
+                    const cur = campCustomFeats()[i];
+                    if (cur) fgSetFeatReward(cur, '');
+                    campCustomFeats().splice(i, 1);
+                });
                 renderCustomFeatsCategory();
             });
         });

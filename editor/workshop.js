@@ -153,11 +153,20 @@ window.DescentForgeWorkshop = (function () {
     const actOpts = [1, 2].map(function (a) {
       return '<option value="' + a + '"' + ((f.act || 1) === a ? ' selected' : '') + '>Act ' + a + '</option>';
     }).join('');
-    const rewards = rewardOptions();
-    if (f.reward && rewards.indexOf(f.reward) < 0) rewards.push(f.reward);
-    const rewardOpts = '<option value="">' + T('(ninguna)', '(none)') + '</option>' + rewards.map(function (r) {
-      return '<option value="' + esc(r) + '"' + (r === f.reward ? ' selected' : '') + '>' + esc(r) + '</option>';
-    }).join('');
+    let rewardOpts;
+    if (typeof window.__forgeFeatRewardGroups === 'function') {
+      rewardOpts = '<option value="">' + T('(ninguna)', '(none)') + '</option>' + window.__forgeFeatRewardGroups().map(function (g) {
+        return '<optgroup label="' + esc(g.label) + '">' + g.items.map(function (r) {
+          return '<option value="' + esc(r.id) + '"' + (r.id === f.reward ? ' selected' : '') + '>' + esc(r.label) + '</option>';
+        }).join('') + '</optgroup>';
+      }).join('');
+    } else {
+      const rewards = rewardOptions();
+      if (f.reward && rewards.indexOf(f.reward) < 0) rewards.push(f.reward);
+      rewardOpts = '<option value="">' + T('(ninguna)', '(none)') + '</option>' + rewards.map(function (r) {
+        return '<option value="' + esc(r) + '"' + (r === f.reward ? ' selected' : '') + '>' + esc(r) + '</option>';
+      }).join('');
+    }
     const inp = 'style="width:100%;padding:4px 6px;border:1px solid var(--edge);border-radius:4px;background:var(--panel);color:var(--text);box-sizing:border-box;"';
     return '<div style="padding:10px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><b>' + esc(f.id) + '</b>' +
@@ -169,6 +178,8 @@ window.DescentForgeWorkshop = (function () {
       '<label>' + T('Requisito', 'Requirement') + '<br><input data-wfi="' + i + '" data-wff="requirement" value="' + esc(f.requirement || '') + '" ' + inp + '></label>' +
       '<label>' + T('Objetivo', 'Target') + '<br><input type="number" min="1" data-wfi="' + i + '" data-wff="target" value="' + esc(f.target || 1) + '" ' + inp + '></label>' +
       '<label>' + T('Recompensa', 'Reward') + '<br><select data-wfi="' + i + '" data-wff="reward" data-wfsel="1" ' + inp + '>' + rewardOpts + '</select></label>' +
+      (typeof window.__forgeRewardNote === 'function' && window.__forgeRewardNote(f, f.reward)
+        ? '<div style="grid-column:1/-1;color:var(--torch);font-size:12px;">' + esc(window.__forgeRewardNote(f, f.reward)) + '</div>' : '') +
       '</div></div>';
   }
   function bindFeatCards(main) {
@@ -177,6 +188,13 @@ window.DescentForgeWorkshop = (function () {
         const f = feats()[+el.getAttribute('data-wfi')];
         if (!f) return;
         const key = el.getAttribute('data-wff');
+        if (key === 'reward' && typeof window.__forgeSetFeatReward === 'function') {
+          const err = window.__forgeSetFeatReward(f, el.value);
+          if (err) alert(err);
+          changed();
+          render();
+          return;
+        }
         f[key] = (key === 'target' || key === 'act') ? (+el.value || 1) : el.value;
         changed();
         if (el.getAttribute('data-wfsel')) render();
@@ -184,7 +202,10 @@ window.DescentForgeWorkshop = (function () {
     });
     main.querySelectorAll('[data-wfdel]').forEach(function (b) {
       b.addEventListener('click', function () {
-        feats().splice(+b.getAttribute('data-wfdel'), 1);
+        const idx = +b.getAttribute('data-wfdel');
+        const cur = feats()[idx];
+        if (cur && typeof window.__forgeSetFeatReward === 'function') window.__forgeSetFeatReward(cur, '');
+        feats().splice(idx, 1);
         changed();
         render();
       });
