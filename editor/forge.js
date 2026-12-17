@@ -2168,7 +2168,7 @@ img.onerror = function () { img.style.display = 'none'; };
         const poolById = {};
         allPool.forEach(function (x) { if (x && x.id)
             poolById[x.id] = x; });
-        const allItems = ids.map(function (id) { var x = poolById[id] || (typeof DATA !== 'undefined' && DATA.recipes ? DATA.recipes.find(function (r) { return r.id === id; }) : null) || { id: id }; return x; });
+        const allItems = sortPoolItems(ids.map(function (id) { var x = poolById[id] || (typeof DATA !== 'undefined' && DATA.recipes ? DATA.recipes.find(function (r) { return r.id === id; }) : null) || { id: id }; return x; }));
         function imageFor(id) {
             id = String(id || '');
             const _raw = id.replace(/^RECIPE_/i, ''); let base = /^CUSTOM_/i.test(_raw) ? artBase(_raw) : _raw.replace(/_UPGRADED$|_PLUS$/i, '');
