@@ -185,12 +185,12 @@
                 if (!isShared) nav.push({ key: tkey, label: cl + ' (' + tcount + ')', depth: 2 });
                 let inner;
                 if (isShared) {
-                    inner = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + Object.keys(slots).sort().map(function (s) { return slots[s].map(cellFn).join(''); }).join('') + '</div>';
+                    inner = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:6px;">' + Object.keys(slots).sort().map(function (s) { return slots[s].map(cellFn).join(''); }).join('') + '</div>';
                 } else {
                     inner = Object.keys(slots).sort().map(function (slot) {
                         const skey = 'sec-weapons-slot-' + slugPool(hero + '-' + cl + '-' + slot);
                         const n = slots[slot].length;
-                        return '<div data-poolsec="' + skey + '" style="margin:0 0 6px 0;"><div style="font-size:12px;color:var(--text);font-weight:700;margin-bottom:3px;">Part ' + esc(slot) + ' (' + n + ')</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + slots[slot].map(cellFn).join('') + '</div></div>';
+                        return '<div data-poolsec="' + skey + '" style="margin:0 0 6px 0;"><div style="font-size:12px;color:var(--text);font-weight:700;margin-bottom:3px;">Part ' + esc(slot) + ' (' + n + ')</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:6px;">' + slots[slot].map(cellFn).join('') + '</div></div>';
                     }).join('');
                 }
                 return '<div data-poolsec="' + tkey + '" style="margin:0 0 8px 8px;"><div style="font-size:12px;color:var(--dim);font-weight:600;margin-bottom:3px;">' + esc(cl) + ' (' + tcount + ')</div>' + inner + '</div>';
@@ -211,7 +211,7 @@
             nav.push({ key: key, label: gn + ' (' + items.length + ')', depth: 0 });
             const head = '<h3 data-poolsec="' + key + '" style="margin:0 0 6px 0;font-size:15px;color:var(--text);font-weight:700;">' + esc(gn) + ' (' + items.length + ')</h3>';
             if (gn === 'Weapons') return '<div style="margin-bottom:8px;">' + head + poolWeaponsHtml(items, cellFn, nav) + '</div>';
-            return '<div style="margin-bottom:8px;">' + head + '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + items.map(cellFn).join('') + '</div></div>';
+            return '<div style="margin-bottom:8px;">' + head + '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:6px;">' + items.map(cellFn).join('') + '</div></div>';
         }).join('');
         return { html: html, nav: nav };
     }
@@ -2319,7 +2319,7 @@ img.onerror = function () { img.style.display = 'none'; };
             exclHtml = '<div data-poolsec="sec-excluded" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--edge);">' +
                 '<h3 style="margin:0 0 2px 0;font-size:15px;color:var(--text);font-weight:700;">Excluded (' + excluded.length + ')</h3>' +
                 '<div style="color:var(--dim);font-size:11px;margin-bottom:6px;">Cannot be added to the Starting Inventory or the Item Pool, and is not exported.</div>' +
-                (excluded.length ? '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:3px;">' + excluded.map(plainCell).join('') + '</div>' : '<p style="color:var(--dim);font-size:12px;">No excluded items for this act.</p>') + '</div>';
+                (excluded.length ? '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:6px;">' + excluded.map(plainCell).join('') + '</div>' : '<p style="color:var(--dim);font-size:12px;">No excluded items for this act.</p>') + '</div>';
         }
         const navHtml = poolNavHtml(nav);
         main.innerHTML =
