@@ -2145,9 +2145,9 @@ img.onerror = function () { img.style.display = 'none'; };
     }
     // Diseño común: menú rápido a la izquierda y caja clara con los grupos a la derecha.
     function poolLayoutHtml(built) {
-        return '<div style="display:flex;gap:12px;align-items:flex-start;">' +
+        return '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">' +
             '<nav style="width:160px;flex:none;position:sticky;top:0;align-self:flex-start;max-height:70vh;overflow:auto;">' + poolNavHtml(built.nav) + '</nav>' +
-            '<div style="flex:1;min-width:0;padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;">' + built.html + '</div></div>';
+            '<div style="flex:1 1 300px;min-width:0;padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;">' + built.html + '</div></div>';
     }
     function renderStartingInventoryCategory() {
         const main = overlay.querySelector('#forgeMain');
@@ -2325,9 +2325,9 @@ img.onerror = function () { img.style.display = 'none'; };
         main.innerHTML =
             '<div style="color:var(--dim);font-size:12px;margin-bottom:8px;text-align:center;">Available recipes and items not in Starting Inventory.</div>' +
             (avail.length ? '' : '<p style="color:var(--dim);text-align:center;margin-top:20px;">No available items.</p>') +
-            '<div style="display:flex;gap:12px;align-items:flex-start;">' +
+            '<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">' +
                 '<nav style="width:160px;flex:none;position:sticky;top:0;align-self:flex-start;max-height:70vh;overflow:auto;">' + navHtml + '</nav>' +
-                '<div style="flex:1;min-width:0;padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;">' + built.html + exclHtml + '</div>' +
+                '<div style="flex:1 1 300px;min-width:0;padding:10px;border:1px solid var(--edge);background:var(--panel);border-radius:6px;">' + built.html + exclHtml + '</div>' +
             '</div>';
         main.querySelectorAll('[data-reserve]').forEach(function (b) {
             b.addEventListener('click', function () {
