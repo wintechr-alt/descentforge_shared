@@ -1729,7 +1729,7 @@ img.onerror = function () { img.style.display = 'none'; };
             (order || []).map(function (f) {
                 const famList = byFam[f] || [];
                 const famImg = famList.length ? portrait(famList[0]) : '';
-                const imgHtml = famImg ? '<img src="' + famImg + '" style="width:22px;height:22px;object-fit:contain;margin-right:5px;border-radius:3px;">' : '';
+                const imgHtml = famImg ? '<img src="' + famImg + '" style="width:44px;height:44px;object-fit:contain;margin-right:8px;border-radius:4px;">' : '';
                 return '<button type="button" data-famjump="' + esc(f) + '" style="display:flex;align-items:center;width:100%;padding:4px 6px;border:1px solid var(--edge);border-radius:4px;background:var(--panel2);color:var(--text);cursor:pointer;font-size:11px;">' + imgHtml + esc(f) + '</button>';
             }).join('') +
             '</div>';
@@ -3256,7 +3256,7 @@ const FG_FEAT_NAMES = {
             const img = (typeof imagenInicio === 'function') ? imagenInicio(m.id) : '';
             const q = (typeof cantidadMaterialInicio === 'function') ? cantidadMaterialInicio(m.id) : 0;
             return '<div style="display:flex;gap:6px;align-items:center;padding:6px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;">' +
-                (img ? '<img src="' + img + '" alt="" style="width:28px;height:28px;object-fit:contain;" onerror="this.style.display=\'none\'">' : '') +
+                (img ? '<img src="' + img + '" alt="" style="width:48px;height:48px;object-fit:contain;" onerror="this.style.display=\'none\'">' : '') +
                 '<span style="flex:1;">' + esc(m.name_en || m.name || m.id) + '</span>' +
                 '<input type="number" min="0" value="' + esc(q) + '" data-fgmat="' + esc(m.id) + '" style="max-width:70px;"></div>';
         };
