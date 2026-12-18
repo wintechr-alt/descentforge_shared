@@ -9150,6 +9150,15 @@ function isExcludedItem(id){
 /* Los "_0" de piezas de arma son huecos ("ninguna"), no objetos. */
 function isPlaceholderPart(id){ return /^WEAPON_PART_[ABC]_.+_0$/.test(idSinRecetaNiMejora(id)); }
 function isHiddenPoolItem(id){ return isExcludedItem(id)||isPlaceholderPart(id); }
+/* Rune weapons are exported under their A-part id (WEAPON_RUNE_ICE_STORM -> WEAPON_PART_A_ICE_STORM). */
+function runeExportId(id){
+  const m=/^WEAPON_RUNE_(.+)$/i.exec(String(id||''));
+  if(!m) return id;
+  const x=m[1].toUpperCase();
+  const cands=['WEAPON_PART_A_'+x,'WEAPON_PART_A_RUNE_'+x];
+  const parts=(DATA.weaponParts||[]);
+  return cands.find(c=>parts.some(p=>p.id===c))||cands[0];
+}
 function poolDeCampana(){
   /* Item pool de la Forja: lo que el jugador puede conseguir y no está ya en el
      inventario inicial ni reservado. Devuelve dos listas:
@@ -9177,7 +9186,7 @@ function poolDeCampana(){
     const esUpg=/_PLUS$|_UPGRADED$/i.test(raw);
     if(!esUpg && inicioFam.has(itemFamilyId(id))) return;
     if(!esReceta && conReceta.has(raw)) return;
-    (esReceta?recetas:objetos).push(id);
+    (esReceta?recetas:objetos).push(esReceta?id:runeExportId(id));
   });
   return {recetas, objetos};
 }
