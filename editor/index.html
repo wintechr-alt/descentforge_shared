@@ -9233,7 +9233,9 @@ const EXPORT_OPTS=[
   {k:'items', es:'Objetos disponibles', en:'Available items'},
   {k:'enemyPools', es:'Pools de enemigos aleatorios', en:'Random enemy pools'},
   {k:'customMaterials', es:'Materiales propios', en:'Custom materials'},
-  {k:'upgradeOrb', es:'Orbe de mejora', en:'Upgrade Orb'}];
+  {k:'upgradeOrb', es:'Orbe de mejora', en:'Upgrade Orb'},
+  {k:'shopExtraSlots', es:'Slots extra de tienda', en:'Extra shop slots'},
+  {k:'featRerolls', es:'Refrescos de proezas', en:'Feat refreshes'}];
 const exportOpt={};
 EXPORT_OPTS.forEach(o=>{ try{ exportOpt[o.k]=localStorage.getItem('dfExport_'+o.k)!=='0'; }catch(e){ exportOpt[o.k]=true; } });
 function setExportOpt(k,v){ exportOpt[k]=!!v; try{ localStorage.setItem('dfExport_'+k, v?'1':'0'); }catch(e){} }
@@ -9266,10 +9268,14 @@ document.getElementById('btnExport').onclick=()=>{
       shop:{replace:!!camp.shop.replace, items:(camp.shop.items||[]).map(i=>({id:i.id}))}, intro:camp.intro||'',
       // solo si hay algo: una campaña sin inventario de salida se exporta como siempre.
       // Las habilidades también cuentan: antes, unas habilidades solas se perdían
-      ...((camp.start.gold||camp.start.items.length||(camp.start.skills||[]).length||(camp.start.feats||[]).length||camp.start.xp)?{start:{
-        gold:camp.start.gold||0, ...(camp.start.xp&&exportOpt.xp?{xp:camp.start.xp}:{}), items:exportStartItems(),
+      // ShopExtraSlots y FeatRerollsRemaining van siempre, junto al xp (por defecto 0 y 5).
+      start:{
+        gold:camp.start.gold||0, ...(camp.start.xp&&exportOpt.xp?{xp:camp.start.xp}:{}),
+        ...(exportOpt.shopExtraSlots?{ShopExtraSlots:Math.max(0,numero(camp.start.shopExtraSlots,0))}:{}),
+        ...(exportOpt.featRerolls?{FeatRerollsRemaining:Math.max(0,numero(camp.start.featRerolls,5))}:{}),
+        items:exportStartItems(),
         ...((camp.start.skills||[]).length?{skills:camp.start.skills}:{}),
-        ...((camp.start.feats||[]).length?{feats:camp.start.feats}:{})}}:{}),
+        ...((camp.start.feats||[]).length?{feats:camp.start.feats}:{})},
       // los textos por idioma: el editor no los edita, pero no puede perderlos
       ...(camp.text?{text:camp.text}:{}),
       ...(exportOpt.recipes?{AvailableRecipeIds: poolDeCampana().recetas}:{}),
@@ -9419,7 +9425,8 @@ function inicioDe(s){
   const fuera=s&&Array.isArray(s.skills)?s.skills.filter(x=>typeof x==='string'):[];
   const feats=s&&Array.isArray(s.feats)?s.feats.filter(x=>typeof x==='string'):[];
   const xp=Math.max(0,numero(s&&s.xp));
-  return {gold:Math.max(0,numero(s&&s.gold)),items,...(fuera.length?{skills:fuera}:{}),...(feats.length?{feats}:{}),...(xp?{xp}:{})};
+  return {gold:Math.max(0,numero(s&&s.gold)),items,...(fuera.length?{skills:fuera}:{}),...(feats.length?{feats}:{}),...(xp?{xp}:{}),
+    shopExtraSlots:Math.max(0,numero(s&&s.ShopExtraSlots,0)), featRerolls:Math.max(0,numero(s&&s.FeatRerollsRemaining,5))};
 }
 function sanearCampana(c){
   const hc=Array.isArray(c.meta.heroCount)?c.meta.heroCount:[MIN_HEROES,MAX_HEROES];

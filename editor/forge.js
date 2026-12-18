@@ -2912,6 +2912,9 @@ const FG_FEAT_NAMES = {
     /* Extra items the Default Starting Inventory always reserves (not tied to a feat). */
     const FG_DEFAULT_RESERVED_EXTRA = [];
     /* Skill cards each hero starts with (Kehli and Chance start with one more than the others, per the rules). */
+    /* Skills whose feat is not verified as one the mod actually offers: likely unobtainable in the mod. */
+    const FG_UNVERIFIED_SKILLS = ['SKILL_BRYNN_6', 'SKILL_BRYNN_7', 'SKILL_SYRUS_6', 'SKILL_SYRUS_7', 'SKILL_GALADEN_5', 'SKILL_GALADEN_6',
+        'SKILL_VAERIX_5', 'SKILL_VAERIX_7', 'SKILL_KEHLI_5', 'SKILL_KEHLI_7', 'SKILL_CHANCE_5', 'SKILL_CHANCE_6'];
     const FG_STARTING_SKILLS = ['SKILL_BRYNN_1', 'SKILL_SYRUS_1', 'SKILL_GALADEN_2', 'SKILL_VAERIX_1', 'SKILL_KEHLI_3', 'SKILL_CHANCE_1'];
     /* Why a reserved item is there: which feats grant it, whether it is also a starting item, or the default list. */
     function fgReservedSources(id) {
@@ -3010,8 +3013,11 @@ const FG_FEAT_NAMES = {
             campCustomFeats().forEach(function (f) {
                 if (f.reward === skillId) src.push((f.name || f.id) + ' (Custom feat)');
             });
-            if (src.length) return start + '<br><small style="color:var(--torch);font-size:11px;">Skill unlocked by: ' + esc(src.join(', ')) + '</small>';
+            const unverified = FG_UNVERIFIED_SKILLS.indexOf(skillId) >= 0
+                ? '<br><small style="color:var(--torch);font-size:11px;font-weight:600;">Unverified: the feat that gives this skill is not confirmed in the mod, so the skill is likely unobtainable here.</small>' : '';
+            if (src.length) return start + '<br><small style="color:var(--torch);font-size:11px;">Skill unlocked by: ' + esc(src.join(', ')) + '</small>' + unverified;
             if (start) return start;
+            if (unverified) return unverified;
             // Not from a starting card or a feat: story progression in the base game.
             return '<br><small style="color:var(--torch);font-size:11px;font-weight:600;">Story progression. ⚠ Unobtainable in this custom campaign unless a custom feat, map or narrative event releases it.</small>';
         };
@@ -3020,11 +3026,11 @@ const FG_FEAT_NAMES = {
         };
         const featRow = function (n) {
             const id = fgFeatId(h, n);
-            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + fgDupBadgeFor(fgFeatRewardValue(id), id) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(fgFeatRewardValue(id))) + '</span>' + (fgRewardIsItem(fgFeatRewardValue(id)) ? '<br><small style="opacity:.7;">' + esc(fgFeatRewardValue(id)) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
+            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + fgDupBadgeFor(fgFeatRewardValue(id), id) + fgUnverifiedFeatNote(fgFeatRewardValue(id)) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(fgFeatRewardValue(id))) + '</span>' + (fgRewardIsItem(fgFeatRewardValue(id)) ? '<br><small style="opacity:.7;">' + esc(fgFeatRewardValue(id)) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
         };
         const customRows = campCustomFeats().map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return x.f.hero === h && (allowed2 || (x.f.act || 1) < 2); }).map(function (x) {
             const f = x.f;
-            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + esc(f.id) + '"' + (feats.indexOf(f.id) >= 0 ? ' checked' : '') + '><span>' + esc(f.name || f.id) + fgDupBadgeFor(f.reward, f.id) + '<br><small style="opacity:.7;">' + esc(f.id) + (f.requirement ? ' · ' + esc(f.requirement) + ' (' + (f.target || 1) + ')' : '') + '</small>' + (f.reward ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(f.reward)) + '</span>' + (fgRewardIsItem(f.reward) ? '<br><small style="opacity:.7;">' + esc(f.reward) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcedit="' + x.i + '" style="padding:2px 8px;font-size:12px;">Edit</button></div>';
+            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + esc(f.id) + '"' + (feats.indexOf(f.id) >= 0 ? ' checked' : '') + '><span>' + esc(f.name || f.id) + fgDupBadgeFor(f.reward, f.id) + fgUnverifiedFeatNote(f.reward) + '<br><small style="opacity:.7;">' + esc(f.id) + (f.requirement ? ' · ' + esc(f.requirement) + ' (' + (f.target || 1) + ')' : '') + '</small>' + (f.reward ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(f.reward)) + '</span>' + (fgRewardIsItem(f.reward) ? '<br><small style="opacity:.7;">' + esc(f.reward) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcedit="' + x.i + '" style="padding:2px 8px;font-size:12px;">Edit</button></div>';
         }).join('') || none;
         let feats1 = '', feats2 = '';
         for (let n = 1; n <= 20; n++) { if (n <= 12) feats1 += featRow(n); else feats2 += featRow(n); }
@@ -3289,6 +3295,11 @@ const FG_FEAT_NAMES = {
         return Object.keys(byKey).map(function (k) { return byKey[k]; })
             .filter(function (g) { return g.holders.length > 1; })
             .map(function (g) { return { reward: g.reward, label: fgRewardText(g.reward), holders: g.holders }; });
+    }
+    /* Feat rows: the reward is an unverified skill, so the feat is unverified as obtainable too. */
+    function fgUnverifiedFeatNote(reward) {
+        if (FG_UNVERIFIED_SKILLS.indexOf(reward) < 0) return '';
+        return '<br><small style="color:var(--torch);font-size:11px;font-weight:600;">Not part of the random feat pool, so this feat can\'t be drawn.</small>';
     }
     function fgDupBadgeFor(reward, selfId) {
         if (!fgIsItemReward(reward)) return '';
@@ -3606,6 +3617,8 @@ const FG_FEAT_NAMES = {
             '<div style="display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap;margin-bottom:12px;background:var(--panel2);padding:8px 0;">' +
             '<label style="display:flex;gap:6px;align-items:center;">XP <input id="fgXp" type="number" min="0" value="' + esc(st.xp || 0) + '" style="max-width:90px;"></label>' +
             '<label style="display:flex;gap:6px;align-items:center;">Gold <input id="fgGold" type="number" min="0" value="' + esc(st.gold || 0) + '" style="max-width:90px;"></label>' +
+            '<label style="display:flex;gap:6px;align-items:center;" title="Extra shop slots (ShopExtraSlots)">Extra Shop Slots <input id="fgShopSlots" type="number" min="0" value="' + esc(st.shopExtraSlots || 0) + '" style="max-width:90px;"></label>' +
+            '<label style="display:flex;gap:6px;align-items:center;" title="Feat refreshes remaining (FeatRerollsRemaining)">Feat Refreshes <input id="fgFeatRerolls" type="number" min="0" value="' + esc(st.featRerolls ?? 5) + '" style="max-width:90px;"></label>' +
             btn('fgInitial', 'Add initial') +
             '</div>' +
             '<div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start;">' +
@@ -3628,6 +3641,10 @@ const FG_FEAT_NAMES = {
         wireBtn(main, 'fgAddOrb', fgToggleUpgradeOrb);
         const xp = main.querySelector('#fgXp');
         if (xp) xp.addEventListener('change', function () { fgChange(function () { fgStart().xp = Math.max(0, Math.round(+xp.value || 0)); }); });
+        const shopSlots = main.querySelector('#fgShopSlots');
+        if (shopSlots) shopSlots.addEventListener('change', function () { fgChange(function () { fgStart().shopExtraSlots = Math.max(0, Math.round(+shopSlots.value || 0)); }); });
+        const featRerolls = main.querySelector('#fgFeatRerolls');
+        if (featRerolls) featRerolls.addEventListener('change', function () { fgChange(function () { fgStart().featRerolls = Math.max(0, Math.round(+featRerolls.value || 0)); }); });
         const gold = main.querySelector('#fgGold');
         if (gold) gold.addEventListener('change', function () { fgChange(function () { fgStart().gold = Math.max(0, Math.round(+gold.value || 0)); }); });
         const initial = main.querySelector('#fgInitial');
