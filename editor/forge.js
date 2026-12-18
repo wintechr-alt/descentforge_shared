@@ -822,7 +822,9 @@ img.onerror = function () { img.style.display = 'none'; };
             // Reserved: every item-type feat reward (skills are not inventory items), plus the extra fixed list.
             // Duplicates are skipped, so clicking this more than once never repeats an entry.
             camp.start.reservedItems = Array.isArray(camp.start.reservedItems) ? camp.start.reservedItems : [];
+            const checkedFeats = camp.start.feats || [];
             const featRewardItems = Object.keys(FG_FEAT_REWARD_IDS)
+                .filter(function (k) { return checkedFeats.indexOf(k) < 0 || fgStillNeeded(fgItemKey(FG_FEAT_REWARD_IDS[k]), k); })
                 .map(function (k) { return FG_FEAT_REWARD_IDS[k]; })
                 .filter(function (r) { return fgRewardIsItem(r) && !/^SKILL_/i.test(String(r)); });
             featRewardItems.concat(FG_DEFAULT_RESERVED_EXTRA).forEach(function (id) {
@@ -3014,6 +3016,7 @@ const FG_FEAT_NAMES = {
                     const arr = S.feats || (S.feats = []);
                     if (cb.checked) { if (arr.indexOf(id) < 0) arr.push(id); }
                     else { S.feats = arr.filter(function (x) { return x !== id; }); }
+                    fgDefaultFeatToggled(id, cb.checked);
                 });
             });
         });
@@ -3242,6 +3245,28 @@ const FG_FEAT_NAMES = {
             camp.start.reservedItems.push(feat.reward);
         return null;
     }
+    /* A default feat's checkbox releases its item from Reserved; unchecking puts it back. */
+    function fgStillNeeded(key, skipFeatId) {
+        const checked = fgStart().feats || [];
+        if (campCustomFeats().some(function (f) { return f.reward && fgItemKey(f.reward) === key; })) return true;
+        return Object.keys(FG_FEAT_REWARD_IDS).some(function (k) {
+            return k !== skipFeatId && fgItemKey(FG_FEAT_REWARD_IDS[k]) === key && checked.indexOf(k) < 0;
+        });
+    }
+    function fgDefaultFeatToggled(featId, isChecked) {
+        const reward = FG_FEAT_REWARD_IDS[featId];
+        if (!fgRewardIsItem(reward)) return;
+        const key = fgItemKey(reward);
+        const S = fgStart();
+        if (!Array.isArray(S.reservedItems)) S.reservedItems = [];
+        if (isChecked) {
+            if (!fgStillNeeded(key, featId)) S.reservedItems = S.reservedItems.filter(function (r) { return fgItemKey(r) !== key; });
+        } else {
+            const inStart = (S.items || []).some(function (i) { return fgItemKey(i.id) === key; });
+            if (!inStart && !S.reservedItems.some(function (r) { return fgItemKey(r) === key; })) S.reservedItems.push(reward);
+        }
+    }
+
     /* Grouped, ordered reward list for dropdowns: [{ label, items: [{ id, label }] }]. */
     const FG_CLASS_ORDER = ['Sword', 'Warhammer', 'Staff', 'Wand', 'Bow', 'DualBlades', 'Spear', 'Warbell', 'Crossbow', 'Hammer', 'Gauntlet', 'ThrowingKnives', 'Knives', 'Rune'];
     function fgRewardGroups() {
