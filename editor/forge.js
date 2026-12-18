@@ -2865,8 +2865,6 @@ const FG_FEAT_NAMES = {
     }
     /* Extra items the Default Starting Inventory always reserves (not tied to a feat). */
     const FG_DEFAULT_RESERVED_EXTRA = [
-        'ARMOR_3', 'ARMOR_8', 'ARMOR_10', 'ARMOR_11', 'ARMOR_14',
-        'TRINKET7_ID', 'TRINKET10_ID', 'TRINKET11_ID', 'TRINKET12_ID',
         'WEAPON_RUNE_OF_BLADES', 'WEAPON_RUNE_ICE_STORM', 'WEAPON_RUNE_LIGHTNING_STRIKE'
     ];
     /* Why a reserved item is there: which feats grant it, whether it is also a starting item, or the default list. */
