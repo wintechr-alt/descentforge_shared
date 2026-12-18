@@ -819,6 +819,9 @@ img.onerror = function () { img.style.display = 'none'; };
                     camp.start.items.push({ id: id, qty: 1 });
                 }
             });
+            // Starting skills: the cards every hero starts with.
+            camp.start.skills = Array.isArray(camp.start.skills) ? camp.start.skills : [];
+            FG_STARTING_SKILLS.forEach(function (id) { if (camp.start.skills.indexOf(id) < 0) camp.start.skills.push(id); });
             // Reserved: every item-type feat reward (skills are not inventory items), plus the extra fixed list.
             // Duplicates are skipped, so clicking this more than once never repeats an entry.
             camp.start.reservedItems = Array.isArray(camp.start.reservedItems) ? camp.start.reservedItems : [];
@@ -2751,8 +2754,8 @@ const FG_FEAT_NAMES = {
         "FEAT_BRYNN_7": "Coordination / Into the Fray Skill",
         "FEAT_BRYNN_8": "Inspiring Fighter / Vigilant Watch Skill",
         "FEAT_BRYNN_9": "Guardian Potion Recipe",
-        "FEAT_BRYNN_10": "Horn of Courage Recipe (upgraded)",
-        "FEAT_BRYNN_11": "Ironbound Rune Recipe (upgraded)",
+        "FEAT_BRYNN_10": "Horn of Courage Recipe Plus",
+        "FEAT_BRYNN_11": "Ironbound Rune Recipe Plus",
         "FEAT_BRYNN_12": "Warrior Breath Recipe",
         "FEAT_CHANCE_1": "Hooked Grip Recipe",
         "FEAT_CHANCE_2": "Shadow-weave Gloves Recipe",
@@ -2763,7 +2766,7 @@ const FG_FEAT_NAMES = {
         "FEAT_CHANCE_7": "Underhanded / Hand of Fortune Skill",
         "FEAT_CHANCE_8": "Out of the Shadows / Slip Through Skill",
         "FEAT_CHANCE_9": "Smoke Bomb Recipe",
-        "FEAT_CHANCE_10": "Shadow Bracers Recipe (upgraded)",
+        "FEAT_CHANCE_10": "Shadow Bracers Recipe Plus",
         "FEAT_CHANCE_11": "Rogue Sweat Recipe",
         "FEAT_CHANCE_12": "Rune of Blades Recipe (upgraded)",
         "FEAT_GALADEN_1": "Nightlace String Recipe",
@@ -2772,10 +2775,10 @@ const FG_FEAT_NAMES = {
         "FEAT_GALADEN_4": "Bloodscript Pommel Recipe",
         "FEAT_GALADEN_5": "Blackroot Toxin / Backflip Skill",
         "FEAT_GALADEN_6": "Bloodwood Sap / Seasoned Hunter Skill",
-        "FEAT_GALADEN_7": "Warrior Breath Recipe (upgraded)",
-        "FEAT_GALADEN_8": "War Rune Recipe (upgraded)",
+        "FEAT_GALADEN_7": "Warrior Breath Recipe Plus",
+        "FEAT_GALADEN_8": "War Rune Recipe Plus",
         "FEAT_GALADEN_9": "Quickdraw / Outflank Skill",
-        "FEAT_GALADEN_10": "Bloodthirsty Bracers Recipe (upgraded)",
+        "FEAT_GALADEN_10": "Bloodthirsty Bracers Recipe Plus",
         "FEAT_GALADEN_11": "Flourish / Footwork Skill",
         "FEAT_GALADEN_12": "Crimson Potion Recipe",
         "FEAT_KEHLI_1": "Try This / Try That Skill",
@@ -2784,11 +2787,11 @@ const FG_FEAT_NAMES = {
         "FEAT_KEHLI_4": "Gnomewood Stock Recipe",
         "FEAT_KEHLI_5": "Let's Do That Again / Can't Keep Me Down Skill",
         "FEAT_KEHLI_6": "Spiral Bolts Recipe",
-        "FEAT_KEHLI_7": "Rogue Sweat Recipe (upgraded)",
+        "FEAT_KEHLI_7": "Rogue Sweat Recipe Plus",
         "FEAT_KEHLI_8": "Unstable Elements / Risky Design Skill",
         "FEAT_KEHLI_9": "Guardian Potion Recipe",
-        "FEAT_KEHLI_10": "Mana Weave Recipe (upgraded)",
-        "FEAT_KEHLI_11": "Brew Basket Recipe (upgraded)",
+        "FEAT_KEHLI_10": "Mana Weave Recipe Plus",
+        "FEAT_KEHLI_11": "Brew Basket Recipe Plus",
         "FEAT_KEHLI_12": "Trueforged / Pouch of Stardust Skill",
         "FEAT_SYRUS_1": "Phoenix Cry / Flames and Fury Skill",
         "FEAT_SYRUS_2": "Stormwind Lacing Recipe",
@@ -2797,9 +2800,9 @@ const FG_FEAT_NAMES = {
         "FEAT_SYRUS_5": "Pursuit of Knowledge / Verge of Breakthrough Skill",
         "FEAT_SYRUS_6": "Scarlet Wrap Recipe",
         "FEAT_SYRUS_7": "Lightning Strike Recipe (upgraded)",
-        "FEAT_SYRUS_8": "Smoke Bomb Recipe (upgraded)",
+        "FEAT_SYRUS_8": "Smoke Bomb Recipe Plus",
         "FEAT_SYRUS_9": "Mage Dust Recipe",
-        "FEAT_SYRUS_10": "Dead Man's Compass Recipe (upgraded)",
+        "FEAT_SYRUS_10": "Dead Man's Compass Recipe Plus",
         "FEAT_SYRUS_11": "Invoke Lightning / Entreat Darkness Skill",
         "FEAT_SYRUS_12": "Helpful Companion / Sworn Companion Skill",
         "FEAT_VAERIX_1": "Passing Illness / Poultice Skill",
@@ -2808,12 +2811,12 @@ const FG_FEAT_NAMES = {
         "FEAT_VAERIX_4": "Greater Purpose / Call to Greatness Skill",
         "FEAT_VAERIX_5": "Jeweled Grip Recipe",
         "FEAT_VAERIX_6": "Radiant Tail Recipe",
-        "FEAT_VAERIX_7": "Wanderer's Stone Recipe (upgraded)",
-        "FEAT_VAERIX_8": "Crimson Potion Recipe (upgraded)",
+        "FEAT_VAERIX_7": "Wanderer's Stone Recipe Plus",
+        "FEAT_VAERIX_8": "Crimson Potion Recipe Plus",
         "FEAT_VAERIX_9": "Reassurance / Resilience Skill",
         "FEAT_VAERIX_10": "Zealous Fire / Fire Breath Skill",
-        "FEAT_VAERIX_11": "Stormbound Pendant Recipe (upgraded)",
-        "FEAT_VAERIX_12": "Mage Dust Recipe (upgraded)"
+        "FEAT_VAERIX_11": "Stormbound Pendant Recipe Plus",
+        "FEAT_VAERIX_12": "Mage Dust Recipe Plus"
     };
     /* Id del objeto que da cada proeza (si da uno). Las que solo dan una habilidad no tienen id. */
     const FG_FEAT_REWARD_IDS = {
@@ -2896,14 +2899,20 @@ const FG_FEAT_NAMES = {
     /* Texto bonito para la página, sacado de la proeza o del nombre del objeto en los datos. */
     function fgRewardText(r) {
         if (!r) return '';
+        if (/^SKILL_/i.test(r) && FG_SKILL_NAMES[r]) return FG_SKILL_NAMES[r];
         if (!fgRewardIsItem(r)) return r;
         const feat = Object.keys(FG_FEAT_REWARD_IDS).find(function (k) { return FG_FEAT_REWARD_IDS[k] === r; });
         if (feat) return FG_FEAT_REWARDS[feat];
         const rec = ((typeof DATA !== 'undefined' && DATA && DATA.recipes) || []).find(function (x) { return x.id === r; });
-        return rec ? prettyName((typeof L === 'function') ? L(rec, 'name') : (rec.name || rec.name_en)) : r;
+        if (!rec) return r;
+        let name = prettyName((typeof L === 'function') ? L(rec, 'name') : (rec.name || rec.name_en));
+        if (/_PLUS$/i.test(r)) name = name.replace(/\s*\(upgraded\)\s*$/i, '') + ' Plus';
+        return name;
     }
     /* Extra items the Default Starting Inventory always reserves (not tied to a feat). */
     const FG_DEFAULT_RESERVED_EXTRA = [];
+    /* Skill cards each hero starts with (Kehli and Chance start with one more than the others, per the rules). */
+    const FG_STARTING_SKILLS = ['SKILL_BRYNN_1', 'SKILL_SYRUS_1', 'SKILL_GALADEN_2', 'SKILL_VAERIX_1', 'SKILL_KEHLI_3', 'SKILL_CHANCE_1'];
     /* Why a reserved item is there: which feats grant it, whether it is also a starting item, or the default list. */
     function fgReservedSources(id) {
         const feats = Object.keys(FG_FEAT_REWARD_IDS).filter(function (k) { return FG_FEAT_REWARD_IDS[k] === id; });
@@ -2989,16 +2998,33 @@ const FG_FEAT_NAMES = {
         }).join('');
         const actHead = function (t) { return '<h3 style="margin:14px 0 6px 0;font-size:14px;color:var(--torch);">' + t + '</h3>'; };
         const none = '<p style="color:var(--dim);">None</p>';
+        /* Which feats unlock a skill: default feats whose reward is that skill, plus custom feats. */
+        const fgSkillUnlockHtml = function (skillId) {
+            const start = FG_STARTING_SKILLS.indexOf(skillId) >= 0
+                ? '<br><small style="color:var(--gold);font-size:11px;font-weight:600;">Starting skill</small>' : '';
+            const src = [];
+            const featName = function (f) { return String(f || '').split(':')[0].trim() || f; };
+            Object.keys(FG_FEAT_REWARD_IDS).forEach(function (k) {
+                if (FG_FEAT_REWARD_IDS[k] === skillId) src.push(featName(FG_FEAT_NAMES[k]) + ' (Feat)');
+            });
+            campCustomFeats().forEach(function (f) {
+                if (f.reward === skillId) src.push((f.name || f.id) + ' (Custom feat)');
+            });
+            if (src.length) return start + '<br><small style="color:var(--torch);font-size:11px;">Skill unlocked by: ' + esc(src.join(', ')) + '</small>';
+            if (start) return start;
+            // Not from a starting card or a feat: story progression in the base game.
+            return '<br><small style="color:var(--torch);font-size:11px;font-weight:600;">Story progression. ⚠ Unobtainable in this custom campaign unless a custom feat, map or narrative event releases it.</small>';
+        };
         const skillRow = function (s) {
-            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:6px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgskill="' + esc(s.id) + '"' + (skills.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_SKILL_NAMES[s.id] || s.id) + '<br><small style="opacity:.7;">' + esc(s.id) + ' · ' + (s.xp || 0) + ' XP</small></span></label>';
+            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:6px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgskill="' + esc(s.id) + '"' + (skills.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_SKILL_NAMES[s.id] || s.id) + '<br><small style="opacity:.7;">' + esc(s.id) + ' · ' + (s.xp || 0) + ' XP</small>' + fgSkillUnlockHtml(s.id) + '</span></label>';
         };
         const featRow = function (n) {
             const id = fgFeatId(h, n);
-            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(fgFeatRewardValue(id))) + '</span>' + (fgRewardIsItem(fgFeatRewardValue(id)) ? '<br><small style="opacity:.7;">' + esc(fgFeatRewardValue(id)) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
+            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + fgDupBadgeFor(fgFeatRewardValue(id), id) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(fgFeatRewardValue(id))) + '</span>' + (fgRewardIsItem(fgFeatRewardValue(id)) ? '<br><small style="opacity:.7;">' + esc(fgFeatRewardValue(id)) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
         };
         const customRows = campCustomFeats().map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return x.f.hero === h && (allowed2 || (x.f.act || 1) < 2); }).map(function (x) {
             const f = x.f;
-            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + esc(f.id) + '"' + (feats.indexOf(f.id) >= 0 ? ' checked' : '') + '><span>' + esc(f.name || f.id) + '<br><small style="opacity:.7;">' + esc(f.id) + (f.requirement ? ' · ' + esc(f.requirement) + ' (' + (f.target || 1) + ')' : '') + '</small>' + (f.reward ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(f.reward)) + '</span>' + (fgRewardIsItem(f.reward) ? '<br><small style="opacity:.7;">' + esc(f.reward) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcedit="' + x.i + '" style="padding:2px 8px;font-size:12px;">Edit</button></div>';
+            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + esc(f.id) + '"' + (feats.indexOf(f.id) >= 0 ? ' checked' : '') + '><span>' + esc(f.name || f.id) + fgDupBadgeFor(f.reward, f.id) + '<br><small style="opacity:.7;">' + esc(f.id) + (f.requirement ? ' · ' + esc(f.requirement) + ' (' + (f.target || 1) + ')' : '') + '</small>' + (f.reward ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(f.reward)) + '</span>' + (fgRewardIsItem(f.reward) ? '<br><small style="opacity:.7;">' + esc(f.reward) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcedit="' + x.i + '" style="padding:2px 8px;font-size:12px;">Edit</button></div>';
         }).join('') || none;
         let feats1 = '', feats2 = '';
         for (let n = 1; n <= 20; n++) { if (n <= 12) feats1 += featRow(n); else feats2 += featRow(n); }
@@ -3015,11 +3041,12 @@ const FG_FEAT_NAMES = {
             actGroup(actHead('Custom') + customRows);
         const skillsBody = actGroup(actHead('Act 1') + (skillsAct1.map(skillRow).join('') || none)) +
             (allowed2 ? actGroup(actHead('Act 2') + (skillsAct2.map(skillRow).join('') || none)) : '');
+        const dupGroups = fgDuplicateGroups();
         main.innerHTML =
             '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;">' +
             '<div>' + left + '</div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
-            colBox(featBtns, 'Feats', featsBody) +
+            colBox(featBtns + fgDupMsgHtml(dupGroups), 'Feats', featsBody) +
             colBox(skillBtns, 'Skills', skillsBody) +
             '</div></div>';
 
@@ -3053,6 +3080,7 @@ const FG_FEAT_NAMES = {
                     else { S.feats = arr.filter(function (x) { return x !== id; }); }
                     fgDefaultFeatToggled(id, cb.checked);
                 });
+                renderHeroCategory();
             });
         });
 
@@ -3218,7 +3246,7 @@ const FG_FEAT_NAMES = {
     }
     /* Item key: strips RECIPE_ and the _UPGRADED / _PLUS suffixes so a recipe and its item compare equal. */
     function fgItemKey(id) {
-        return String(id || '').replace(/^RECIPE_/i, '').replace(/_UPGRADED$|_PLUS$/i, '');
+        return String(id || '').replace(/^RECIPE_/i, '');
     }
     function fgIsItemReward(r) {
         return !!r && !/^SKILL_|^MAT_/i.test(String(r));
@@ -3239,14 +3267,48 @@ const FG_FEAT_NAMES = {
         return h.length ? 'Already the reward for ' + h.join(', ') + '. Shared reserved item.' : '';
     }
     window.__forgeRewardNote = function (feat, reward) { return fgRewardNote(feat, reward); };
+    /* Default feats still unchecked that give this item (a checked feat has released it). */
+    function fgUncheckedFeatsGiving(key, skipFeat) {
+        const checked = fgStart().feats || [];
+        return Object.keys(FG_FEAT_REWARD_IDS).filter(function (k) {
+            return fgItemKey(FG_FEAT_REWARD_IDS[k]) === key && checked.indexOf(k) < 0 && k !== skipFeat;
+        });
+    }
     /* Feats (default or custom, other than this one) that already give this reward. */
+    /* Every reward given by two or more feats (unchecked default feats and custom feats). */
+    function fgDuplicateGroups() {
+        const checked = fgStart().feats || [];
+        const byKey = {};
+        const add = function (reward, who) {
+            if (!fgIsItemReward(reward)) return;
+            const k = fgItemKey(reward);
+            (byKey[k] = byKey[k] || { reward: reward, holders: [] }).holders.push(who);
+        };
+        Object.keys(FG_FEAT_REWARD_IDS).forEach(function (k) { if (checked.indexOf(k) < 0) add(FG_FEAT_REWARD_IDS[k], k); });
+        campCustomFeats().forEach(function (f) { if (f.reward) add(f.reward, f.id); });
+        return Object.keys(byKey).map(function (k) { return byKey[k]; })
+            .filter(function (g) { return g.holders.length > 1; })
+            .map(function (g) { return { reward: g.reward, label: fgRewardText(g.reward), holders: g.holders }; });
+    }
+    function fgDupBadgeFor(reward, selfId) {
+        if (!fgIsItemReward(reward)) return '';
+        const key = fgItemKey(reward);
+        const g = fgDuplicateGroups().find(function (x) { return fgItemKey(x.reward) === key; });
+        if (!g) return '';
+        const others = g.holders.filter(function (x) { return x !== selfId; });
+        return '<span title="Also the reward for: ' + esc(others.join(', ')) + '" style="color:var(--torch);margin-left:6px;">⚠ duplicate reward</span>';
+    }
+    function fgDupMsgHtml(groups) {
+        if (!groups.length) return '';
+        return '<div style="margin-top:8px;padding:6px 8px;border:1px solid var(--torch);border-radius:6px;color:var(--torch);font-size:12px;">' +
+            groups.map(function (g) {
+                return '<div>⚠ ' + esc(g.label) + ' is the reward for ' + esc(g.holders.join(', ')) + '. Shared reserved item.</div>';
+            }).join('') + '</div>';
+    }
     function fgRewardHolders(feat, reward) {
         const key = fgItemKey(reward);
         if (!fgIsItemReward(reward)) return [];
-        const out = [];
-        Object.keys(FG_FEAT_REWARD_IDS).forEach(function (k) {
-            if (fgItemKey(FG_FEAT_REWARD_IDS[k]) === key) out.push(k);
-        });
+        const out = fgUncheckedFeatsGiving(key, feat);
         campCustomFeats().forEach(function (f) {
             if (f !== feat && f.reward && fgItemKey(f.reward) === key) out.push(f.id);
         });
@@ -3274,7 +3336,7 @@ const FG_FEAT_NAMES = {
         if (fgIsItemReward(old) && old !== feat.reward) {
             const oldKey = fgItemKey(old);
             const stillUsed = campCustomFeats().some(function (f) { return f.reward && fgItemKey(f.reward) === oldKey; }) ||
-                Object.keys(FG_FEAT_REWARD_IDS).some(function (k) { return fgItemKey(FG_FEAT_REWARD_IDS[k]) === oldKey; }) ||
+                fgUncheckedFeatsGiving(oldKey, feat).length > 0 ||
                 FG_DEFAULT_RESERVED_EXTRA.some(function (x) { return fgItemKey(x) === oldKey; });
             if (!stillUsed) camp.start.reservedItems = camp.start.reservedItems.filter(function (r) { return fgItemKey(r) !== oldKey; });
         }
@@ -3349,8 +3411,7 @@ const FG_FEAT_NAMES = {
     function fgRewardOptions() {
         const set = new Set();
         Object.keys(FG_FEAT_REWARD_IDS).forEach(function (k) { set.add(FG_FEAT_REWARD_IDS[k]); });
-        Object.keys(FG_FEAT_REWARDS).forEach(function (k) { if (!FG_FEAT_REWARD_IDS[k]) set.add(FG_FEAT_REWARDS[k]); });
-        Object.keys(FG_SKILL_NAMES).forEach(function (k) { set.add(FG_SKILL_NAMES[k]); });
+        Object.keys(FG_SKILL_NAMES).forEach(function (k) { set.add(k); });
         ((typeof DATA !== 'undefined' && DATA && DATA.recipes) || []).forEach(function (r) { if (r && r.id) set.add(r.id); });
         campCustomFeats().forEach(function (f) { if (f.reward) set.add(f.reward); });
         return Array.from(set).filter(Boolean).sort(function (a, b) { return fgRewardText(a).localeCompare(fgRewardText(b)); });
