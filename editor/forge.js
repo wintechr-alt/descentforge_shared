@@ -2864,9 +2864,7 @@ const FG_FEAT_NAMES = {
         return rec ? prettyName((typeof L === 'function') ? L(rec, 'name') : (rec.name || rec.name_en)) : r;
     }
     /* Extra items the Default Starting Inventory always reserves (not tied to a feat). */
-    const FG_DEFAULT_RESERVED_EXTRA = [
-        'WEAPON_RUNE_OF_BLADES', 'WEAPON_RUNE_ICE_STORM', 'WEAPON_RUNE_LIGHTNING_STRIKE'
-    ];
+    const FG_DEFAULT_RESERVED_EXTRA = [];
     /* Why a reserved item is there: which feats grant it, whether it is also a starting item, or the default list. */
     function fgReservedSources(id) {
         const feats = Object.keys(FG_FEAT_REWARD_IDS).filter(function (k) { return FG_FEAT_REWARD_IDS[k] === id; });
