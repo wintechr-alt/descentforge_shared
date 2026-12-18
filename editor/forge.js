@@ -2453,6 +2453,8 @@ img.onerror = function () { img.style.display = 'none'; };
     '<div style="display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap;position:static;background:var(--panel2);padding:8px 0;">' +
       '<button id="forgeInvAddBase" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Add all base</button>' +
       '<button id="forgeInvAddUpgraded" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;">Add all upgraded</button>' +
+      '<button id="forgeInvAddBaseAll" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Add all base (all heroes)</button>' +
+      '<button id="forgeInvAddUpgradedAll" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 12px;cursor:pointer;font-weight:600;">Add all upgraded (all heroes)</button>' +
       '<button id="forgeInvClear" style="background:var(--panel2);color:var(--text);border:1px solid var(--edge);border-radius:4px;padding:6px 12px;cursor:pointer;">Clear</button>' +
     '</div>' +
     '<div style="display:grid;grid-template-columns:130px 1fr;gap:12px;height:100%;">' +
@@ -2487,6 +2489,43 @@ img.onerror = function () { img.style.display = 'none'; };
     main.querySelectorAll('input[data-startid]').forEach(function (cb) {
       const id = cb.getAttribute('data-startid');
       if (!id || !/_UPGRADED$/i.test(id)) return;
+      setStartInv(id, true);
+      setStartInv(id.replace(/_UPGRADED$/i, ''), false);
+    });
+    renderWeaponInventoryCategory();
+  });
+  /* Item ids a hero's Weapons page lists (the same rows groupRows draws), without changing the page. */
+  function weaponIdsForHero(h) {
+    const prev = selectedHero;
+    selectedHero = h;
+    try {
+      const cls = h === 'HERO_SHARED' ? ['Rune'] : (HERO_DEFAULT_LOADOUT_CLASSES[h] || []);
+      const html = cls.map(function (c) { return groupRows(c, 'A') + groupRows(c, 'B') + groupRows(c, 'C'); }).join('');
+      const ids = [];
+      const re = /data-startid="([^"]+)"/g;
+      let m;
+      while ((m = re.exec(html))) ids.push(m[1]);
+      return ids;
+    } finally { selectedHero = prev; }
+  }
+  function weaponIdsAllHeroes() {
+    const out = [];
+    heroes.forEach(function (h) { weaponIdsForHero(h).forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); }); });
+    return out;
+  }
+  const addBaseAllBtn = main.querySelector('#forgeInvAddBaseAll');
+  if (addBaseAllBtn) addBaseAllBtn.addEventListener('click', function () {
+    weaponIdsAllHeroes().forEach(function (id) {
+      if (/_UPGRADED$/i.test(id)) return;
+      if ((camp.start.items || []).some(function (i) { return i.id === id + '_UPGRADED'; })) return;
+      setStartInv(id, true);
+    });
+    renderWeaponInventoryCategory();
+  });
+  const addUpgradedAllBtn = main.querySelector('#forgeInvAddUpgradedAll');
+  if (addUpgradedAllBtn) addUpgradedAllBtn.addEventListener('click', function () {
+    weaponIdsAllHeroes().forEach(function (id) {
+      if (!/_UPGRADED$/i.test(id)) return;
       setStartInv(id, true);
       setStartInv(id.replace(/_UPGRADED$/i, ''), false);
     });
@@ -3032,6 +3071,8 @@ const FG_FEAT_NAMES = {
                 const arr = S[key] || (S[key] = []);
                 if (add) { ids.forEach(function (id) { if (arr.indexOf(id) < 0) arr.push(id); }); }
                 else { const drop = new Set(ids); S[key] = arr.filter(function (x) { return !drop.has(x); }); }
+                // Feats: same release/restore as ticking the checkbox, so reserved rewards follow the feat list.
+                if (key === 'feats') ids.forEach(function (id) { fgDefaultFeatToggled(id, add); });
             });
             renderHeroCategory();
         };
