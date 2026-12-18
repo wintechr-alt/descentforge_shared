@@ -8395,6 +8395,8 @@ function GRUPOS_INICIO(){
     if(!hero && base && (base.slot==='B' || base.slot==='C')) return;
     if(hero) porHeroe[hero].push(r); else comunes.push(r);
   });
+  // Rune weapons (WEAPON_RUNE_*) live in DATA.weapons; list them with the common weapons so they reach the item pool and export.
+  (DATA.weapons||[]).forEach(w=>{ if(/^WEAPON_RUNE_/.test(w.id||'')) comunes.push(w); });
   if(comunes.length) grupos.push(['weaponParts_common', comunes]);
   HERO_ORDER.forEach(h=>{ if((porHeroe[h]||[]).length) grupos.push(['weaponParts_'+h, porHeroe[h]]); });
   grupos.push(['loot', DATA.loot||[]]);
