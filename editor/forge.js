@@ -2820,97 +2820,159 @@ const FG_FEAT_NAMES = {
     };
     /* Id del objeto que da cada proeza (si da uno). Las que solo dan una habilidad no tienen id. */
     const FG_FEAT_REWARD_IDS = {
+        "FEAT_BRYNN_1": "SKILL_BRYNN_2",
+        "FEAT_BRYNN_2": "RECIPE_WEAPON_PART_B_WARHAMMER_2",
+        "FEAT_BRYNN_3": "RECIPE_WEAPON_PART_C_WARHAMMER_3",
+        "FEAT_BRYNN_4": "SKILL_BRYNN_3",
+        "FEAT_BRYNN_5": "RECIPE_WEAPON_PART_C_SWORD_3",
+        "FEAT_BRYNN_6": "RECIPE_WEAPON_PART_B_SWORD_2",
+        "FEAT_BRYNN_7": "SKILL_BRYNN_7",
+        "FEAT_BRYNN_8": "SKILL_BRYNN_6",
+        "FEAT_BRYNN_9": "RECIPE_CSM_GUARDIAN_POTION",
         "FEAT_BRYNN_10": "RECIPE_TRINKET4_ID_PLUS",
         "FEAT_BRYNN_11": "RECIPE_TRINKET5_ID_PLUS",
         "FEAT_BRYNN_12": "RECIPE_CSM_WARRIOR_BREATH",
-        "FEAT_BRYNN_2": "RECIPE_WEAPON_PART_B_WARHAMMER_2",
-        "FEAT_BRYNN_3": "RECIPE_WEAPON_PART_C_WARHAMMER_3",
-        "FEAT_BRYNN_5": "RECIPE_WEAPON_PART_C_SWORD_3",
-        "FEAT_BRYNN_6": "RECIPE_WEAPON_PART_B_SWORD_2",
-        "FEAT_BRYNN_9": "RECIPE_CSM_GUARDIAN_POTION",
+        "FEAT_BRYNN_13": "RECIPE_WEAPON_PART_C_SWORD_4",
+        "FEAT_BRYNN_14": "RECIPE_WEAPON_PART_C_WARHAMMER_5",
+        "FEAT_BRYNN_15": "RECIPE_WEAPON_PART_B_SWORD_4",
+        "FEAT_BRYNN_16": "RECIPE_CSM_STALWART",
+        "FEAT_BRYNN_17": "RECIPE_TRINKET_20_ID_PLUS",
+        "FEAT_BRYNN_18": "SKILL_BRYNN_11",
+        "FEAT_BRYNN_19": "RECIPE_ARMOR_20_PLUS",
+        "FEAT_BRYNN_20": "RECIPE_WEAPON_PART_A_SWORD_ANCESTRAL_UPGRADED",
         "FEAT_CHANCE_1": "RECIPE_WEAPON_PART_B_KNIVES_3",
+        "FEAT_CHANCE_2": "RECIPE_WEAPON_PART_B_GAUNTLET_1",
+        "FEAT_CHANCE_3": "SKILL_CHANCE_3",
+        "FEAT_CHANCE_4": "SKILL_CHANCE_4",
+        "FEAT_CHANCE_5": "RECIPE_WEAPON_PART_C_KNIVES_2",
+        "FEAT_CHANCE_6": "RECIPE_WEAPON_PART_C_GAUNTLET_3",
+        "FEAT_CHANCE_7": "SKILL_CHANCE_5",
+        "FEAT_CHANCE_8": "SKILL_CHANCE_6",
+        "FEAT_CHANCE_9": "RECIPE_CSM_SMOKE_BOMB",
         "FEAT_CHANCE_10": "RECIPE_TRINKET8_ID_PLUS",
         "FEAT_CHANCE_11": "RECIPE_CSM_ROGUE_SWEAT",
         "FEAT_CHANCE_12": "RECIPE_WEAPON_PART_A_RUNE_OF_BLADES_UPGRADED",
-        "FEAT_CHANCE_2": "RECIPE_WEAPON_PART_B_GAUNTLET_1",
-        "FEAT_CHANCE_5": "RECIPE_WEAPON_PART_C_KNIVES_2",
-        "FEAT_CHANCE_6": "RECIPE_WEAPON_PART_C_GAUNTLET_3",
-        "FEAT_CHANCE_9": "RECIPE_CSM_SMOKE_BOMB",
+        "FEAT_CHANCE_13": "RECIPE_WEAPON_PART_B_GAUNTLET_4",
+        "FEAT_CHANCE_14": "RECIPE_WEAPON_PART_C_KNIVES_5",
+        "FEAT_CHANCE_15": "RECIPE_WEAPON_PART_C_GAUNTLET_5",
+        "FEAT_CHANCE_16": "RECIPE_CSM_WHIRLWIND",
+        "FEAT_CHANCE_17": "RECIPE_TRINKET16_ID_PLUS",
+        "FEAT_CHANCE_18": "SKILL_CHANCE_11",
+        "FEAT_CHANCE_19": "RECIPE_ARMOR_22_PLUS",
+        "FEAT_CHANCE_20": "RECIPE_WEAPON_PART_A_KNIVES_5_UPGRADED",
         "FEAT_GALADEN_1": "RECIPE_WEAPON_PART_B_BOW_1",
-        "FEAT_GALADEN_10": "RECIPE_TRINKET1_ID_PLUS",
-        "FEAT_GALADEN_12": "RECIPE_CSM_CRIMSON_POTION",
         "FEAT_GALADEN_2": "RECIPE_WEAPON_PART_B_DUAL_BLADES_2",
         "FEAT_GALADEN_3": "RECIPE_WEAPON_PART_C_BOW_3",
         "FEAT_GALADEN_4": "RECIPE_WEAPON_PART_C_DUAL_BLADES_2",
-        "FEAT_GALADEN_7": "RECIPE_CSM_WARRIOR_BREATH_PLUS",
+        "FEAT_GALADEN_5": "SKILL_GALADEN_3",
+        "FEAT_GALADEN_6": "SKILL_GALADEN_1",
+        "FEAT_GALADEN_7": "RECIPE_CSM_WARRIOR_BREATH",
         "FEAT_GALADEN_8": "RECIPE_TRINKET12_ID_PLUS",
-        "FEAT_KEHLI_10": "RECIPE_TRINKET7_ID_PLUS",
-        "FEAT_KEHLI_11": "RECIPE_TRINKET2_ID_PLUS",
+        "FEAT_GALADEN_9": "SKILL_GALADEN_5",
+        "FEAT_GALADEN_10": "RECIPE_TRINKET1_ID_PLUS",
+        "FEAT_GALADEN_11": "SKILL_GALADEN_6",
+        "FEAT_GALADEN_12": "RECIPE_CSM_CRIMSON_POTION",
+        "FEAT_GALADEN_13": "RECIPE_WEAPON_PART_B_BOW_5",
+        "FEAT_GALADEN_14": "RECIPE_WEAPON_PART_B_DUAL_BLADES_5",
+        "FEAT_GALADEN_15": "RECIPE_WEAPON_PART_C_DUAL_BLADES_5",
+        "FEAT_GALADEN_16": "RECIPE_CSM_WHIRLWIND",
+        "FEAT_GALADEN_17": "RECIPE_TRINKET17_ID_PLUS",
+        "FEAT_GALADEN_18": "SKILL_GALADEN_11",
+        "FEAT_GALADEN_19": "RECIPE_ARMOR_27_PLUS",
+        "FEAT_GALADEN_20": "RECIPE_WEAPON_PART_A_BOW_4_UPGRADED",
+        "FEAT_KEHLI_1": "SKILL_KEHLI_1",
         "FEAT_KEHLI_2": "RECIPE_WEAPON_PART_B_HAMMER_3",
         "FEAT_KEHLI_3": "RECIPE_WEAPON_PART_C_HAMMER_3",
         "FEAT_KEHLI_4": "RECIPE_WEAPON_PART_B_CROSSBOW_3",
+        "FEAT_KEHLI_5": "SKILL_KEHLI_4",
         "FEAT_KEHLI_6": "RECIPE_WEAPON_PART_C_CROSSBOW_2",
-        "FEAT_KEHLI_7": "RECIPE_CSM_ROGUE_SWEAT_PLUS",
+        "FEAT_KEHLI_7": "RECIPE_CSM_ROGUE_SWEAT",
+        "FEAT_KEHLI_8": "SKILL_KEHLI_7",
         "FEAT_KEHLI_9": "RECIPE_CSM_GUARDIAN_POTION",
-        "FEAT_SYRUS_10": "RECIPE_TRINKET3_ID_PLUS",
+        "FEAT_KEHLI_10": "RECIPE_TRINKET7_ID_PLUS",
+        "FEAT_KEHLI_11": "RECIPE_TRINKET2_ID_PLUS",
+        "FEAT_KEHLI_12": "SKILL_KEHLI_5",
+        "FEAT_KEHLI_13": "RECIPE_WEAPON_PART_B_HAMMER_5",
+        "FEAT_KEHLI_14": "RECIPE_WEAPON_PART_C_CROSSBOW_4",
+        "FEAT_KEHLI_15": "RECIPE_WEAPON_PART_C_HAMMER_4",
+        "FEAT_KEHLI_16": "RECIPE_CSM_EFFICACIOUS",
+        "FEAT_KEHLI_17": "RECIPE_TRINKET18_ID_PLUS",
+        "FEAT_KEHLI_18": "SKILL_KEHLI_11",
+        "FEAT_KEHLI_19": "RECIPE_ARMOR_26_PLUS",
+        "FEAT_KEHLI_20": "RECIPE_WEAPON_PART_A_CROSSBOW_5_UPGRADED",
+        "FEAT_SYRUS_1": "SKILL_SYRUS_4",
         "FEAT_SYRUS_2": "RECIPE_WEAPON_PART_C_STAFF_2",
         "FEAT_SYRUS_3": "RECIPE_WEAPON_PART_C_WAND_3",
         "FEAT_SYRUS_4": "RECIPE_WEAPON_PART_B_WAND_2",
+        "FEAT_SYRUS_5": "SKILL_SYRUS_3",
         "FEAT_SYRUS_6": "RECIPE_WEAPON_PART_B_STAFF_2",
         "FEAT_SYRUS_7": "RECIPE_WEAPON_PART_A_LIGHTNING_STRIKE_UPGRADED",
-        "FEAT_SYRUS_8": "RECIPE_CSM_SMOKE_BOMB_PLUS",
+        "FEAT_SYRUS_8": "RECIPE_CSM_SMOKE_BOMB",
         "FEAT_SYRUS_9": "RECIPE_CSM_MAGE_DUST",
-        "FEAT_VAERIX_11": "RECIPE_TRINKET9_ID_PLUS",
-        "FEAT_VAERIX_12": "RECIPE_CSM_MAGE_DUST_PLUS",
+        "FEAT_SYRUS_10": "RECIPE_TRINKET3_ID_PLUS",
+        "FEAT_SYRUS_11": "SKILL_SYRUS_7",
+        "FEAT_SYRUS_12": "SKILL_SYRUS_6",
+        "FEAT_SYRUS_13": "RECIPE_WEAPON_PART_B_STAFF_5",
+        "FEAT_SYRUS_14": "RECIPE_WEAPON_PART_B_WAND_4",
+        "FEAT_SYRUS_15": "RECIPE_WEAPON_PART_C_STAFF_4",
+        "FEAT_SYRUS_16": "RECIPE_CSM_EFFICACIOUS",
+        "FEAT_SYRUS_17": "RECIPE_TRINKET15_ID_PLUS",
+        "FEAT_SYRUS_18": "SKILL_SYRUS_11",
+        "FEAT_SYRUS_19": "RECIPE_ARMOR_23_PLUS",
+        "FEAT_SYRUS_20": "RECIPE_WEAPON_PART_A_WAND_4_UPGRADED",
+        "FEAT_VAERIX_1": "SKILL_VAERIX_2",
         "FEAT_VAERIX_2": "RECIPE_WEAPON_PART_C_WARBELL_2",
         "FEAT_VAERIX_3": "RECIPE_WEAPON_PART_B_SPEAR_2",
+        "FEAT_VAERIX_4": "SKILL_VAERIX_3",
         "FEAT_VAERIX_5": "RECIPE_WEAPON_PART_B_WARBELL_2",
         "FEAT_VAERIX_6": "RECIPE_WEAPON_PART_C_SPEAR_1",
         "FEAT_VAERIX_7": "RECIPE_TRINKET11_ID_PLUS",
-        "FEAT_VAERIX_8": "RECIPE_CSM_CRIMSON_POTION_PLUS",
-        "FEAT_BRYNN_1": "SKILL_BRYNN_2",
-        "FEAT_BRYNN_4": "SKILL_BRYNN_3",
-        "FEAT_BRYNN_7": "SKILL_BRYNN_7",
-        "FEAT_BRYNN_8": "SKILL_BRYNN_6",
-        "FEAT_CHANCE_3": "SKILL_CHANCE_3",
-        "FEAT_CHANCE_4": "SKILL_CHANCE_4",
-        "FEAT_CHANCE_7": "SKILL_CHANCE_5",
-        "FEAT_CHANCE_8": "SKILL_CHANCE_6",
-        "FEAT_GALADEN_11": "SKILL_GALADEN_6",
-        "FEAT_GALADEN_5": "SKILL_GALADEN_3",
-        "FEAT_GALADEN_6": "SKILL_GALADEN_1",
-        "FEAT_GALADEN_9": "SKILL_GALADEN_5",
-        "FEAT_KEHLI_1": "SKILL_KEHLI_1",
-        "FEAT_KEHLI_12": "SKILL_KEHLI_5",
-        "FEAT_KEHLI_5": "SKILL_KEHLI_4",
-        "FEAT_KEHLI_8": "SKILL_KEHLI_7",
-        "FEAT_SYRUS_1": "SKILL_SYRUS_4",
-        "FEAT_SYRUS_11": "SKILL_SYRUS_7",
-        "FEAT_SYRUS_12": "SKILL_SYRUS_6",
-        "FEAT_SYRUS_5": "SKILL_SYRUS_3",
-        "FEAT_VAERIX_1": "SKILL_VAERIX_2",
+        "FEAT_VAERIX_8": "RECIPE_CSM_CRIMSON_POTION",
+        "FEAT_VAERIX_9": "SKILL_VAERIX_5",
         "FEAT_VAERIX_10": "SKILL_VAERIX_7",
-        "FEAT_VAERIX_4": "SKILL_VAERIX_3",
-        "FEAT_VAERIX_9": "SKILL_VAERIX_5"
+        "FEAT_VAERIX_11": "RECIPE_TRINKET9_ID_PLUS",
+        "FEAT_VAERIX_12": "RECIPE_CSM_MAGE_DUST",
+        "FEAT_VAERIX_13": "RECIPE_WEAPON_PART_B_SPEAR_4",
+        "FEAT_VAERIX_14": "RECIPE_WEAPON_PART_C_WARBELL_4",
+        "FEAT_VAERIX_15": "RECIPE_WEAPON_PART_B_WARBELL_4",
+        "FEAT_VAERIX_16": "RECIPE_CSM_STALWART",
+        "FEAT_VAERIX_17": "RECIPE_TRINKET19_ID_PLUS",
+        "FEAT_VAERIX_18": "SKILL_VAERIX_11",
+        "FEAT_VAERIX_19": "RECIPE_ARMOR_25_PLUS",
+        "FEAT_VAERIX_20": "RECIPE_ARMOR_25_PLUS"
     };
     /* Reward que se guarda en la proeza: el id del objeto si lo hay, si no el texto de la habilidad. */
     function fgFeatRewardValue(src) { return FG_FEAT_REWARD_IDS[src] || FG_FEAT_REWARDS[src] || ''; }
     function fgRewardIsItem(r) { return /^(RECIPE_|SKILL_)/i.test(String(r || '')); }
     /* Texto bonito para la página, sacado de la proeza o del nombre del objeto en los datos. */
+    /* Name of a reward for display: skill name, then the game data name, then the feat table, then a readable ID. */
+    function fgDataRecordOf(id) {
+        const d = (typeof DATA !== 'undefined' && DATA) || {};
+        const lists = ['recipes', 'gear', 'weapons', 'weaponParts', 'consumables', 'loot', 'trinkets'];
+        for (let k = 0; k < lists.length; k++) {
+            const hit = ((d[lists[k]]) || []).find(function (x) { return x && x.id === id; });
+            if (hit) return hit;
+        }
+        return null;
+    }
     function fgRewardText(r) {
         if (!r) return '';
-        if (/^SKILL_/i.test(r) && FG_SKILL_NAMES[r]) return FG_SKILL_NAMES[r];
+        if (/^SKILL_/i.test(r)) return FG_SKILL_NAMES[r] || r;
         if (!fgRewardIsItem(r)) return r;
+        const rec = fgDataRecordOf(r);
+        if (rec) {
+            let name = prettyName((typeof L === 'function') ? L(rec, 'name') : (rec.name || rec.name_en));
+            if (/_PLUS$/i.test(r)) name = name.replace(/\s*\(upgraded\)\s*$/i, '') + ' Plus';
+            return name;
+        }
         const feat = Object.keys(FG_FEAT_REWARD_IDS).find(function (k) { return FG_FEAT_REWARD_IDS[k] === r; });
-        if (feat) return FG_FEAT_REWARDS[feat];
-        const rec = ((typeof DATA !== 'undefined' && DATA && DATA.recipes) || []).find(function (x) { return x.id === r; });
-        if (!rec) return r;
-        let name = prettyName((typeof L === 'function') ? L(rec, 'name') : (rec.name || rec.name_en));
-        if (/_PLUS$/i.test(r)) name = name.replace(/\s*\(upgraded\)\s*$/i, '') + ' Plus';
-        return name;
+        if (feat && FG_FEAT_REWARDS[feat]) return FG_FEAT_REWARDS[feat];
+        return r.replace(/^RECIPE_/, '').replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); });
     }
     /* Extra items the Default Starting Inventory always reserves (not tied to a feat). */
     const FG_DEFAULT_RESERVED_EXTRA = [];
+    /* Story skills (base-game dialogue or scenario events, from the cheatsheet). They are unavailable in a custom campaign unless accounted for. */
+    const FG_STORY_SKILL_SOURCES = {"SKILL_BRYNN_4": {"text": "the scenario or city events: TANGERINE City Event 0 I Found It, E_C1_1 Kehli Recipes, E_C2_0 (Transition).", "validator": false}, "SKILL_BRYNN_5": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_BRYNN_8": {"text": "the scenario or city events: A2S01 The Citadel.", "validator": false}, "SKILL_BRYNN_9": {"text": "the scenario or city events: A2S03 Lords and Loyalists, A2S05 Dragonsbane.", "validator": false}, "SKILL_BRYNN_10": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S03 Lords and Loyalists, A2S07 Death and Betrayal.", "validator": false}, "SKILL_SYRUS_2": {"text": "the scenario or city events: E_C2_0 (Transition).", "validator": false}, "SKILL_SYRUS_5": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_SYRUS_8": {"text": "the scenario or city events: A2S01 The Citadel.", "validator": false}, "SKILL_SYRUS_9": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S03 Lords and Loyalists, A2S07 Death and Betrayal.", "validator": false}, "SKILL_SYRUS_10": {"text": "the scenario or city events: A2S03 Lords and Loyalists, A2S05 Dragonsbane.", "validator": false}, "SKILL_GALADEN_4": {"text": "the scenario or city events: E_C2_0 (Transition).", "validator": false}, "SKILL_GALADEN_7": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_GALADEN_8": {"text": "the scenario or city events: A2S01 The Citadel.", "validator": false}, "SKILL_GALADEN_9": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S03 Lords and Loyalists, A2S07 Death and Betrayal.", "validator": false}, "SKILL_GALADEN_10": {"text": "the scenario or city events: A2S03 Lords and Loyalists, A2S05 Dragonsbane.", "validator": false}, "SKILL_VAERIX_4": {"text": "the scenario or city events: E_C2_0 (Transition).", "validator": false}, "SKILL_VAERIX_6": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_VAERIX_8": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S01 The Citadel, A2S03 Lords and Loyalists, A2S05 Dragonsbane, A2S07 Death and Betrayal.", "validator": false}, "SKILL_VAERIX_9": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S01 The Citadel, A2S03 Lords and Loyalists, A2S05 Dragonsbane, A2S07 Death and Betrayal.", "validator": false}, "SKILL_VAERIX_10": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S01 The Citadel, A2S03 Lords and Loyalists, A2S05 Dragonsbane, A2S07 Death and Betrayal.", "validator": false}, "SKILL_KEHLI_2": {"text": "the scenario or city events: TANGERINE City Event 0 I Found It, E_C2_0 (Transition).", "validator": false}, "SKILL_KEHLI_6": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_KEHLI_8": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S05 Dragonsbane, A2S07 Death and Betrayal.", "validator": false}, "SKILL_KEHLI_9": {"text": "the scenario or city events: A2S01 The Citadel, A2S03 Lords and Loyalists.", "validator": false}, "SKILL_KEHLI_10": {"text": "the scenario or city events: A2S01 The Citadel, A2S03 Lords and Loyalists.", "validator": false}, "SKILL_CHANCE_2": {"text": "the scenario or city events: TANGERINE City Event 0 I Found It, E_C2_0 (Transition).", "validator": false}, "SKILL_CHANCE_7": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_CHANCE_8": {"text": "the scenario or city events: A2S01 The Citadel.", "validator": false}, "SKILL_CHANCE_9": {"text": "the scenario or city events: A2S03 Lords and Loyalists, A2S05 Dragonsbane.", "validator": false}, "SKILL_CHANCE_10": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S03 Lords and Loyalists, A2S07 Death and Betrayal.", "validator": false}};
     /* Skill cards each hero starts with (Kehli and Chance start with one more than the others, per the rules). */
     const FG_STARTING_SKILLS = ['SKILL_BRYNN_1', 'SKILL_SYRUS_1', 'SKILL_GALADEN_2', 'SKILL_VAERIX_1', 'SKILL_KEHLI_3', 'SKILL_CHANCE_1'];
     /* Why a reserved item is there: which feats grant it, whether it is also a starting item, or the default list. */
@@ -3010,17 +3072,22 @@ const FG_FEAT_NAMES = {
             campCustomFeats().forEach(function (f) {
                 if (f.reward === skillId) src.push((f.name || f.id) + ' (Custom feat)');
             });
+            const story = FG_STORY_SKILL_SOURCES[skillId];
+            if (story) {
+                if (src.length) return start + '<br><small style="color:var(--torch);font-size:11px;">Story skill, accounted for by: ' + esc(src.join(', ')) + '</small>';
+                return start + '<br><small style="color:var(--torch);font-size:11px;font-weight:600;">Story skill, granted in the base game by ' + esc(story.text) +
+                    (story.validator ? ' Also forced after Act 1 Quest 10.' : '') +
+                    ' Unavailable in this custom campaign unless a custom feat, map or narrative event grants it.</small>';
+            }
             if (src.length) return start + '<br><small style="color:var(--torch);font-size:11px;">Skill unlocked by: ' + esc(src.join(', ')) + '</small>';
-            if (start) return start;
-            // Not from a starting card or a feat: story progression in the base game.
-            return '<br><small style="color:var(--torch);font-size:11px;font-weight:600;">Story progression. ⚠ Unobtainable in this custom campaign unless a custom feat, map or narrative event releases it.</small>';
+            return start;
         };
         const skillRow = function (s) {
-            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:6px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgskill="' + esc(s.id) + '"' + (skills.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_SKILL_NAMES[s.id] || s.id) + '<br><small style="opacity:.7;">' + esc(s.id) + ' · ' + (s.xp || 0) + ' XP</small>' + fgSkillUnlockHtml(s.id) + '</span></label>';
+            return '<label style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:6px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgskill="' + esc(s.id) + '"' + (skills.indexOf(s.id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_SKILL_NAMES[s.id] || s.id) + '<br><small style="opacity:.7;">' + esc(s.id) + ' · ' + (s.xp || 0) + ' XP (display only)</small>' + fgSkillUnlockHtml(s.id) + '</span></label>';
         };
         const featRow = function (n) {
             const id = fgFeatId(h, n);
-            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + fgDupBadgeFor(fgFeatRewardValue(id), id) + fgUnlockLineFor(id) + '<br><small style="opacity:.7;">' + id + '</small>' + (FG_FEAT_REWARDS[id] ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(fgFeatRewardValue(id))) + '</span>' + (fgRewardIsItem(fgFeatRewardValue(id)) ? '<br><small style="opacity:.7;">' + esc(fgFeatRewardValue(id)) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
+            return '<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;margin-bottom:4px;border:1px solid var(--edge);background:var(--panel2);border-radius:6px;"><label style="flex:1;display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:4px 0;"><input type="checkbox" style="margin:0;flex:none;width:auto;" data-fgfeat="' + id + '"' + (feats.indexOf(id) >= 0 ? ' checked' : '') + '><span>' + esc(FG_FEAT_NAMES[id] || id) + fgDupBadgeFor(fgFeatRewardValue(id), id) + fgUnlockLineFor(id) + fgVerifyNoteFor(id) + '<br><small style="opacity:.7;">' + id + '</small>' + (fgFeatRewardValue(id) ? '<br><span style="color:var(--torch);font-size:11px;">Reward: ' + esc(fgRewardText(fgFeatRewardValue(id))) + '</span>' + (fgRewardIsItem(fgFeatRewardValue(id)) ? '<br><small style="opacity:.7;">' + esc(fgFeatRewardValue(id)) + '</small>' : '') : '') + '</span></label><button type="button" data-fgcopy="' + n + '" style="padding:2px 8px;font-size:12px;">Copy</button></div>';
         };
         const customRows = campCustomFeats().map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return x.f.hero === h && (allowed2 || (x.f.act || 1) < 2); }).map(function (x) {
             const f = x.f;
@@ -3159,6 +3226,11 @@ const FG_FEAT_NAMES = {
                     return m ? Math.max(mx, +m[1]) : mx;
                 }, 0) + 1);
                 list.push(rec);
+                if (fgIsItemReward(rec.reward) && !fgReservedHas(fgItemKey(rec.reward)) &&
+                    !(camp.start.items || []).some(function (i) { return fgItemKey(i.id) === fgItemKey(rec.reward); })) {
+                    if (!Array.isArray(camp.start.reservedItems)) camp.start.reservedItems = [];
+                    camp.start.reservedItems.push(rec.reward);
+                }
             } });
         });
     }
@@ -3300,6 +3372,14 @@ const FG_FEAT_NAMES = {
     }
     /* Unlock rules per default feat, from the extracted game data: [act, feats completed needed, prerequisite feat]. */
     const FG_FEAT_UNLOCK = {"FEAT_BRYNN_1":[1,0,null],"FEAT_BRYNN_2":[1,0,null],"FEAT_BRYNN_3":[1,0,null],"FEAT_BRYNN_4":[1,0,null],"FEAT_BRYNN_5":[1,0,null],"FEAT_BRYNN_6":[1,0,null],"FEAT_BRYNN_7":[1,4,"FEAT_BRYNN_1"],"FEAT_BRYNN_8":[1,4,"FEAT_BRYNN_2"],"FEAT_BRYNN_9":[1,4,"FEAT_BRYNN_3"],"FEAT_BRYNN_10":[1,4,"FEAT_BRYNN_4"],"FEAT_BRYNN_11":[1,4,"FEAT_BRYNN_5"],"FEAT_BRYNN_12":[1,4,null],"FEAT_BRYNN_13":[2,8,null],"FEAT_BRYNN_14":[2,8,null],"FEAT_BRYNN_15":[2,8,null],"FEAT_BRYNN_16":[2,8,null],"FEAT_BRYNN_17":[2,14,null],"FEAT_BRYNN_18":[2,12,null],"FEAT_BRYNN_19":[2,14,null],"FEAT_BRYNN_20":[2,14,null],"FEAT_SYRUS_1":[1,0,null],"FEAT_SYRUS_2":[1,0,null],"FEAT_SYRUS_3":[1,0,null],"FEAT_SYRUS_4":[1,0,null],"FEAT_SYRUS_5":[1,0,null],"FEAT_SYRUS_6":[1,0,null],"FEAT_SYRUS_7":[1,4,"FEAT_SYRUS_1"],"FEAT_SYRUS_8":[1,4,"FEAT_SYRUS_2"],"FEAT_SYRUS_9":[1,4,"FEAT_SYRUS_3"],"FEAT_SYRUS_10":[1,4,"FEAT_SYRUS_4"],"FEAT_SYRUS_11":[1,4,"FEAT_SYRUS_5"],"FEAT_SYRUS_12":[1,4,null],"FEAT_SYRUS_13":[2,8,null],"FEAT_SYRUS_14":[2,8,null],"FEAT_SYRUS_15":[2,8,null],"FEAT_SYRUS_16":[2,8,null],"FEAT_SYRUS_17":[2,12,null],"FEAT_SYRUS_18":[2,12,null],"FEAT_SYRUS_19":[2,14,null],"FEAT_SYRUS_20":[2,14,null],"FEAT_GALADEN_1":[1,0,null],"FEAT_GALADEN_2":[1,0,null],"FEAT_GALADEN_3":[1,0,null],"FEAT_GALADEN_4":[1,0,null],"FEAT_GALADEN_5":[1,0,null],"FEAT_GALADEN_6":[1,0,null],"FEAT_GALADEN_7":[1,4,null],"FEAT_GALADEN_8":[1,4,"FEAT_GALADEN_2"],"FEAT_GALADEN_9":[1,4,"FEAT_GALADEN_3"],"FEAT_GALADEN_10":[1,4,"FEAT_GALADEN_4"],"FEAT_GALADEN_11":[1,4,"FEAT_GALADEN_5"],"FEAT_GALADEN_12":[1,4,"FEAT_GALADEN_6"],"FEAT_GALADEN_13":[2,8,null],"FEAT_GALADEN_14":[2,8,null],"FEAT_GALADEN_15":[2,8,null],"FEAT_GALADEN_16":[2,8,null],"FEAT_GALADEN_17":[2,12,null],"FEAT_GALADEN_18":[2,12,null],"FEAT_GALADEN_19":[2,14,null],"FEAT_GALADEN_20":[2,14,null],"FEAT_VAERIX_1":[1,0,null],"FEAT_VAERIX_2":[1,0,null],"FEAT_VAERIX_3":[1,0,null],"FEAT_VAERIX_4":[1,0,null],"FEAT_VAERIX_5":[1,0,null],"FEAT_VAERIX_6":[1,0,null],"FEAT_VAERIX_7":[1,4,null],"FEAT_VAERIX_8":[1,4,"FEAT_VAERIX_2"],"FEAT_VAERIX_9":[1,4,null],"FEAT_VAERIX_10":[1,4,"FEAT_VAERIX_4"],"FEAT_VAERIX_11":[1,4,"FEAT_VAERIX_5"],"FEAT_VAERIX_12":[1,4,"FEAT_VAERIX_6"],"FEAT_VAERIX_13":[2,8,"FEAT_VAERIX_2"],"FEAT_VAERIX_14":[2,8,null],"FEAT_VAERIX_15":[2,8,null],"FEAT_VAERIX_16":[2,8,null],"FEAT_VAERIX_17":[2,12,null],"FEAT_VAERIX_18":[2,12,null],"FEAT_VAERIX_19":[2,14,null],"FEAT_VAERIX_20":[2,14,null],"FEAT_KEHLI_1":[1,0,null],"FEAT_KEHLI_2":[1,0,null],"FEAT_KEHLI_3":[1,0,null],"FEAT_KEHLI_4":[1,0,null],"FEAT_KEHLI_5":[1,0,null],"FEAT_KEHLI_6":[1,0,null],"FEAT_KEHLI_7":[1,4,null],"FEAT_KEHLI_8":[1,4,"FEAT_KEHLI_2"],"FEAT_KEHLI_9":[1,4,"FEAT_KEHLI_3"],"FEAT_KEHLI_10":[1,4,"FEAT_KEHLI_4"],"FEAT_KEHLI_11":[1,4,"FEAT_KEHLI_5"],"FEAT_KEHLI_12":[1,4,"FEAT_KEHLI_6"],"FEAT_KEHLI_13":[2,8,null],"FEAT_KEHLI_14":[2,8,null],"FEAT_KEHLI_15":[2,8,null],"FEAT_KEHLI_16":[2,8,null],"FEAT_KEHLI_17":[2,12,null],"FEAT_KEHLI_18":[2,12,null],"FEAT_KEHLI_19":[2,14,null],"FEAT_KEHLI_20":[2,14,null],"FEAT_CHANCE_1":[1,0,null],"FEAT_CHANCE_2":[1,0,null],"FEAT_CHANCE_3":[1,0,null],"FEAT_CHANCE_4":[1,0,null],"FEAT_CHANCE_5":[1,0,null],"FEAT_CHANCE_6":[1,0,null],"FEAT_CHANCE_7":[1,4,"FEAT_CHANCE_1"],"FEAT_CHANCE_8":[1,4,"FEAT_CHANCE_2"],"FEAT_CHANCE_9":[1,4,"FEAT_CHANCE_3"],"FEAT_CHANCE_10":[1,4,null],"FEAT_CHANCE_11":[1,4,"FEAT_CHANCE_5"],"FEAT_CHANCE_12":[1,4,"FEAT_CHANCE_6"],"FEAT_CHANCE_13":[2,8,null],"FEAT_CHANCE_14":[2,8,null],"FEAT_CHANCE_15":[2,8,null],"FEAT_CHANCE_16":[2,8,null],"FEAT_CHANCE_17":[2,12,null],"FEAT_CHANCE_18":[2,12,null],"FEAT_CHANCE_19":[2,14,null],"FEAT_CHANCE_20":[2,14,null]};
+    /* Reward IDs still to be confirmed in the game data. */
+    const FG_VERIFY_NOTES = {
+        'FEAT_BRYNN_17': 'Verify the reward ID: RECIPE_TRINKET_20_ID_PLUS has an underscore before the number, unlike the other trinkets (TRINKETn_ID). Check which is correct in the game data.'
+    };
+    function fgVerifyNoteFor(feat) {
+        if (!FG_VERIFY_NOTES[feat]) return '';
+        return '<br><small style="color:var(--torch);font-size:11px;font-weight:600;">' + esc(FG_VERIFY_NOTES[feat]) + '</small>';
+    }
     /* Unlock line on a default feat card; empty when the feat is available from the start. */
     function fgUnlockLineFor(feat) {
         const u = FG_FEAT_UNLOCK[feat];
@@ -3314,6 +3394,16 @@ const FG_FEAT_NAMES = {
         if (!parts.length) return '';
         return '<br><small style="color:var(--torch);font-size:11px;">Unlocks: ' + esc(parts.join(', ')) + '</small>';
     }
+    /* Skill counts for the bottom note: starting, feat-granted, story-only, accounted for by custom feats. */
+    function fgSkillCounts() {
+        const feat = {};
+        Object.keys(FG_FEAT_REWARD_IDS).forEach(function (k) { const r = FG_FEAT_REWARD_IDS[k]; if (/^SKILL_/.test(r)) feat[r] = true; });
+        const story = Object.keys(FG_STORY_SKILL_SOURCES);
+        const custom = {};
+        campCustomFeats().forEach(function (f) { if (/^SKILL_/.test(f.reward || '')) custom[f.reward] = true; });
+        const accounted = story.filter(function (k) { return custom[k]; }).length;
+        return { starting: FG_STARTING_SKILLS.length, feat: Object.keys(feat).length, story: story.length, accounted: accounted, unavailable: story.length - accounted };
+    }
     /* Bottom of the Hero page: how feats and skills unlock in the game. */
     function fgUnlockNoteHtml() {
         return '<div style="margin-top:14px;padding:10px 12px;border-top:1px solid var(--edge);color:var(--dim);font-size:12px;line-height:1.5;">' +
@@ -3322,13 +3412,20 @@ const FG_FEAT_NAMES = {
             'Most also need one prerequisite feat completed, and a feat is only offered in its act (Act I or Act II). ' +
             'Two eligible feats are offered at random each time a feat completes. Completing a feat grants its reward: a skill is added to the Skills list, and an item comes from the recipe list. ' +
             'Custom feats are not part of the game data, so their availability and rewards depend on the mod.' +
+            (function () {
+                const c = fgSkillCounts();
+                return '<br><br><b style="color:var(--text);">Skills in this campaign</b><br>' + c.starting + ' starting, ' + c.feat + ' granted by feats, ' + c.story +
+                    ' story-only (' + c.accounted + ' accounted for by custom feats, ' + c.unavailable + ' unavailable here).';
+            })() +
             '</div>';
     }
     function fgDupMsgHtml(groups) {
         if (!groups.length) return '';
+        const sorted = groups.slice().sort(function (a, b) { return a.label.localeCompare(b.label); });
         return '<div style="margin-top:8px;padding:6px 8px;border:1px solid var(--torch);border-radius:6px;color:var(--torch);font-size:12px;">' +
-            groups.map(function (g) {
-                return '<div>⚠ ' + esc(g.label) + ' is the reward for ' + esc(g.holders.join(', ')) + '. Shared reserved item.</div>';
+            '<div style="font-weight:600;margin-bottom:4px;">Duplicate rewards (' + sorted.length + ')</div>' +
+            sorted.map(function (g) {
+                return '<div>⚠ ' + esc(g.label) + ': ' + esc(g.holders.join(', ')) + ' (shared reserved item)</div>';
             }).join('') + '</div>';
     }
     function fgRewardHolders(feat, reward) {

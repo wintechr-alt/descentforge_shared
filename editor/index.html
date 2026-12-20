@@ -9235,7 +9235,8 @@ const EXPORT_OPTS=[
   {k:'customMaterials', es:'Materiales propios', en:'Custom materials'},
   {k:'upgradeOrb', es:'Orbe de mejora', en:'Upgrade Orb'},
   {k:'shopExtraSlots', es:'Slots extra de tienda', en:'Extra shop slots'},
-  {k:'featRerolls', es:'Refrescos de proezas', en:'Feat refreshes'}];
+  {k:'featRerolls', es:'Refrescos de proezas', en:'Feat refreshes'},
+  {k:'reservedItems', es:'Objetos reservados', en:'Reserved items'}];
 const exportOpt={};
 EXPORT_OPTS.forEach(o=>{ try{ exportOpt[o.k]=localStorage.getItem('dfExport_'+o.k)!=='0'; }catch(e){ exportOpt[o.k]=true; } });
 function setExportOpt(k,v){ exportOpt[k]=!!v; try{ localStorage.setItem('dfExport_'+k, v?'1':'0'); }catch(e){} }
@@ -9273,6 +9274,7 @@ document.getElementById('btnExport').onclick=()=>{
         gold:camp.start.gold||0, ...(camp.start.xp&&exportOpt.xp?{xp:camp.start.xp}:{}),
         ...(exportOpt.shopExtraSlots?{ShopExtraSlots:Math.max(0,numero(camp.start.shopExtraSlots,0))}:{}),
         ...(exportOpt.featRerolls?{FeatRerollsRemaining:Math.max(0,numero(camp.start.featRerolls,5))}:{}),
+        ...(exportOpt.reservedItems&&(camp.start.reservedItems||[]).length?{ReservedItems:camp.start.reservedItems}:{}),
         items:exportStartItems(),
         ...((camp.start.skills||[]).length?{skills:camp.start.skills}:{}),
         ...((camp.start.feats||[]).length?{feats:camp.start.feats}:{})},
@@ -9419,13 +9421,18 @@ function sanearEscenario(s){
 }
 /* El inventario de salida, venga de nuestro editor (`id`) o de otro (`item`). */
 function inicioDe(s){
+  // Importa el inventario de salida. Quita repetidos y habilidades que el juego no conoce.
+  const uniq=a=>a.filter((x,i)=>a.indexOf(x)===i);
   const items=(s&&Array.isArray(s.items)?s.items:[])
     .map(i=>({id:String((i&&(i.id||i.item))||''),qty:Math.max(1,numero(i&&i.qty,1))}))
     .filter(i=>i.id);
-  const fuera=s&&Array.isArray(s.skills)?s.skills.filter(x=>typeof x==='string'):[];
-  const feats=s&&Array.isArray(s.feats)?s.feats.filter(x=>typeof x==='string'):[];
+  const habilidadesConocidas=new Set(((typeof DATA!=='undefined'&&DATA.skills)||[]).map(x=>x.id));
+  const fuera=s&&Array.isArray(s.skills)?uniq(s.skills.filter(x=>typeof x==='string'&&(!habilidadesConocidas.size||habilidadesConocidas.has(x)))):[];
+  const feats=s&&Array.isArray(s.feats)?uniq(s.feats.filter(x=>typeof x==='string')):[];
+  const reservadas=s&&Array.isArray(s.ReservedItems)?uniq(s.ReservedItems.map(x=>String(x||'')).filter(Boolean)):[];
   const xp=Math.max(0,numero(s&&s.xp));
-  return {gold:Math.max(0,numero(s&&s.gold)),items,...(fuera.length?{skills:fuera}:{}),...(feats.length?{feats}:{}),...(xp?{xp}:{}),
+  return {gold:Math.max(0,numero(s&&s.gold)),items:items.filter((i,k)=>items.findIndex(j=>j.id===i.id)===k),
+    ...(fuera.length?{skills:fuera}:{}),...(feats.length?{feats}:{}),...(reservadas.length?{reservedItems:reservadas}:{}),...(xp?{xp}:{}),
     shopExtraSlots:Math.max(0,numero(s&&s.ShopExtraSlots,0)), featRerolls:Math.max(0,numero(s&&s.FeatRerollsRemaining,5))};
 }
 function sanearCampana(c){
