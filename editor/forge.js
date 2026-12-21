@@ -3363,6 +3363,7 @@ const FG_FEAT_NAMES = {
             .map(function (g) { return { reward: g.reward, label: fgRewardText(g.reward), holders: g.holders }; });
     }
     function fgDupBadgeFor(reward, selfId) {
+        return ''; // duplicates are defined by the game; not shown as errors
         if (!fgIsItemReward(reward)) return '';
         const key = fgItemKey(reward);
         const g = fgDuplicateGroups().find(function (x) { return fgItemKey(x.reward) === key; });
@@ -3420,7 +3421,7 @@ const FG_FEAT_NAMES = {
             '</div>';
     }
     function fgDupMsgHtml(groups) {
-        if (!groups.length) return '';
+        return ''; // duplicates are defined by the game; not shown as errors
         const sorted = groups.slice().sort(function (a, b) { return a.label.localeCompare(b.label); });
         return '<div style="margin-top:8px;padding:6px 8px;border:1px solid var(--torch);border-radius:6px;color:var(--torch);font-size:12px;">' +
             '<div style="font-weight:600;margin-bottom:4px;">Duplicate rewards (' + sorted.length + ')</div>' +
