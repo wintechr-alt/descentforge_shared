@@ -266,13 +266,19 @@
     // diagonally down-and-right instead of straight down. Offshoots that
     // share the same afterNodes[0] value stack beneath that same forward
     // column, one below the next.
+    // Backbone = "main" AND "city" nodes. Narrative/side stay offshoots.
+    function isBackbone(raw) {
+      const m = getMarker(raw);
+      return m === 'main' || m === 'city';
+    }
+
     function layoutNodes(nodes) {
-      const mainNodes = nodes.filter(n => getMarker(n.raw) === 'main');
-      const offshoots = nodes.filter(n => getMarker(n.raw) !== 'main');
+      const mainNodes = nodes.filter(n => isBackbone(n.raw));
+      const offshoots = nodes.filter(n => !isBackbone(n.raw));
       const mainIds = new Set(mainNodes.map(n => n.id));
 
-      const pred = new Map(); // id -> prerequisite ids (main-to-main only)
-      const succ = new Map(); // id -> successor ids (main-to-main only)
+      const pred = new Map(); // id -> prerequisite ids (backbone-to-backbone only)
+      const succ = new Map(); // id -> successor ids (backbone-to-backbone only)
       mainNodes.forEach(n => { pred.set(n.id, []); succ.set(n.id, []); });
       mainNodes.forEach(n => {
         getAfterNodes(n.raw).forEach(id => {
