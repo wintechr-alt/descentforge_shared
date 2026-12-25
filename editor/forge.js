@@ -2973,6 +2973,70 @@ const FG_FEAT_NAMES = {
     const FG_DEFAULT_RESERVED_EXTRA = [];
     /* Story skills (base-game dialogue or scenario events, from the cheatsheet). They are unavailable in a custom campaign unless accounted for. */
     const FG_STORY_SKILL_SOURCES = {"SKILL_BRYNN_4": {"text": "the scenario or city events: TANGERINE City Event 0 I Found It, E_C1_1 Kehli Recipes, E_C2_0 (Transition).", "validator": false}, "SKILL_BRYNN_5": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_BRYNN_8": {"text": "the scenario or city events: A2S01 The Citadel.", "validator": false}, "SKILL_BRYNN_9": {"text": "the scenario or city events: A2S03 Lords and Loyalists, A2S05 Dragonsbane.", "validator": false}, "SKILL_BRYNN_10": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S03 Lords and Loyalists, A2S07 Death and Betrayal.", "validator": false}, "SKILL_SYRUS_2": {"text": "the scenario or city events: E_C2_0 (Transition).", "validator": false}, "SKILL_SYRUS_5": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_SYRUS_8": {"text": "the scenario or city events: A2S01 The Citadel.", "validator": false}, "SKILL_SYRUS_9": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S03 Lords and Loyalists, A2S07 Death and Betrayal.", "validator": false}, "SKILL_SYRUS_10": {"text": "the scenario or city events: A2S03 Lords and Loyalists, A2S05 Dragonsbane.", "validator": false}, "SKILL_GALADEN_4": {"text": "the scenario or city events: E_C2_0 (Transition).", "validator": false}, "SKILL_GALADEN_7": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_GALADEN_8": {"text": "the scenario or city events: A2S01 The Citadel.", "validator": false}, "SKILL_GALADEN_9": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S03 Lords and Loyalists, A2S07 Death and Betrayal.", "validator": false}, "SKILL_GALADEN_10": {"text": "the scenario or city events: A2S03 Lords and Loyalists, A2S05 Dragonsbane.", "validator": false}, "SKILL_VAERIX_4": {"text": "the scenario or city events: E_C2_0 (Transition).", "validator": false}, "SKILL_VAERIX_6": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_VAERIX_8": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S01 The Citadel, A2S03 Lords and Loyalists, A2S05 Dragonsbane, A2S07 Death and Betrayal.", "validator": false}, "SKILL_VAERIX_9": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S01 The Citadel, A2S03 Lords and Loyalists, A2S05 Dragonsbane, A2S07 Death and Betrayal.", "validator": false}, "SKILL_VAERIX_10": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S01 The Citadel, A2S03 Lords and Loyalists, A2S05 Dragonsbane, A2S07 Death and Betrayal.", "validator": false}, "SKILL_KEHLI_2": {"text": "the scenario or city events: TANGERINE City Event 0 I Found It, E_C2_0 (Transition).", "validator": false}, "SKILL_KEHLI_6": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_KEHLI_8": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S05 Dragonsbane, A2S07 Death and Betrayal.", "validator": false}, "SKILL_KEHLI_9": {"text": "the scenario or city events: A2S01 The Citadel, A2S03 Lords and Loyalists.", "validator": false}, "SKILL_KEHLI_10": {"text": "the scenario or city events: A2S01 The Citadel, A2S03 Lords and Loyalists.", "validator": false}, "SKILL_CHANCE_2": {"text": "the scenario or city events: TANGERINE City Event 0 I Found It, E_C2_0 (Transition).", "validator": false}, "SKILL_CHANCE_7": {"text": "the scenario or city events: E_C3_0.", "validator": true}, "SKILL_CHANCE_8": {"text": "the scenario or city events: A2S01 The Citadel.", "validator": false}, "SKILL_CHANCE_9": {"text": "the scenario or city events: A2S03 Lords and Loyalists, A2S05 Dragonsbane.", "validator": false}, "SKILL_CHANCE_10": {"text": "the scenario or city events: A2SS07 Death and Betrayal Arrival, A2S03 Lords and Loyalists, A2S07 Death and Betrayal.", "validator": false}};
+    /* City-event groups for story skills: 2 Act I nodes, 3 Act II nodes. */
+    const FG_CITY_TEXT = 'Word of your deeds reaches the city. The party gains new skill cards and 1 XP.';
+    const FG_CITY_GROUPS = [
+        { key: 'a1-scripts', act: 1, label: 'Act I scenario scripts', skills: ['SKILL_BRYNN_4', 'SKILL_SYRUS_2', 'SKILL_GALADEN_4', 'SKILL_VAERIX_4', 'SKILL_KEHLI_2', 'SKILL_CHANCE_2'] },
+        { key: 'a1-validator', act: 1, label: 'Act I city events and save validation', skills: ['SKILL_BRYNN_5', 'SKILL_SYRUS_5', 'SKILL_GALADEN_7', 'SKILL_VAERIX_6', 'SKILL_KEHLI_6', 'SKILL_CHANCE_7'] },
+        { key: 'a2-8', act: 2, label: 'Act II set 8', skills: ['SKILL_BRYNN_8', 'SKILL_SYRUS_8', 'SKILL_GALADEN_8', 'SKILL_VAERIX_8', 'SKILL_KEHLI_8', 'SKILL_CHANCE_8'] },
+        { key: 'a2-9', act: 2, label: 'Act II set 9', skills: ['SKILL_BRYNN_9', 'SKILL_SYRUS_9', 'SKILL_GALADEN_9', 'SKILL_VAERIX_9', 'SKILL_KEHLI_9', 'SKILL_CHANCE_9'] },
+        { key: 'a2-10', act: 2, label: 'Act II set 10', skills: ['SKILL_BRYNN_10', 'SKILL_SYRUS_10', 'SKILL_GALADEN_10', 'SKILL_VAERIX_10', 'SKILL_KEHLI_10', 'SKILL_CHANCE_10'] }
+    ];
+    function fgCityGroupAdded(g) {
+        return (camp.nodes || []).some(function (n) { return n && n.cityGroup === g.key; });
+    }
+    function fgCityGroupOfSkill(skillId) {
+        return FG_CITY_GROUPS.find(function (g) { return g.skills.indexOf(skillId) >= 0; }) || null;
+    }
+    /* Adds the city-event nodes for one act: a dialogue with giveXp 1 and unlockSkill per skill, linked to an unlinked city node. */
+    function fgAddCityEvents(act) {
+        const groups = FG_CITY_GROUPS.filter(function (g) { return g.act === act && !fgCityGroupAdded(g); });
+        if (!groups.length) return;
+        fgChange(function () {
+            camp.dialogues = camp.dialogues || [];
+            camp.nodes = camp.nodes || [];
+            groups.forEach(function (g) {
+                const dlgId = 'city-dlg-' + g.key;
+                if (camp.dialogues.some(function (d) { return d.id === dlgId; })) return;
+                camp.dialogues.push({
+                    id: dlgId, type: 'normal', speaker: '', title: '', text: FG_CITY_TEXT, background: 7, options: [],
+                    actions: [{ action: 'giveXp', value: 1 }].concat(g.skills.map(function (s) { return { action: 'unlockSkill', item: s }; }))
+                });
+                camp.nodes.push({
+                    id: 'city-' + g.key, name: g.label, description: '', coords: [0, 0], marker: 'city', kind: 'dialogue',
+                    map: '', onArrive: dlgId, onTravel: '', onComplete: '',
+                    spawn: { auto: true, afterNodes: [], afterQuests: [], questsThisAct: 0 },
+                    rewards: { items: [], materials: 0 }, cityGroup: g.key
+                });
+            });
+        });
+        renderHeroCategory();
+    }
+    /* The box above the skills list: story groups not yet added, with Act 1 and Act 2 buttons. */
+    function fgCityBoxHtml() {
+        const act2Allowed = forgeAllowedAct2();
+        const left = FG_CITY_GROUPS.filter(function (g) { return !fgCityGroupAdded(g); });
+        const a1Left = left.some(function (g) { return g.act === 1; });
+        const a2Left = left.some(function (g) { return g.act === 2; });
+        const rows = left.map(function (g) {
+            return '<div style="font-size:12px;margin:3px 0;"><b>' + esc(g.label) + '</b>: ' +
+                g.skills.map(function (s) { return esc(FG_SKILL_NAMES[s] || s); }).join(', ') + '</div>';
+        }).join('');
+        const btn = function (id, label, on, tip) {
+            return '<button id="' + id + '" ' + (on ? '' : 'disabled') + ' title="' + esc(tip) + '" style="background:var(--torch);color:var(--ink);border:0;border-radius:4px;padding:6px 10px;font-weight:600;font-size:12px;cursor:' + (on ? 'pointer' : 'not-allowed') + ';opacity:' + (on ? '1' : '.45') + ';">' + label + '</button>';
+        };
+        const actions = (a1Left || a2Left)
+            ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
+                btn('fgCityAct1', 'Add Act 1 city events', a1Left, 'Adds the Act I city-event nodes') +
+                btn('fgCityAct2', 'Add Act 2 city events', a2Left && act2Allowed, act2Allowed ? 'Adds the Act II city-event nodes' : 'Set the campaign to Act II to add these') +
+              '</div>'
+            : '<div style="font-size:12px;margin-top:6px;">All city events added.</div>';
+        if (!left.length) return '';
+        return '<div style="padding:8px;margin-bottom:8px;border:1px solid var(--torch);border-radius:6px;">' +
+            '<div style="font-weight:600;margin-bottom:4px;color:var(--torch);">Story skills not unlockable yet</div>' +
+            rows + actions + '</div>';
+    }
+
     /* Skill cards each hero starts with (Kehli and Chance start with one more than the others, per the rules). */
     const FG_STARTING_SKILLS = ['SKILL_BRYNN_1', 'SKILL_SYRUS_1', 'SKILL_GALADEN_2', 'SKILL_VAERIX_1', 'SKILL_KEHLI_3', 'SKILL_CHANCE_1'];
     /* Why a reserved item is there: which feats grant it, whether it is also a starting item, or the default list. */
@@ -3072,6 +3136,8 @@ const FG_FEAT_NAMES = {
             campCustomFeats().forEach(function (f) {
                 if (f.reward === skillId) src.push((f.name || f.id) + ' (Custom feat)');
             });
+            const cg = fgCityGroupOfSkill(skillId);
+            if (cg && fgCityGroupAdded(cg)) return start + '<br><small style="color:var(--gold);font-size:11px;font-weight:600;">City Event: ' + esc(cg.label) + '</small>';
             const story = FG_STORY_SKILL_SOURCES[skillId];
             if (story) {
                 if (src.length) return start + '<br><small style="color:var(--torch);font-size:11px;">Story skill, accounted for by: ' + esc(src.join(', ')) + '</small>';
@@ -3114,7 +3180,7 @@ const FG_FEAT_NAMES = {
             '<div>' + left + '</div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">' +
             colBox(featBtns + fgDupMsgHtml(dupGroups), 'Feats', featsBody) +
-            colBox(skillBtns, 'Skills', skillsBody) +
+            colBox(skillBtns, 'Skills', fgCityBoxHtml() + skillsBody) +
             '</div></div>' + fgUnlockNoteHtml();
 
         main.querySelectorAll('[data-hero]').forEach(function (b) {
@@ -3180,6 +3246,8 @@ const FG_FEAT_NAMES = {
         wire('fgFtCopyAllHeroes', function () { fgCopyAllFeats(HERO_NAMES, allowed2); renderHeroCategory(); });
         wire('fgFtAll', function () { editList('feats', featIdsFor(false), true); });
         wire('fgFtAllHeroes', function () { editList('feats', featIdsFor(true), true); });
+        wire('fgCityAct1', function () { fgAddCityEvents(1); });
+        wire('fgCityAct2', function () { if (forgeAllowedAct2()) fgAddCityEvents(2); });
         wire('fgFtClear', function () { editList('feats', featIdsFor(false), false); });
         wire('fgFtClearHeroes', function () { editList('feats', featIdsFor(true), false); });
     }
