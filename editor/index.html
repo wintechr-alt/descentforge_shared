@@ -1385,6 +1385,7 @@ const UI={
   nAfterQuests:'Después de estas misiones del juego', nAddQuest:'Añadir misión…',
   nQuestsThisAct:'Misiones completadas en el acto (mínimo)',
   nRewards:'Recompensas', nMaterials:'Materiales de fabricación (puntos, al azar)',
+  nXp:'Experiencia (XP)', nSkills:'Habilidades', nAddSkill:'Añadir habilidad…',
   nItems:'Objetos', nAddItem:'Añadir objeto…',
   delNode:'Eliminar nodo', delDialogue:'Eliminar diálogo',
   dlgSheet:'Ficha del diálogo', dType:'Tipo', dSpeaker:'Quién habla',
@@ -1914,6 +1915,7 @@ const UI={
   nAfterQuests:'After these official quests', nAddQuest:'Add quest…',
   nQuestsThisAct:'Quests completed this act (minimum)',
   nRewards:'Rewards', nMaterials:'Crafting materials (points, random)',
+  nXp:'Experience (XP)', nSkills:'Skills', nAddSkill:'Add skill…',
   nItems:'Items', nAddItem:'Add item…',
   delNode:'Delete node', delDialogue:'Delete dialogue',
   dlgSheet:'Dialogue details', dType:'Type', dSpeaker:'Who speaks',
@@ -7842,6 +7844,13 @@ function renderNode(el){
       <input id="n_gold" type="number" min="0" value="${esc(n.rewards?.gold||0)}"></div>
     <div class="field"><label>${T('nMaterials')}</label>
       <input id="n_mat" type="number" min="0" value="${esc(n.rewards?.materials||0)}"></div>
+    <div class="field"><label>${T('nXp')}</label>
+      <input id="n_xp" type="number" min="0" value="${esc(n.rewards?.xp||0)}"></div>
+    <div class="field"><label>${T('nSkills')}</label>
+      <select id="n_skill"><option value="">${T('nAddSkill')}</option>
+        ${(DATA.skills||[]).map(s=>`<option value="${esc(s.id)}">${esc(L(s,'name')||s.id)}</option>`).join('')}</select></div>
+    ${(n.rewards?.skills||[]).length?`<div style="margin-bottom:9px">${n.rewards.skills.map(sk=>
+      `<span class="tag">${esc(((DATA.skills||[]).find(s=>s.id===sk)&&L((DATA.skills||[]).find(s=>s.id===sk),'name'))||sk)} <a href="#" data-delsk="${esc(sk)}">✕</a></span>`).join('')}</div>`:''}
     <div class="field"><label>${T('nItems')}</label>
       <select id="n_item"><option value="">${T('nAddItem')}</option>
         ${[...DATA.loot,...DATA.consumables].map(l=>
@@ -7889,6 +7898,14 @@ function renderNode(el){
     n.spawn.afterQuests=n.spawn.afterQuests.filter(q=>q!==a.dataset.delq); renderRight(); });
   el.querySelector('#n_qta').onchange=e=>{n.spawn.questsThisAct=Math.max(0,Math.round(+e.target.value||0));};
   el.querySelector('#n_mat').onchange=e=>{n.rewards.materials=Math.max(0,+e.target.value||0);};
+  el.querySelector('#n_xp').onchange=e=>{ const v=Math.max(0,Math.round(+e.target.value||0));
+    if(v) n.rewards.xp=v; else delete n.rewards.xp; };
+  el.querySelector('#n_skill').onchange=e=>{ if(!e.target.value) return;
+    const a=n.rewards.skills||(n.rewards.skills=[]);
+    if(!a.includes(e.target.value)) a.push(e.target.value); renderRight(); };
+  el.querySelectorAll('[data-delsk]').forEach(a=>a.onclick=ev=>{ ev.preventDefault();
+    n.rewards.skills=n.rewards.skills.filter(x=>x!==a.dataset.delsk);
+    if(!n.rewards.skills.length) delete n.rewards.skills; renderRight(); });
   el.querySelector('#n_gold').onchange=e=>{ const v=Math.max(0,+e.target.value||0);
     if(v) n.rewards.gold=v; else delete n.rewards.gold; };
   el.querySelector('#n_uvar').onchange=e=>{ const v=e.target.value.trim();
@@ -9441,7 +9458,11 @@ function sanearCampana(c){
   c.shop.items=(c.shop.items||[]).filter(i=>i&&typeof i.id==='string');
   c.shop.items.forEach(i=>{ i.qty=Math.max(1,numero(i.qty,1)); });
   c.nodes.forEach(n=>{ n.coords=celda(n.coords);
-    if(n.rewards) n.rewards.materials=numero(n.rewards.materials);
+    if(n.rewards){ n.rewards.materials=numero(n.rewards.materials);
+      if(n.rewards.xp!==undefined) n.rewards.xp=Math.max(0,numero(n.rewards.xp));
+      if(Array.isArray(n.rewards.skills)){ const conocidas=new Set((DATA.skills||[]).map(s=>s.id));
+        n.rewards.skills=[...new Set(n.rewards.skills.filter(x=>typeof x==='string'&&conocidas.has(x)))];
+        if(!n.rewards.skills.length) delete n.rewards.skills; } }
     if(n.spawn) n.spawn.questsThisAct=numero(n.spawn.questsThisAct); });
   c.dialogues.forEach(d=>{ d.background=numero(d.background,FONDO_POR_DEFECTO); });
 }
