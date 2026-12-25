@@ -2982,13 +2982,20 @@ const FG_FEAT_NAMES = {
         { key: 'a2-9', act: 2, label: 'Act II set 9', skills: ['SKILL_BRYNN_9', 'SKILL_SYRUS_9', 'SKILL_GALADEN_9', 'SKILL_VAERIX_9', 'SKILL_KEHLI_9', 'SKILL_CHANCE_9'] },
         { key: 'a2-10', act: 2, label: 'Act II set 10', skills: ['SKILL_BRYNN_10', 'SKILL_SYRUS_10', 'SKILL_GALADEN_10', 'SKILL_VAERIX_10', 'SKILL_KEHLI_10', 'SKILL_CHANCE_10'] }
     ];
+    function fgCityGroupNode(g) {
+        return (camp.nodes || []).find(function (n) { return n && n.cityGroup === g.key; }) || null;
+    }
+    /* A group counts as added once its node carries the skills and XP in its Rewards box. */
     function fgCityGroupAdded(g) {
-        return (camp.nodes || []).some(function (n) { return n && n.cityGroup === g.key; });
+        const n = fgCityGroupNode(g);
+        return !!(n && n.rewards && Array.isArray(n.rewards.skills) && n.rewards.skills.length);
     }
     function fgCityGroupOfSkill(skillId) {
         return FG_CITY_GROUPS.find(function (g) { return g.skills.indexOf(skillId) >= 0; }) || null;
     }
     /* Adds the city-event nodes for one act: a dialogue with giveXp 1 and unlockSkill per skill, linked to an unlinked city node. */
+    /* Adds the city-event nodes for one act. Skills and XP go in the node's Rewards box (as with any node);
+       the dialogue only holds the text. Nodes made by an earlier version get moved over to the Rewards box. */
     function fgAddCityEvents(act) {
         const groups = FG_CITY_GROUPS.filter(function (g) { return g.act === act && !fgCityGroupAdded(g); });
         if (!groups.length) return;
@@ -2997,17 +3004,23 @@ const FG_FEAT_NAMES = {
             camp.nodes = camp.nodes || [];
             groups.forEach(function (g) {
                 const dlgId = 'city-dlg-' + g.key;
-                if (camp.dialogues.some(function (d) { return d.id === dlgId; })) return;
-                camp.dialogues.push({
-                    id: dlgId, type: 'normal', speaker: '', title: '', text: FG_CITY_TEXT, background: 7, options: [],
-                    actions: [{ action: 'giveXp', value: 1 }].concat(g.skills.map(function (s) { return { action: 'unlockSkill', item: s }; }))
-                });
-                camp.nodes.push({
-                    id: 'city-' + g.key, name: g.label, description: '', coords: [0, 0], marker: 'city', kind: 'dialogue',
-                    map: '', onArrive: dlgId, onTravel: '', onComplete: '',
-                    spawn: { auto: true, afterNodes: [], afterQuests: [], questsThisAct: 0 },
-                    rewards: { items: [], materials: 0 }, cityGroup: g.key
-                });
+                let node = fgCityGroupNode(g);
+                if (!node) {
+                    node = {
+                        id: 'city-' + g.key, name: g.label, description: '', coords: [0, 0], marker: 'city', kind: 'dialogue',
+                        map: '', onArrive: dlgId, onTravel: '', onComplete: '',
+                        spawn: { auto: true, afterNodes: [], afterQuests: [], questsThisAct: 0 },
+                        rewards: { items: [], materials: 0 }, cityGroup: g.key
+                    };
+                    camp.nodes.push(node);
+                }
+                node.rewards = node.rewards || { items: [], materials: 0 };
+                node.rewards.xp = 1;
+                node.rewards.skills = g.skills.slice();
+                node.onArrive = node.onArrive || dlgId;
+                const d = camp.dialogues.find(function (x) { return x.id === node.onArrive; });
+                if (d) { d.actions = []; d.text = d.text || FG_CITY_TEXT; }
+                else camp.dialogues.push({ id: node.onArrive, type: 'normal', speaker: '', title: '', text: FG_CITY_TEXT, background: 7, options: [], actions: [] });
             });
         });
         renderHeroCategory();
