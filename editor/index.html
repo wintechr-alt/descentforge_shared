@@ -9266,10 +9266,11 @@ function abrirAjustes(){
       </label></div>`).join('');
   const body = `<h3 style="margin:0 0 8px 0">${TS('Ajustes de exportación','Export settings')}</h3>
     <p class="help">${TS('Campos que aún no se soportan del todo. Desmárcalos para no exportarlos.',
-      'Fields not fully supported yet. Untick one to leave it out of the export.')}</p>${filas}`;
+      'Fields not fully supported yet. Untick one to leave it out of the export.')}</p>${filas}<div style="margin-top:14px"><button id="setForget" class="sm" type="button">${TS('Olvidar sesión guardada','Forget saved session')}</button></div>`;
   openDlg(tit, body, `<button id="setDone">${TS('Hecho','Done')}</button>`);
   document.querySelectorAll('[data-expopt]').forEach(cb=>cb.onchange=()=>setExportOpt(cb.dataset.expopt, cb.checked));
   const d = document.getElementById('setDone'); if(d) d.onclick = ()=> dlg.close();
+  const f = document.getElementById('setForget'); if(f) f.onclick = ()=> olvidarSesion();
 }
 document.getElementById('btnSettings').onclick = abrirAjustes;
 
@@ -13269,6 +13270,90 @@ trgflowOverlay.style.cssText='position:absolute;left:0;top:65px;width:calc(100% 
 document.body.appendChild(trgflowOverlay);
 // Render the right panel only after TrigFlow.js and its overlay are available.
 renderRight();
+</script>
+<script>
+/* ---- Sesión persistente (IndexedDB) ----
+   Guarda en el navegador el mapa (`state`) o la campaña (`camp`) que se está
+   editando y lo recupera al volver. No cambia el resto del editor: sondea cada
+   1,5 s y solo escribe si algo cambió. IndexedDB admite mucho más que
+   localStorage, así que caben mapas grandes con sus imágenes. */
+(function(){
+  const DB_NOMBRE = 'descentforge', TIENDA = 'sesion', CLAVE = 'ultima';
+  let ultimoTxt = null, escribiendo = false;
+
+  function abrirDB(){
+    return new Promise((res, rej) => {
+      if(!('indexedDB' in window)) return rej(new Error('sin IndexedDB'));
+      const req = indexedDB.open(DB_NOMBRE, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(TIENDA);
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+  // Una operación en su propia transacción; devuelve el resultado de `fn`.
+  function op(modo, fn){
+    return abrirDB().then(d => new Promise((res, rej) => {
+      const t = d.transaction(TIENDA, modo);
+      const r = fn(t.objectStore(TIENDA));
+      t.oncomplete = () => { d.close(); res(r.result); };
+      t.onerror = () => { d.close(); rej(t.error); };
+    }));
+  }
+  const modoActual = () => (mode === 'campaign' ? 'campaign' : 'scenario');
+  const txtActual = () => JSON.stringify({ m: modoActual(), s: state, c: camp });
+
+  function sondear(){
+    if(escribiendo) return;
+    const txt = txtActual();
+    if(txt === ultimoTxt) return;
+    ultimoTxt = txt; escribiendo = true;
+    op('readwrite', s => s.put({ version: 1, guardadoEn: Date.now(),
+                                 mode: modoActual(), state: state, camp: camp }, CLAVE))
+      .catch(e => console.warn('No se pudo guardar la sesión:', e))
+      .finally(() => { escribiendo = false; });
+  }
+
+  async function restaurar(){
+    let rec;
+    try { rec = await op('readonly', s => s.get(CLAVE)); } catch(e) { return; }
+    if(!rec || !rec.state) return;
+    const hayAlgo = JSON.stringify(rec.state) !== STATE0 || JSON.stringify(rec.camp) !== CAMP0;
+    if(!hayAlgo) return;
+
+    const fecha = new Date(rec.guardadoEn).toLocaleString();
+    const quiere = confirm(TS(
+      `Hay trabajo sin cerrar del ${fecha}. ¿Quieres recuperarlo?`,
+      `You have unsaved work from ${fecha}. Restore it?`));
+    if(!quiere){ op('readwrite', s => s.delete(CLAVE)).catch(() => {}); return; }
+
+    Object.assign(state, rec.state);
+    Object.assign(camp, rec.camp);
+    if(rec.mode === 'campaign' && mode !== 'campaign') setMode('campaign');
+    else if(rec.mode !== 'campaign' && mode === 'campaign') setMode('scenario');
+    else if(typeof draw === 'function') draw();
+    renderRight();
+    if(mode !== 'campaign' && typeof renderPalette === 'function') renderPalette();
+    flash(TS('Sesión recuperada', 'Session restored'));
+  }
+
+  // Borra la copia guardada. El trabajo abierto no cambia; se volverá a guardar
+  // en cuanto se edite algo.
+  window.olvidarSesion = function(){
+    if(!confirm(TS(
+      'Se borra el trabajo guardado en este navegador. Lo que tienes abierto ahora no cambia y se volverá a guardar al editar algo. ¿Seguro?',
+      'This deletes the work saved in this browser. What you have open now is not changed, and it will be saved again after your next edit. Sure?'))) return;
+    op('readwrite', s => s.delete(CLAVE))
+      .then(() => { ultimoTxt = txtActual(); flash(TS('Sesión guardada olvidada', 'Saved session forgotten')); })
+      .catch(e => { console.warn(e); flash(TS('No se pudo borrar', 'Could not delete')); });
+  };
+
+  if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  // Al salir se intenta un último guardado (puede no dar tiempo; el sondeo cubre el resto).
+  addEventListener('pagehide', () => { ultimoTxt = null; sondear(); });
+  restaurar()
+    .catch(e => console.warn('No se pudo recuperar la sesión:', e))
+    .finally(() => { ultimoTxt = txtActual(); setInterval(sondear, 1500); });
+})();
 </script>
 </body>
 </html>
