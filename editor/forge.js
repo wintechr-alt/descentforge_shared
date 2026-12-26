@@ -3155,9 +3155,9 @@ const FG_FEAT_NAMES = {
                 const isCity = n.marker === 'city' || !!n.cityGroup;
                 src.push((n.name || n.id) + (isCity ? ' (City event)' : ' (Node)'));
             });
+            if (src.length) return start + '<br><small style="color:var(--torch);font-size:11px;">Skill unlocked by: ' + esc(src.join(', ')) + '</small>';
             const story = FG_STORY_SKILL_SOURCES[skillId];
             if (story) {
-                if (src.length) return start + '<br><small style="color:var(--torch);font-size:11px;">Story skill, accounted for by: ' + esc(src.join(', ')) + '</small>';
                 return start + '<br><small style="color:var(--torch);font-size:11px;font-weight:600;">Story skill, granted in the base game by ' + esc(story.text) +
                     (story.validator ? ' Also forced after Act 1 Quest 10.' : '') +
                     ' Unavailable in this custom campaign unless a custom feat, map or narrative event grants it.</small>';
