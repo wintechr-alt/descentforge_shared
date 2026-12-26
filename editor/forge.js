@@ -3149,11 +3149,12 @@ const FG_FEAT_NAMES = {
             campCustomFeats().forEach(function (f) {
                 if (f.reward === skillId) src.push((f.name || f.id) + ' (Custom feat)');
             });
-            /* Every city-event node in the campaign whose Rewards box gives this skill (a skill can come from more than one node). */
-            const cityNodes = (camp.nodes || []).filter(function (n) {
-                return n && (n.marker === 'city' || n.cityGroup) && n.rewards && Array.isArray(n.rewards.skills) && n.rewards.skills.indexOf(skillId) >= 0;
-            }).map(function (n) { return n.name || n.id; });
-            if (cityNodes.length) return start + '<br><small style="color:var(--gold);font-size:11px;font-weight:600;">City Event' + (cityNodes.length > 1 ? 's' : '') + ': ' + esc(cityNodes.join(', ')) + '</small>';
+            /* Every node in the campaign whose Rewards box gives this skill, city events included. */
+            (camp.nodes || []).forEach(function (n) {
+                if (!n || !n.rewards || !Array.isArray(n.rewards.skills) || n.rewards.skills.indexOf(skillId) < 0) return;
+                const isCity = n.marker === 'city' || !!n.cityGroup;
+                src.push((n.name || n.id) + (isCity ? ' (City event)' : ' (Node)'));
+            });
             const story = FG_STORY_SKILL_SOURCES[skillId];
             if (story) {
                 if (src.length) return start + '<br><small style="color:var(--torch);font-size:11px;">Story skill, accounted for by: ' + esc(src.join(', ')) + '</small>';
