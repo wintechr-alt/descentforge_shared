@@ -52,14 +52,14 @@
   // ---------- Constants ----------
   const NODE_W = 220;
   const HEAD_H = 76;                 // title area (the old whole-card height)
-  const DLG_MAX_ROWS = 3;            // dialogue rows shown on a card before "+N more"
+  let DLG_MAX_ROWS = 1;            // set from the busiest node in updateDlgSize()            // dialogue rows shown on a card before "+N more"
   const DLG_ROW_H = 48;              // one entry: label line + up to 2 wrapped title lines
   const DLG_HEADER_H = 18;
   const DLG_BTN_W = 40;              // dedicated right-hand column for the Edit button
   const DLG_TEXT_FONT = '11.5px sans-serif';              // "Edit" button beside each dialogue row
   const DLG_BTN_H = 14;
-  const DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
-  const NODE_H = HEAD_H + DLG_SECTION_H;   // whole card, now taller to hold dialogue
+  let DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
+  let NODE_H = HEAD_H + DLG_SECTION_H;   // whole card, now taller to hold dialogue
   // Wider spacing between nodes so the bezier arrows between them have
   // room to read clearly instead of bunching up edge-to-edge.
   const COL_SPACING = 110;
@@ -212,7 +212,7 @@
       const rows = dialoguesFor(node.raw);
       const shown = rows.length > DLG_MAX_ROWS ? DLG_MAX_ROWS - 1 : DLG_MAX_ROWS;
       for (let i = 0; i < shown; i++) {
-        const top = HEAD_H + DLG_HEADER_H + i * DLG_ROW_H + 3;
+        const top = HEAD_H + DLG_HEADER_H + i * DLG_ROW_H + 14;
         if (ly >= top && ly <= top + DLG_BTN_H) return rows[i] || null;
       }
       return null;
@@ -247,6 +247,14 @@
         lines = lines.slice(0, maxLines - 1).concat([rest]);
       }
       return lines.map(l => fitText(l, maxPx, font));
+    }
+
+    // Size every card to fit the node with the most dialogue, so nothing is hidden.
+    function updateDlgSize() {
+      const most = Math.max(0, ...(camp.nodes || []).map(n => dialoguesFor(n).length));
+      DLG_MAX_ROWS = Math.max(1, most);
+      DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
+      NODE_H = HEAD_H + DLG_SECTION_H;
     }
 
     function getSubtitle(raw) {
@@ -868,6 +876,7 @@
 
     // ---------- Render ----------
     function render(container) {
+      updateDlgSize();
       if (!container) container = document.getElementById('flowOverlay');
       flowEl = container;
       closeArrowPopup();
@@ -1306,7 +1315,7 @@
 
           // "Edit" button, in its own right-hand column, level with the label line
           const btnX = NODE_W - DLG_BTN_W - 6;
-          const btnY = slotY + 1;
+          const btnY = slotY + 14;
           const btn = document.createElementNS(SVGNS, 'rect');
           btn.setAttribute('x', btnX); btn.setAttribute('y', btnY);
           btn.setAttribute('width', DLG_BTN_W); btn.setAttribute('height', DLG_BTN_H);
