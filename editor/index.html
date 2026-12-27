@@ -8053,7 +8053,7 @@ function renderDialogue(el){
     <div class="field"><label>${T('dNext')}</label><select id="d_next">
       <option value="">${T('dNoNext')}</option>
       ${camp.dialogues.filter(x=>x.id!==d.id).map(x=>
-        `<option value="${esc(x.id)}" ${d.next===x.id?'selected':''}>${esc(x.title||x.id)}</option>`).join('')}
+        `<option value="${esc(x.id)}" ${d.next===x.id?'selected':''}>${esc(x.id)}</option>`).join('')}
     </select></div>
     <p class="help">${T(d.type==='choice'||d.type==='virtue'?'dNextChoiceHelp':'dNextHelp')}</p>
 
@@ -12811,7 +12811,7 @@ function setMode(m){
     // Also show the campTopBar container in campaign mode
     const ctbar=document.getElementById('campTopBar');
     if(ctbar) ctbar.style.display='';
-    if(typeof DescentForgeFlow!=='undefined'){ DescentForgeFlow.onNodeSelect = flowNodeSelected; DescentForgeFlow.onDialogueSelect = flowDialogueSelected; }
+    if(typeof DescentForgeFlow!=='undefined'){ DescentForgeFlow.onNodeSelect = flowNodeSelected; DescentForgeFlow.onDialogueSelect = flowDialogueSelected; DescentForgeFlow.onDialogueSelect = flowDialogueSelected; }
     if(campView==='flow') updateFlowInfo();
   } else {
     const bmap=document.getElementById('btnCampMap');

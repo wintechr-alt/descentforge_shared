@@ -186,7 +186,7 @@
         seen.add(id);
         const d = byId.get(id);
         rows.push({ id, label, depth, title: d.title || d.id });
-        walk(d.next, 'then', depth + 1);
+        walk(d.next, 'then', 1);   // all linked dialogues share one indent
       };
       [['arrive', raw.onArrive], ['travel', raw.onTravel], ['complete', raw.onComplete]]
         .forEach(([label, id]) => walk(id, label, 0));
