@@ -55,7 +55,8 @@
   const DLG_MAX_ROWS = 3;            // dialogue rows shown on a card before "+N more"
   const DLG_ROW_H = 20;
   const DLG_HEADER_H = 18;
-  const DLG_BTN_W = 28;              // "Edit" button beside each dialogue row
+  const DLG_BTN_W = 40;              // dedicated right-hand column for the Edit button
+  const DLG_TEXT_FONT = '11.5px sans-serif';              // "Edit" button beside each dialogue row
   const DLG_BTN_H = 14;
   const DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
   const NODE_H = HEAD_H + DLG_SECTION_H;   // whole card, now taller to hold dialogue
@@ -215,6 +216,20 @@
         if (ly >= top && ly <= top + DLG_BTN_H) return rows[i] || null;
       }
       return null;
+    }
+
+    let measureCtx = null;
+    function textWidth(str, font) {
+      if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+      measureCtx.font = font;
+      return measureCtx.measureText(str).width;
+    }
+    // Shorten str (adding …) until it fits in maxPx.
+    function fitText(str, maxPx, font) {
+      if (textWidth(str, font) <= maxPx) return str;
+      let s = str;
+      while (s.length > 1 && textWidth(s + '\u2026', font) > maxPx) s = s.slice(0, -1);
+      return s + '\u2026';
     }
 
     function getSubtitle(raw) {
@@ -1251,9 +1266,10 @@
           t.setAttribute('pointer-events', 'none');
           const prefix = row.depth ? '\u21B3 ' : '';
           const head = prefix + row.label + ': ';
-          // keep the title clear of the Edit button: about 170px of text room at 11.5px
-          const roomChars = Math.floor((NODE_W - DLG_BTN_W - 12 - (16 + row.depth * 12)) / 6.4);
-          t.textContent = head + truncate(row.title, Math.max(4, roomChars - head.length));
+          // fit label + title into the text column, left of the Edit column
+          const textX = 16 + row.depth * 12;
+          const textMax = (NODE_W - DLG_BTN_W - 6 - 8) - textX;
+          t.textContent = fitText(head + row.title, textMax, DLG_TEXT_FONT);
           g.appendChild(t);
 
           // "Edit" button on the right of the row: opens this dialogue in the right panel
