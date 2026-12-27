@@ -404,7 +404,12 @@
       let nextFreeRow = 0;
       order.forEach(id => {
         const preds = pred.get(id);
-        if (!preds.length) { rowOf.set(id, nextFreeRow++); return; }
+        // A city event with no backbone predecessor still belongs on the top backbone row
+        if (!preds.length) {
+          const isCity = getMarker(mainNodes.find(n => n.id === id).raw) === 'city';
+          rowOf.set(id, isCity ? 0 : nextFreeRow++);
+          return;
+        }
         let primary = preds[0];
         preds.forEach(pid => {
           if ((rowOf.get(pid) ?? Infinity) < (rowOf.get(primary) ?? Infinity)) primary = pid;
