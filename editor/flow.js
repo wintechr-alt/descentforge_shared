@@ -55,6 +55,8 @@
   const DLG_MAX_ROWS = 3;            // dialogue rows shown on a card before "+N more"
   const DLG_ROW_H = 20;
   const DLG_HEADER_H = 18;
+  const DLG_BTN_W = 36;              // "Edit" button beside each dialogue row
+  const DLG_BTN_H = 14;
   const DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
   const NODE_H = HEAD_H + DLG_SECTION_H;   // whole card, now taller to hold dialogue
   // Wider spacing between nodes so the bezier arrows between them have
@@ -199,6 +201,20 @@
       const i = Math.floor((ly - HEAD_H - DLG_HEADER_H) / DLG_ROW_H);
       if (i < 0 || i >= shown) return null;   // the "+N more" line is not clickable yet
       return rows[i] || null;
+    }
+
+    // Which dialogue row's "Edit" button (if any) is under content-space point (x, y)?
+    function dialogueEditAt(node, x, y) {
+      const lx = x - node.x, ly = y - node.y;
+      const bx = NODE_W - DLG_BTN_W - 8;
+      if (lx < bx || lx > bx + DLG_BTN_W) return null;
+      const rows = dialoguesFor(node.raw);
+      const shown = rows.length > DLG_MAX_ROWS ? DLG_MAX_ROWS - 1 : DLG_MAX_ROWS;
+      for (let i = 0; i < shown; i++) {
+        const top = HEAD_H + DLG_HEADER_H + i * DLG_ROW_H + 3;
+        if (ly >= top && ly <= top + DLG_BTN_H) return rows[i] || null;
+      }
+      return null;
     }
 
     function getSubtitle(raw) {
@@ -1235,6 +1251,30 @@
           t.setAttribute('pointer-events', 'none');
           t.textContent = (row.depth ? '\u21B3 ' : '') + row.label + ': ' + truncate(row.title, 22);
           g.appendChild(t);
+
+          // "Edit" button on the right of the row: opens this dialogue in the right panel
+          const btnX = NODE_W - DLG_BTN_W - 8;
+          const btnY = HEAD_H + DLG_HEADER_H + i * DLG_ROW_H + 3;
+          const btn = document.createElementNS(SVGNS, 'rect');
+          btn.setAttribute('x', btnX); btn.setAttribute('y', btnY);
+          btn.setAttribute('width', DLG_BTN_W); btn.setAttribute('height', DLG_BTN_H);
+          btn.setAttribute('rx', '3'); btn.setAttribute('ry', '3');
+          btn.setAttribute('fill', 'none');
+          btn.setAttribute('stroke', markerColor);
+          btn.setAttribute('stroke-width', '1');
+          btn.setAttribute('pointer-events', 'none');
+          g.appendChild(btn);
+          const btnTxt = document.createElementNS(SVGNS, 'text');
+          btnTxt.setAttribute('x', btnX + DLG_BTN_W / 2);
+          btnTxt.setAttribute('y', btnY + DLG_BTN_H - 4);
+          btnTxt.setAttribute('text-anchor', 'middle');
+          btnTxt.setAttribute('fill', markerColor);
+          btnTxt.setAttribute('font-family', 'sans-serif');
+          btnTxt.setAttribute('font-size', '9.5');
+          btnTxt.setAttribute('font-weight', '700');
+          btnTxt.setAttribute('pointer-events', 'none');
+          btnTxt.textContent = 'Edit';
+          g.appendChild(btnTxt);
         });
         if (moreLine) {
           const more = document.createElementNS(SVGNS, 'text');
@@ -1338,6 +1378,13 @@
       // Remember a press on a dialogue row; it fires on mouseup if the pointer didn't move.
       const pc = screenToContent(ev.clientX, ev.clientY);
       const pressNode = findNodeAt(pc.x, pc.y);
+      // "Edit" button: open the dialogue in the right panel right away, and skip node dragging.
+      const editRow = pressNode ? dialogueEditAt(pressNode, pc.x, pc.y) : null;
+      if (editRow && window.DescentForgeFlow && typeof window.DescentForgeFlow.onDialogueSelect === 'function') {
+        state.dlgPress = null;
+        window.DescentForgeFlow.onDialogueSelect(editRow.id);
+        return;
+      }
       const pressRow = pressNode ? dialogueRowAt(pressNode, pc.x, pc.y) : null;
       state.dlgPress = pressRow ? { row: pressRow, sx: ev.clientX, sy: ev.clientY } : null;
       
