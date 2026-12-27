@@ -59,7 +59,9 @@
   const DLG_TEXT_FONT = '11.5px sans-serif';              // "Edit" button beside each dialogue row
   const DLG_BTN_H = 14;
   let DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
-  let NODE_H = HEAD_H + DLG_SECTION_H;   // whole card, now taller to hold dialogue
+  const REWARD_H = 80;               // reward strip: gold/XP row + skill row
+  const REWARD_IMG_DIR = '../img/heros/';
+  let NODE_H = HEAD_H + DLG_SECTION_H + REWARD_H;   // whole card, now taller to hold dialogue
   // Wider spacing between nodes so the bezier arrows between them have
   // room to read clearly instead of bunching up edge-to-edge.
   const COL_SPACING = 110;
@@ -254,7 +256,60 @@
       const most = Math.max(0, ...(camp.nodes || []).map(n => dialoguesFor(n).length));
       DLG_MAX_ROWS = Math.max(1, most);
       DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
-      NODE_H = HEAD_H + DLG_SECTION_H;
+      NODE_H = HEAD_H + DLG_SECTION_H + REWARD_H;
+    }
+
+    // ---- rewards strip: gold / XP / skill thumbnails along the bottom of the card ----
+    const SKILL_RE = /^SKILL_([A-Z]+)_(\d+)$/;
+    const HERO_FILE = { BRYNN: 'Brynn', SYRUS: 'Syrus', GALADEN: 'Galaden', VAERIX: 'Vaerix', KEHLI: 'Kehli', CHANCE: 'Chance' };
+
+    function drawRewards(g, node) {
+      const rw = node.raw.rewards || {};
+      const SVGNS = 'http://www.w3.org/2000/svg';
+      const y0 = HEAD_H + DLG_SECTION_H + 6;
+      const el = (name, attrs) => {
+        const e = document.createElementNS(SVGNS, name);
+        Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+        e.setAttribute('pointer-events', 'none');
+        g.appendChild(e);
+        return e;
+      };
+      const label = (str, x, y) => el('text', {
+        x, y, fill: '#f4efe4', 'font-family': 'sans-serif', 'font-size': '11', 'font-weight': '700'
+      }).textContent = str;
+
+      // row 1: gold and XP
+      let x = 16;
+      if (rw.gold) {
+        el('image', { href: REWARD_IMG_DIR + 'gold.jpeg', x, y: y0, width: 28, height: 28, preserveAspectRatio: 'xMidYMid slice' });
+        label(String(rw.gold), x + 33, y0 + 19);
+        x += 72;
+      }
+      if (rw.xp) {
+        el('image', { href: REWARD_IMG_DIR + 'XP.jpeg', x, y: y0, width: 28, height: 28, preserveAspectRatio: 'xMidYMid slice' });
+        label(String(rw.xp), x + 33, y0 + 19);
+      }
+
+      // row 2: one hero thumbnail per skill, with the skill number overlaid
+      const skills = Array.isArray(rw.skills) ? rw.skills : [];
+      const SIZE = 28, STEP = 34, MAX = 5, rowY = y0 + 36;
+      skills.slice(0, MAX).forEach((sid, i) => {
+        const m = SKILL_RE.exec(String(sid));
+        const sx = 16 + i * STEP;
+        const file = m ? (HERO_FILE[m[1]] || m[1]) : null;
+        if (file) el('image', { href: REWARD_IMG_DIR + file + '.jpeg', x: sx, y: rowY, width: SIZE, height: SIZE, preserveAspectRatio: 'xMidYMid slice' });
+        else el('rect', { x: sx, y: rowY, width: SIZE, height: SIZE, fill: '#333' });
+        el('rect', { x: sx, y: rowY, width: SIZE, height: SIZE, fill: 'none', stroke: '#c9b99a', 'stroke-width': '1' });
+        // number badge on the thumbnail's bottom-right corner
+        el('circle', { cx: sx + SIZE - 6, cy: rowY + SIZE - 6, r: 8, fill: '#1b1d24', stroke: '#c9b99a', 'stroke-width': '1' });
+        el('text', {
+          x: sx + SIZE - 6, y: rowY + SIZE - 2.5, 'text-anchor': 'middle',
+          fill: '#f4efe4', 'font-family': 'sans-serif', 'font-size': '10', 'font-weight': '700'
+        }).textContent = m ? m[2] : '?';
+      });
+      if (skills.length > MAX) {
+        label('+' + (skills.length - MAX), 16 + MAX * STEP, rowY + 19);
+      }
     }
 
     function getSubtitle(raw) {
@@ -1382,6 +1437,8 @@
           more.textContent = '+' + (dlgRows.length - shownRows) + ' more';
           g.appendChild(more);
         }
+
+        drawRewards(g, node);
 
         // connection handle (right-mid edge): click to edit, drag onto
         // another node to add a connection to it.
