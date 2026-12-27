@@ -53,7 +53,7 @@
   const NODE_W = 220;
   const HEAD_H = 76;                 // title area (the old whole-card height)
   const DLG_MAX_ROWS = 3;            // dialogue rows shown on a card before "+N more"
-  const DLG_ROW_H = 20;
+  const DLG_ROW_H = 48;              // one entry: label line + up to 2 wrapped title lines
   const DLG_HEADER_H = 18;
   const DLG_BTN_W = 40;              // dedicated right-hand column for the Edit button
   const DLG_TEXT_FONT = '11.5px sans-serif';              // "Edit" button beside each dialogue row
@@ -230,6 +230,23 @@
       let s = str;
       while (s.length > 1 && textWidth(s + '\u2026', font) > maxPx) s = s.slice(0, -1);
       return s + '\u2026';
+    }
+    // Word-wrap str into at most maxLines lines of maxPx; the last line gets an ellipsis if more is left.
+    function wrapText(str, maxPx, font, maxLines) {
+      const words = str.split(/\s+/).filter(Boolean);
+      let lines = [];
+      let cur = '';
+      for (const w of words) {
+        const test = cur ? cur + ' ' + w : w;
+        if (textWidth(test, font) <= maxPx) { cur = test; }
+        else { if (cur) lines.push(cur); cur = w; }
+      }
+      if (cur) lines.push(cur);
+      if (lines.length > maxLines) {
+        const rest = lines.slice(maxLines - 1).join(' ');
+        lines = lines.slice(0, maxLines - 1).concat([rest]);
+      }
+      return lines.map(l => fitText(l, maxPx, font));
     }
 
     function getSubtitle(raw) {
@@ -1256,25 +1273,40 @@
 
         const moreLine = dlgRows.length > DLG_MAX_ROWS;
         const shownRows = moreLine ? DLG_MAX_ROWS - 1 : DLG_MAX_ROWS;
+        const LABELS = { arrive: 'ARRIVE', travel: 'TRAVEL', complete: 'COMPLETE', then: 'THEN' };
         dlgRows.slice(0, shownRows).forEach((row, i) => {
-          const t = document.createElementNS(SVGNS, 'text');
-          t.setAttribute('x', 16 + row.depth * 12);
-          t.setAttribute('y', HEAD_H + DLG_HEADER_H + i * DLG_ROW_H + 14);
-          t.setAttribute('fill', row.depth ? SUBTITLE_COLOR : '#f4f6fa');
-          t.setAttribute('font-family', 'sans-serif');
-          t.setAttribute('font-size', '11.5');
-          t.setAttribute('pointer-events', 'none');
-          const prefix = row.depth ? '\u21B3 ' : '';
-          const head = prefix + row.label + ': ';
-          // fit label + title into the text column, left of the Edit column
+          const slotY = HEAD_H + DLG_HEADER_H + i * DLG_ROW_H;
           const textX = 16 + row.depth * 12;
           const textMax = (NODE_W - DLG_BTN_W - 6 - 8) - textX;
-          t.textContent = fitText(head + row.title, textMax, DLG_TEXT_FONT);
-          g.appendChild(t);
 
-          // "Edit" button on the right of the row: opens this dialogue in the right panel
+          // line 1: which trigger this is (ARRIVE / TRAVEL / COMPLETE / THEN)
+          const lbl = document.createElementNS(SVGNS, 'text');
+          lbl.setAttribute('x', textX);
+          lbl.setAttribute('y', slotY + 11);
+          lbl.setAttribute('fill', row.depth ? SUBTITLE_COLOR : markerColor);
+          lbl.setAttribute('font-family', 'sans-serif');
+          lbl.setAttribute('font-size', '9.5');
+          lbl.setAttribute('font-weight', '700');
+          lbl.setAttribute('pointer-events', 'none');
+          lbl.textContent = (row.depth ? '\u21B3 ' : '') + (LABELS[row.label] || row.label.toUpperCase());
+          g.appendChild(lbl);
+
+          // lines 2-3: the dialogue title, wrapped
+          wrapText(row.title, textMax, DLG_TEXT_FONT, 2).forEach((line, li) => {
+            const tl = document.createElementNS(SVGNS, 'text');
+            tl.setAttribute('x', textX);
+            tl.setAttribute('y', slotY + 26 + li * 15);
+            tl.setAttribute('fill', row.depth ? SUBTITLE_COLOR : '#f4f6fa');
+            tl.setAttribute('font-family', 'sans-serif');
+            tl.setAttribute('font-size', '11.5');
+            tl.setAttribute('pointer-events', 'none');
+            tl.textContent = line;
+            g.appendChild(tl);
+          });
+
+          // "Edit" button, in its own right-hand column, level with the label line
           const btnX = NODE_W - DLG_BTN_W - 6;
-          const btnY = HEAD_H + DLG_HEADER_H + i * DLG_ROW_H + 3;
+          const btnY = slotY + 1;
           const btn = document.createElementNS(SVGNS, 'rect');
           btn.setAttribute('x', btnX); btn.setAttribute('y', btnY);
           btn.setAttribute('width', DLG_BTN_W); btn.setAttribute('height', DLG_BTN_H);
