@@ -302,12 +302,15 @@
         if (file) el('image', { href: REWARD_IMG_DIR + file + '.jpeg', x: sx, y: rowY, width: SIZE, height: SIZE, preserveAspectRatio: 'xMidYMid slice' });
         else el('rect', { x: sx, y: rowY, width: SIZE, height: SIZE, fill: '#333' });
         el('rect', { x: sx, y: rowY, width: SIZE, height: SIZE, fill: 'none', stroke: '#c9b99a', 'stroke-width': '1' });
-        // number badge on the thumbnail's bottom-right corner
-        el('circle', { cx: sx + SIZE - 6, cy: rowY + SIZE - 6, r: 8, fill: '#1b1d24', stroke: '#c9b99a', 'stroke-width': '1' });
+        // "#5" tag across the bottom of the thumbnail, so it reads as a skill number
+        const tag = m ? '#' + m[2] : '#?';
+        const tagW = 6 + tag.length * 6;
+        el('rect', { x: sx + SIZE - tagW + 2, y: rowY + SIZE - 12, width: tagW, height: 12, rx: 3, ry: 3,
+          fill: '#1b1d24', stroke: '#e0b060', 'stroke-width': '0.8' });
         el('text', {
-          x: sx + SIZE - 6, y: rowY + SIZE - 2.5, 'text-anchor': 'middle',
-          fill: '#f4efe4', 'font-family': 'sans-serif', 'font-size': '10', 'font-weight': '700'
-        }).textContent = m ? m[2] : '?';
+          x: sx + SIZE - tagW / 2 + 2, y: rowY + SIZE - 3, 'text-anchor': 'middle',
+          fill: '#ffd98a', 'font-family': 'sans-serif', 'font-size': '9', 'font-weight': '700'
+        }).textContent = tag;
       });
       if (skills.length > MAX) {
         label('+' + (skills.length - MAX), 16 + MAX * STEP, rowY + 19);
