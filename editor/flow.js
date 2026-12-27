@@ -53,7 +53,7 @@
   const NODE_W = 220;
   const HEAD_H = 76;                 // title area (the old whole-card height)
   let DLG_MAX_ROWS = 1;            // set from the busiest node in updateDlgSize()            // dialogue rows shown on a card before "+N more"
-  const DLG_ROW_H = 48;              // one entry: label line + up to 2 wrapped title lines
+  const DLG_ROW_H = 64;              // one entry: label, up to 2 title lines, identifier              // one entry: label line + up to 2 wrapped title lines
   const DLG_HEADER_H = 18;
   const DLG_BTN_W = 40;              // dedicated right-hand column for the Edit button
   const DLG_TEXT_FONT = '11.5px sans-serif';              // "Edit" button beside each dialogue row
@@ -1314,6 +1314,17 @@
             tl.textContent = line;
             g.appendChild(tl);
           });
+
+          // identifier in lighter text under the description
+          const idTxt = document.createElementNS(SVGNS, 'text');
+          idTxt.setAttribute('x', textX);
+          idTxt.setAttribute('y', slotY + 56);
+          idTxt.setAttribute('fill', SUBTITLE_COLOR);
+          idTxt.setAttribute('font-family', 'sans-serif');
+          idTxt.setAttribute('font-size', '9.5');
+          idTxt.setAttribute('pointer-events', 'none');
+          idTxt.textContent = fitText(row.id, textMax, '9.5px sans-serif');
+          g.appendChild(idTxt);
 
           // "Edit" button, in its own right-hand column, level with the label line
           const btnX = NODE_W - DLG_BTN_W - 6;
