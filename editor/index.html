@@ -2930,7 +2930,7 @@ function draw(){
       const fs=document.getElementById('flowStage');
       if(fs){ fs.style.display='block'; fs.style.width=stage.clientWidth+'px'; fs.style.height=stage.clientHeight+'px'; }
       if(typeof DescentForgeFlow!=='undefined'){
-        DescentForgeFlow.onNodeSelect = flowNodeSelected;
+        DescentForgeFlow.onNodeSelect = flowNodeSelected; DescentForgeFlow.onDialogueSelect = flowDialogueSelected;
         DescentForgeFlow.render(fs);
         updateFlowInfo();
       }
@@ -12665,6 +12665,10 @@ sanearEscenario=function(s){
 // Cuando se hace clic en un nodo del diagrama de flujo (dentro del mapa de
 // campaña), se selecciona el equivalente en camp.nodes y se muestra su ficha
 // en el panel derecho (Propiedades).
+function flowDialogueSelected(id){
+  const i = camp.dialogues.findIndex(d=>d.id===id);
+  if(i>=0){ selDlg=i; selNode=null; rtab='sel'; syncTabs(); renderPalette(); renderRight(); }
+}
 function flowNodeSelected(raw, node){
   const i = camp.nodes.indexOf(raw);
   if(i>=0){ selNode = i; selDlg = null; ctab = 'nodes'; renderRight(); }
@@ -12693,7 +12697,7 @@ function setCampView(view){
         fs.style.height=stage.clientHeight+'px';
         // Render flow chart into the flowStage element
         if(typeof DescentForgeFlow!=='undefined'){
-          DescentForgeFlow.onNodeSelect = flowNodeSelected;
+          DescentForgeFlow.onNodeSelect = flowNodeSelected; DescentForgeFlow.onDialogueSelect = flowDialogueSelected;
           // Only render if there are nodes to display
           if(camp && camp.nodes && camp.nodes.length > 0){
             // Render into flowStage, but also make nodes available in the main editor
@@ -12807,7 +12811,7 @@ function setMode(m){
     // Also show the campTopBar container in campaign mode
     const ctbar=document.getElementById('campTopBar');
     if(ctbar) ctbar.style.display='';
-    if(typeof DescentForgeFlow!=='undefined') DescentForgeFlow.onNodeSelect = flowNodeSelected;
+    if(typeof DescentForgeFlow!=='undefined'){ DescentForgeFlow.onNodeSelect = flowNodeSelected; DescentForgeFlow.onDialogueSelect = flowDialogueSelected; }
     if(campView==='flow') updateFlowInfo();
   } else {
     const bmap=document.getElementById('btnCampMap');

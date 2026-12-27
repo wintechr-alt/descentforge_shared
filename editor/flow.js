@@ -51,7 +51,12 @@
 
   // ---------- Constants ----------
   const NODE_W = 220;
-  const NODE_H = 76;
+  const HEAD_H = 76;                 // title area (the old whole-card height)
+  const DLG_MAX_ROWS = 3;            // dialogue rows shown on a card before "+N more"
+  const DLG_ROW_H = 20;
+  const DLG_HEADER_H = 18;
+  const DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
+  const NODE_H = HEAD_H + DLG_SECTION_H;   // whole card, now taller to hold dialogue
   // Wider spacing between nodes so the bezier arrows between them have
   // room to read clearly instead of bunching up edge-to-edge.
   const COL_SPACING = 110;
@@ -165,6 +170,35 @@
       if (Array.isArray(raw.afterNodes)) { raw.afterNodes = ids; return; }
       if (!raw.spawn) raw.spawn = {};
       raw.spawn.afterNodes = ids;
+    }
+
+    // Dialogues attached to a node: onArrive / onTravel / onComplete, then the
+    // linked chain of each one's `next`, indented under its parent.
+    function dialoguesFor(raw) {
+      const byId = new Map((camp.dialogues || []).map(d => [d.id, d]));
+      const rows = [];
+      const seen = new Set();
+      const walk = (id, label, depth) => {
+        if (!id || seen.has(id) || !byId.has(id)) return;
+        seen.add(id);
+        const d = byId.get(id);
+        rows.push({ id, label, depth, title: d.title || d.id });
+        walk(d.next, 'then', depth + 1);
+      };
+      [['arrive', raw.onArrive], ['travel', raw.onTravel], ['complete', raw.onComplete]]
+        .forEach(([label, id]) => walk(id, label, 0));
+      return rows;
+    }
+
+    // Which dialogue row (if any) is under content-space point (x, y)?
+    function dialogueRowAt(node, x, y) {
+      const lx = x - node.x, ly = y - node.y;
+      if (lx < 0 || lx > NODE_W || ly < HEAD_H + DLG_HEADER_H || ly > NODE_H) return null;
+      const rows = dialoguesFor(node.raw);
+      const shown = rows.length > DLG_MAX_ROWS ? DLG_MAX_ROWS - 1 : DLG_MAX_ROWS;
+      const i = Math.floor((ly - HEAD_H - DLG_HEADER_H) / DLG_ROW_H);
+      if (i < 0 || i >= shown) return null;   // the "+N more" line is not clickable yet
+      return rows[i] || null;
     }
 
     function getSubtitle(raw) {
@@ -994,8 +1028,8 @@
     // target node's left edge, matching the reference art.
     function linkEndpoints(from, to) {
       return {
-        c1: { x: from.x + NODE_W, y: from.y + NODE_H / 2 },
-        c2: { x: to.x, y: to.y + NODE_H / 2 }
+        c1: { x: from.x + NODE_W, y: from.y + HEAD_H / 2 },
+        c2: { x: to.x, y: to.y + HEAD_H / 2 }
       };
     }
 
@@ -1028,7 +1062,7 @@
     function drawLinkDragPreview() {
       if (!state.isLinkDragging || !state.linkFromNode || !state.linkDragMoved) return;
       const from = state.linkFromNode;
-      const c1 = { x: from.x + NODE_W, y: from.y + NODE_H / 2 };
+      const c1 = { x: from.x + NODE_W, y: from.y + HEAD_H / 2 };
       const c2 = { x: state.linkCurX, y: state.linkCurY };
       const dx = c2.x - c1.x;
       const cp1x = c1.x + Math.max(dx * 0.5, 40);
@@ -1157,11 +1191,68 @@
           g.appendChild(tSub);
         }
 
+        // ---- dialogue section along the bottom of the card ----
+        const dlgRows = dialoguesFor(node.raw);
+        const SVGNS = 'http://www.w3.org/2000/svg';
+        const sep = document.createElementNS(SVGNS, 'line');
+        sep.setAttribute('x1', 12); sep.setAttribute('x2', NODE_W - 12);
+        sep.setAttribute('y1', HEAD_H); sep.setAttribute('y2', HEAD_H);
+        sep.setAttribute('stroke', borderColor);
+        sep.setAttribute('stroke-opacity', '0.35');
+        sep.setAttribute('pointer-events', 'none');
+        g.appendChild(sep);
+
+        const hdr = document.createElementNS(SVGNS, 'text');
+        hdr.setAttribute('x', 16); hdr.setAttribute('y', HEAD_H + 13);
+        hdr.setAttribute('fill', SUBTITLE_COLOR);
+        hdr.setAttribute('font-family', 'sans-serif');
+        hdr.setAttribute('font-size', '10');
+        hdr.setAttribute('font-weight', '700');
+        hdr.setAttribute('pointer-events', 'none');
+        hdr.textContent = 'DIALOGUE';
+        g.appendChild(hdr);
+
+        if (!dlgRows.length) {
+          const none = document.createElementNS(SVGNS, 'text');
+          none.setAttribute('x', 16); none.setAttribute('y', HEAD_H + DLG_HEADER_H + 14);
+          none.setAttribute('fill', SUBTITLE_COLOR);
+          none.setAttribute('font-family', 'sans-serif');
+          none.setAttribute('font-size', '11');
+          none.setAttribute('pointer-events', 'none');
+          none.textContent = 'no dialogue linked';
+          g.appendChild(none);
+        }
+
+        const moreLine = dlgRows.length > DLG_MAX_ROWS;
+        const shownRows = moreLine ? DLG_MAX_ROWS - 1 : DLG_MAX_ROWS;
+        dlgRows.slice(0, shownRows).forEach((row, i) => {
+          const t = document.createElementNS(SVGNS, 'text');
+          t.setAttribute('x', 16 + row.depth * 12);
+          t.setAttribute('y', HEAD_H + DLG_HEADER_H + i * DLG_ROW_H + 14);
+          t.setAttribute('fill', row.depth ? SUBTITLE_COLOR : '#f4f6fa');
+          t.setAttribute('font-family', 'sans-serif');
+          t.setAttribute('font-size', '11.5');
+          t.setAttribute('pointer-events', 'none');
+          t.textContent = (row.depth ? '\u21B3 ' : '') + row.label + ': ' + truncate(row.title, 22);
+          g.appendChild(t);
+        });
+        if (moreLine) {
+          const more = document.createElementNS(SVGNS, 'text');
+          more.setAttribute('x', 16);
+          more.setAttribute('y', HEAD_H + DLG_HEADER_H + shownRows * DLG_ROW_H + 14);
+          more.setAttribute('fill', SUBTITLE_COLOR);
+          more.setAttribute('font-family', 'sans-serif');
+          more.setAttribute('font-size', '11');
+          more.setAttribute('pointer-events', 'none');
+          more.textContent = '+' + (dlgRows.length - shownRows) + ' more';
+          g.appendChild(more);
+        }
+
         // connection handle (right-mid edge): click to edit, drag onto
         // another node to add a connection to it.
         const handle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
         handle.setAttribute('cx', NODE_W);
-        handle.setAttribute('cy', NODE_H / 2);
+        handle.setAttribute('cy', HEAD_H / 2);
         handle.setAttribute('r', HANDLE_R);
         handle.setAttribute('fill', markerColor);
         handle.setAttribute('stroke', CARD_BG);
@@ -1218,7 +1309,7 @@
       for (let i = state.nodes.length - 1; i >= 0; i--) {
         const n = state.nodes[i];
         const cx = n.x + NODE_W;
-        const cy = n.y + NODE_H / 2;
+        const cy = n.y + HEAD_H / 2;
         const dx = x - cx, dy = y - cy;
         if (dx * dx + dy * dy <= HANDLE_HIT_R * HANDLE_HIT_R) return n;
       }
@@ -1243,6 +1334,12 @@
     // ---------- Interaction ----------
     function onLeftMouseDown(ev) {
       if (ev.button !== 0) return;
+
+      // Remember a press on a dialogue row; it fires on mouseup if the pointer didn't move.
+      const pc = screenToContent(ev.clientX, ev.clientY);
+      const pressNode = findNodeAt(pc.x, pc.y);
+      const pressRow = pressNode ? dialogueRowAt(pressNode, pc.x, pc.y) : null;
+      state.dlgPress = pressRow ? { row: pressRow, sx: ev.clientX, sy: ev.clientY } : null;
       
       // Mode-based blocking: when in campaign flow mode, prevent clicks
       // from registering in the SME beneath the flow chart. This mirrors
@@ -1377,7 +1474,15 @@
       }
     }
 
-    function onMouseUp() {
+    function onMouseUp(ev) {
+      if (state.dlgPress) {
+        const p = state.dlgPress;
+        state.dlgPress = null;
+        if (ev && Math.hypot(ev.clientX - p.sx, ev.clientY - p.sy) < 4 &&
+            window.DescentForgeFlow && typeof window.DescentForgeFlow.onDialogueSelect === 'function') {
+          window.DescentForgeFlow.onDialogueSelect(p.row.id);
+        }
+      }
       if (state.isLinkDragging) {
         const fromNode = state.linkFromNode;
         const moved = state.linkDragMoved;
@@ -1468,7 +1573,9 @@
       closeSelection: function(){ state.selectedId = null; render(flowEl); },
       // Fired when a node is clicked in the chart. Receives (raw, node).
       // The host page (e.g. Campaign mode's right Properties box) owns editing.
-      onNodeSelect: null
+      onNodeSelect: null,
+      // Fired when a dialogue row on a node card is clicked. Receives the dialogue id.
+      onDialogueSelect: null
     };
   }
 })();
