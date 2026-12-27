@@ -1108,22 +1108,31 @@
         const from = state.nodes.find(n => n.id === link.from);
         const to = state.nodes.find(n => n.id === link.to);
         if (!from || !to) return;
-        const { c1, c2 } = linkEndpoints(from, to);
-        const dx = c2.x - c1.x;
+        // The curve stops at the BASE of a separate arrowhead just outside the
+        // target node, and enters that base horizontally (perpendicular to the edge).
+        const ARROW_L = 14, ARROW_HALF = 6;
+        const { c1 } = linkEndpoints(from, to);
+        const endX = to.x - ARROW_L;
+        const y = to.y + HEAD_H / 2;
+        const dx = endX - c1.x;
         const cp1x = c1.x + Math.max(dx * 0.5, 40);
-        const cp1y = c1.y;
-        const cp2x = c2.x - Math.max(dx * 0.5, 40);
-        const cp2y = c2.y;
-        const d = `M ${c1.x} ${c1.y} C ${cp1x} ${cp1y} ${cp2x} ${cp2y} ${c2.x} ${c2.y}`;
+        const cp2x = endX - Math.max(dx * 0.5, 40);
+        const d = `M ${c1.x} ${c1.y} C ${cp1x} ${c1.y} ${cp2x} ${y} ${endX} ${y}`;
 
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', d);
         path.setAttribute('fill', 'none');
         path.setAttribute('stroke', LINK_COLOR);
         path.setAttribute('stroke-width', '2.25');
-        path.setAttribute('marker-end', 'url(#flowArrow)');
         path.setAttribute('pointer-events', 'none');
         content.appendChild(path);
+
+        const head = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        head.setAttribute('points',
+          `${endX},${y - ARROW_HALF} ${to.x},${y} ${endX},${y + ARROW_HALF}`);
+        head.setAttribute('fill', LINK_COLOR);
+        head.setAttribute('pointer-events', 'none');
+        content.appendChild(head);
       });
     }
 
@@ -1314,7 +1323,8 @@
           g.appendChild(lbl);
 
           // lines 2-3: the dialogue title, wrapped
-          wrapText(row.title, textMax, DLG_TEXT_FONT, 2).forEach((line, li) => {
+          const titleLines = wrapText(row.title, textMax, DLG_TEXT_FONT, 2);
+          titleLines.forEach((line, li) => {
             const tl = document.createElementNS(SVGNS, 'text');
             tl.setAttribute('x', textX);
             tl.setAttribute('y', slotY + 26 + li * 15);
@@ -1329,7 +1339,7 @@
           // identifier in lighter text under the description
           const idTxt = document.createElementNS(SVGNS, 'text');
           idTxt.setAttribute('x', textX);
-          idTxt.setAttribute('y', slotY + 56);
+          idTxt.setAttribute('y', slotY + 26 + (titleLines.length - 1) * 15 + 15);
           idTxt.setAttribute('fill', SUBTITLE_COLOR);
           idTxt.setAttribute('font-family', 'sans-serif');
           idTxt.setAttribute('font-size', '9.5');
