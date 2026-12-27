@@ -55,7 +55,7 @@
   const DLG_MAX_ROWS = 3;            // dialogue rows shown on a card before "+N more"
   const DLG_ROW_H = 20;
   const DLG_HEADER_H = 18;
-  const DLG_BTN_W = 36;              // "Edit" button beside each dialogue row
+  const DLG_BTN_W = 28;              // "Edit" button beside each dialogue row
   const DLG_BTN_H = 14;
   const DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
   const NODE_H = HEAD_H + DLG_SECTION_H;   // whole card, now taller to hold dialogue
@@ -206,7 +206,7 @@
     // Which dialogue row's "Edit" button (if any) is under content-space point (x, y)?
     function dialogueEditAt(node, x, y) {
       const lx = x - node.x, ly = y - node.y;
-      const bx = NODE_W - DLG_BTN_W - 8;
+      const bx = NODE_W - DLG_BTN_W - 6;
       if (lx < bx || lx > bx + DLG_BTN_W) return null;
       const rows = dialoguesFor(node.raw);
       const shown = rows.length > DLG_MAX_ROWS ? DLG_MAX_ROWS - 1 : DLG_MAX_ROWS;
@@ -1249,11 +1249,15 @@
           t.setAttribute('font-family', 'sans-serif');
           t.setAttribute('font-size', '11.5');
           t.setAttribute('pointer-events', 'none');
-          t.textContent = (row.depth ? '\u21B3 ' : '') + row.label + ': ' + truncate(row.title, 22);
+          const prefix = row.depth ? '\u21B3 ' : '';
+          const head = prefix + row.label + ': ';
+          // keep the title clear of the Edit button: about 170px of text room at 11.5px
+          const roomChars = Math.floor((NODE_W - DLG_BTN_W - 12 - (16 + row.depth * 12)) / 6.4);
+          t.textContent = head + truncate(row.title, Math.max(4, roomChars - head.length));
           g.appendChild(t);
 
           // "Edit" button on the right of the row: opens this dialogue in the right panel
-          const btnX = NODE_W - DLG_BTN_W - 8;
+          const btnX = NODE_W - DLG_BTN_W - 6;
           const btnY = HEAD_H + DLG_HEADER_H + i * DLG_ROW_H + 3;
           const btn = document.createElementNS(SVGNS, 'rect');
           btn.setAttribute('x', btnX); btn.setAttribute('y', btnY);
@@ -1270,7 +1274,7 @@
           btnTxt.setAttribute('text-anchor', 'middle');
           btnTxt.setAttribute('fill', markerColor);
           btnTxt.setAttribute('font-family', 'sans-serif');
-          btnTxt.setAttribute('font-size', '9.5');
+          btnTxt.setAttribute('font-size', '9');
           btnTxt.setAttribute('font-weight', '700');
           btnTxt.setAttribute('pointer-events', 'none');
           btnTxt.textContent = 'Edit';
