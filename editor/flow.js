@@ -411,6 +411,8 @@
         });
         const primaryRow = rowOf.get(primary) ?? 0;
         if (!rowClaimed.has(primary)) { rowOf.set(id, primaryRow); rowClaimed.add(primary); }
+        // City events stay on the backbone row of the node they follow, next to the main quests
+        else if (getMarker(mainNodes.find(n => n.id === id).raw) === 'city') { rowOf.set(id, primaryRow); }
         else { rowOf.set(id, nextFreeRow++); }
       });
 
