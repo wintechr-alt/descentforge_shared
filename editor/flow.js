@@ -292,7 +292,9 @@
 
       // row 2: one hero thumbnail per skill, with the skill number overlaid
       const skills = Array.isArray(rw.skills) ? rw.skills : [];
-      const SIZE = 28, STEP = 34, MAX = 5, rowY = y0 + 36;
+      // six thumbnails across the card's width
+      const MAX = 6, rowY = y0 + 36;
+      const STEP = Math.floor((NODE_W - 24) / MAX), SIZE = Math.min(28, STEP - 4);
       skills.slice(0, MAX).forEach((sid, i) => {
         const m = SKILL_RE.exec(String(sid));
         const sx = 16 + i * STEP;
