@@ -992,6 +992,7 @@
       drawNodes();
 
       svg.appendChild(content);
+      addZoomControls();
       flowEl.appendChild(svg);
 
       // Center content in the viewport ONCE, the first time there's
@@ -1012,6 +1013,7 @@
       // there for why.
       svg.style.touchAction = 'none';   // let a finger drag nodes/pan instead of scrolling the page
       svg.addEventListener('pointerdown', onLeftMouseDown, { passive: false });
+      svg.addEventListener('pointerdown', onPinchPointerDown);
       svg.addEventListener('wheel', onWheel, { passive: false });
 
       console.log('[Flow.js] Rendered', state.nodes.length, 'nodes,', state.links.length, 'links');
@@ -1662,20 +1664,59 @@
       state.isPanning = false;
     }
 
-    function onWheel(ev) {
-      ev.preventDefault();
-      const delta = Math.sign(ev.deltaY);
-      const step = 0.1;
-      let newZoom = state.zoom - delta * step;
+    // Zoom to newZoom while keeping the content under (clientX, clientY) fixed on screen.
+    function zoomAt(clientX, clientY, newZoom) {
       newZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newZoom));
       if (newZoom === state.zoom) return;
-      const p = screenToContent(ev.clientX, ev.clientY);
-      // zoom toward mouse cursor: keep p fixed in content space
+      const p = screenToContent(clientX, clientY);
       state.panX = p.x * state.zoom - p.x * newZoom + state.panX;
       state.panY = p.y * state.zoom - p.y * newZoom + state.panY;
       state.zoom = newZoom;
       clampPan();
       updateTransform();
+    }
+
+    function onWheel(ev) {
+      ev.preventDefault();
+      const delta = Math.sign(ev.deltaY);
+      zoomAt(ev.clientX, ev.clientY, state.zoom - delta * 0.1);
+    }
+
+    // Zoom +/- buttons, drawn in the bottom-right corner of the chart.
+    // They zoom about the centre of the view and never start a pan.
+    function addZoomControls() {
+      const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
+      const SVGNS = 'http://www.w3.org/2000/svg';
+      const group = document.createElementNS(SVGNS, 'g');
+      const size = 40, gap = 8;
+      const x = W - size - 12;
+      const buttons = [['+', 1.25], ['\u2212', 1 / 1.25]];
+      buttons.forEach(([label, factor], i) => {
+        const y = H - (size * 2 + gap) - 12 + i * (size + gap);
+        const rect = document.createElementNS(SVGNS, 'rect');
+        rect.setAttribute('x', x); rect.setAttribute('y', y);
+        rect.setAttribute('width', size); rect.setAttribute('height', size);
+        rect.setAttribute('rx', '8'); rect.setAttribute('ry', '8');
+        rect.setAttribute('fill', '#3a342c'); rect.setAttribute('stroke', '#c9b99a');
+        rect.setAttribute('stroke-width', '1'); rect.setAttribute('opacity', '0.92');
+        rect.style.cursor = 'pointer';
+        const txt = document.createElementNS(SVGNS, 'text');
+        txt.setAttribute('x', x + size / 2); txt.setAttribute('y', y + size / 2 + 8);
+        txt.setAttribute('text-anchor', 'middle');
+        txt.setAttribute('font-family', 'sans-serif'); txt.setAttribute('font-size', '24');
+        txt.setAttribute('fill', '#f4efe4'); txt.setAttribute('pointer-events', 'none');
+        txt.textContent = label;
+        const press = e => {
+          e.stopPropagation();
+          e.preventDefault();
+          const r = svg.getBoundingClientRect();
+          zoomAt(r.left + r.width / 2, r.top + r.height / 2, state.zoom * factor);
+        };
+        rect.addEventListener('pointerdown', press);
+        group.appendChild(rect);
+        group.appendChild(txt);
+      });
+      svg.appendChild(group);
     }
 
     // Bind the continuation/end of a drag or pan to the window, not the
@@ -1685,7 +1726,49 @@
     // looks like it "sticks" or glitches. Binding here, once, also avoids
     // piling up duplicate handlers — render() recreates the <svg> (and its
     // own listeners) on every call, but this runs only a single time.
+    // ---- two-finger pinch zoom ----
+    const activePointers = new Map();   // pointerId -> {x, y}
+    let pinch = null;                   // {dist, zoom} while two fingers are down
+
+    function pinchMetrics() {
+      const [a, b] = [...activePointers.values()];
+      return {
+        dist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+        mx: (a.x + b.x) / 2,
+        my: (a.y + b.y) / 2
+      };
+    }
+
+    function onPinchPointerDown(ev) {
+      activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (activePointers.size === 2) {
+        // second finger: cancel any pan/drag started by the first
+        state.isPanning = false;
+        state.dragNode = null;
+        state.isLinkDragging = false;
+        state.dlgPress = null;
+        pinch = { ...pinchMetrics(), zoom: state.zoom };
+      }
+    }
+
+    function onPinchPointerMove(ev) {
+      if (!activePointers.has(ev.pointerId)) return;
+      activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (activePointers.size === 2 && pinch) {
+        const m = pinchMetrics();
+        zoomAt(m.mx, m.my, pinch.zoom * (m.dist / pinch.dist));
+      }
+    }
+
+    function onPinchPointerEnd(ev) {
+      activePointers.delete(ev.pointerId);
+      if (activePointers.size < 2) pinch = null;
+    }
+
     function setupGlobalDragListeners() {
+      window.addEventListener('pointermove', onPinchPointerMove, { passive: false });
+      window.addEventListener('pointerup', onPinchPointerEnd);
+      window.addEventListener('pointercancel', onPinchPointerEnd);
       window.addEventListener('pointermove', onMouseMove, { passive: false });
       window.addEventListener('pointerup', onMouseUp, { passive: false });
       window.addEventListener('pointercancel', onMouseUp, { passive: false });
