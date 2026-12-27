@@ -497,8 +497,11 @@
             const dy = Math.abs(nodes[i].y - nodes[j].y);
             // If nodes overlap or are very close horizontally AND vertically
             if (dx < MIN_DIST && dy < VERTICAL_THRESHOLD) {
-              // Shift node j down below node i to resolve overlap
-              nodes[j].y = nodes[i].y + VERTICAL_THRESHOLD;
+              // Shift a node down below the other to resolve overlap. A backbone
+              // node (main / city) keeps its row, so an offshoot is the one that moves.
+              const iBack = isBackbone(nodes[i].raw), jBack = isBackbone(nodes[j].raw);
+              if (jBack && !iBack) nodes[i].y = nodes[j].y + VERTICAL_THRESHOLD;
+              else nodes[j].y = nodes[i].y + VERTICAL_THRESHOLD;
               changed = true;
             }
           }
@@ -1007,7 +1010,8 @@
       // continuation of a drag/pan (mousemove/mouseup) is bound once, on
       // window, via setupGlobalDragListeners() below — see the comment
       // there for why.
-      svg.addEventListener('mousedown', onLeftMouseDown, { passive: false });
+      svg.style.touchAction = 'none';   // let a finger drag nodes/pan instead of scrolling the page
+      svg.addEventListener('pointerdown', onLeftMouseDown, { passive: false });
       svg.addEventListener('wheel', onWheel, { passive: false });
 
       console.log('[Flow.js] Rendered', state.nodes.length, 'nodes,', state.links.length, 'links');
@@ -1682,8 +1686,9 @@
     // piling up duplicate handlers — render() recreates the <svg> (and its
     // own listeners) on every call, but this runs only a single time.
     function setupGlobalDragListeners() {
-      window.addEventListener('mousemove', onMouseMove, { passive: false });
-      window.addEventListener('mouseup', onMouseUp, { passive: false });
+      window.addEventListener('pointermove', onMouseMove, { passive: false });
+      window.addEventListener('pointerup', onMouseUp, { passive: false });
+      window.addEventListener('pointercancel', onMouseUp, { passive: false });
       window.addEventListener('blur', onMouseUp);
     }
     setupGlobalDragListeners();
