@@ -37,6 +37,9 @@
 //     chart — never touches node positions or data. "Update" (just below
 //     it) re-runs the auto-layout from the current afterNodes/marker data,
 //     snapping every node back into its computed grid position.
+//   * Simple / Advanced toggle (button under Update, default Simple).
+//     Simple = compact card with the dialogue list hidden; thumbnails kept.
+//     Advanced = full card with the dialogue list.
 //   * Mouse wheel to zoom
 (function() {
   'use strict';
@@ -51,7 +54,7 @@
 
   // ---------- Constants ----------
   const NODE_W = 220;
-  const HEAD_H = 76;                 // title area (the old whole-card height)
+  let HEAD_H = 76;                 // title area (the old whole-card height)
   let DLG_MAX_ROWS = 1;            // set from the busiest node in updateDlgSize()            // dialogue rows shown on a card before "+N more"
   const DLG_ROW_H = 64;              // one entry: label, up to 2 title lines, identifier              // one entry: label line + up to 2 wrapped title lines
   const DLG_HEADER_H = 18;
@@ -59,7 +62,7 @@
   const DLG_TEXT_FONT = '11.5px sans-serif';              // "Edit" button beside each dialogue row
   const DLG_BTN_H = 14;
   let DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
-  const REWARD_H = 80;               // reward strip: gold/XP row + skill row
+  let REWARD_H = 80;               // reward strip: gold/XP row + skill row
   const REWARD_IMG_DIR = '../img/heros/';
   let NODE_H = HEAD_H + DLG_SECTION_H + REWARD_H;   // whole card, now taller to hold dialogue
   // Wider spacing between nodes so the bezier arrows between them have
@@ -125,6 +128,7 @@
       panX: 0,
       panY: 0,
       hasCentered: false, // only auto-center once; never fight the user's pan
+      mode: 'simple',     // 'simple' (compact card, no dialogue list) | 'advanced'
 
       // node body drag (repositioning only — never touches afterNodes)
       isNodeDragging: false,
@@ -197,6 +201,7 @@
 
     // Which dialogue row (if any) is under content-space point (x, y)?
     function dialogueRowAt(node, x, y) {
+      if (isSimple()) return null;
       const lx = x - node.x, ly = y - node.y;
       if (lx < 0 || lx > NODE_W || ly < HEAD_H + DLG_HEADER_H || ly > NODE_H) return null;
       const rows = dialoguesFor(node.raw);
@@ -208,6 +213,7 @@
 
     // Which dialogue row's "Edit" button (if any) is under content-space point (x, y)?
     function dialogueEditAt(node, x, y) {
+      if (isSimple()) return null;
       const lx = x - node.x, ly = y - node.y;
       const bx = NODE_W - DLG_BTN_W - 6;
       if (lx < bx || lx > bx + DLG_BTN_W) return null;
@@ -252,10 +258,21 @@
     }
 
     // Size every card to fit the node with the most dialogue, so nothing is hidden.
+    function isSimple() { return state.mode === 'simple'; }
+
     function updateDlgSize() {
-      const most = Math.max(0, ...(camp.nodes || []).map(n => dialoguesFor(n).length));
-      DLG_MAX_ROWS = Math.max(1, most);
-      DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
+      if (isSimple()) {
+        // compact card: no dialogue list, shorter header and reward strip
+        HEAD_H = 50;
+        REWARD_H = 58;
+        DLG_SECTION_H = 0;
+      } else {
+        HEAD_H = 76;
+        REWARD_H = 80;
+        const most = Math.max(0, ...(camp.nodes || []).map(n => dialoguesFor(n).length));
+        DLG_MAX_ROWS = Math.max(1, most);
+        DLG_SECTION_H = DLG_HEADER_H + DLG_MAX_ROWS * DLG_ROW_H + 8;
+      }
       NODE_H = HEAD_H + DLG_SECTION_H + REWARD_H;
     }
 
@@ -266,7 +283,10 @@
     function drawRewards(g, node) {
       const rw = node.raw.rewards || {};
       const SVGNS = 'http://www.w3.org/2000/svg';
-      const y0 = HEAD_H + DLG_SECTION_H + 6;
+      const C = isSimple();
+      const ICON = C ? 20 : 28;
+      const LBL_DY = C ? 14 : 19;
+      const y0 = HEAD_H + DLG_SECTION_H + (C ? 4 : 6);
       const el = (name, attrs) => {
         const e = document.createElementNS(SVGNS, name);
         Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
@@ -274,27 +294,31 @@
         g.appendChild(e);
         return e;
       };
-      const label = (str, x, y) => el('text', {
-        x, y, fill: '#f4efe4', 'font-family': 'sans-serif', 'font-size': '11', 'font-weight': '700'
-      }).textContent = str;
+      const label = (str, x, y) => {
+        const t = el('text', {
+          x, y, fill: '#f4efe4', 'font-family': 'sans-serif',
+          'font-size': C ? '10' : '11', 'font-weight': '700'
+        });
+        t.textContent = str;
+        return t;
+      };
 
       // row 1: gold and XP
       let x = 16;
       if (rw.gold) {
-        el('image', { href: REWARD_IMG_DIR + 'gold.jpeg', x, y: y0, width: 28, height: 28, preserveAspectRatio: 'xMidYMid slice' });
-        label(String(rw.gold), x + 33, y0 + 19);
-        x += 72;
+        el('image', { href: REWARD_IMG_DIR + 'gold.jpeg', x, y: y0, width: ICON, height: ICON, preserveAspectRatio: 'xMidYMid slice' });
+        label(String(rw.gold), x + ICON + 5, y0 + LBL_DY);
+        x += C ? 60 : 72;
       }
       if (rw.xp) {
-        el('image', { href: REWARD_IMG_DIR + 'XP.jpeg', x, y: y0, width: 28, height: 28, preserveAspectRatio: 'xMidYMid slice' });
-        label(String(rw.xp), x + 33, y0 + 19);
+        el('image', { href: REWARD_IMG_DIR + 'XP.jpeg', x, y: y0, width: ICON, height: ICON, preserveAspectRatio: 'xMidYMid slice' });
+        label(String(rw.xp), x + ICON + 5, y0 + LBL_DY);
       }
 
       // row 2: one hero thumbnail per skill, with the skill number overlaid
       const skills = Array.isArray(rw.skills) ? rw.skills : [];
-      // six thumbnails across the card's width
-      const MAX = 6, rowY = y0 + 36;
-      const STEP = Math.floor((NODE_W - 24) / MAX), SIZE = Math.min(28, STEP - 4);
+      const MAX = 6, rowY = y0 + (C ? 26 : 36);
+      const STEP = Math.floor((NODE_W - 24) / MAX), SIZE = Math.min(C ? 22 : 28, STEP - 4);
       skills.slice(0, MAX).forEach((sid, i) => {
         const m = SKILL_RE.exec(String(sid));
         const sx = 16 + i * STEP;
@@ -313,7 +337,7 @@
         }).textContent = tag;
       });
       if (skills.length > MAX) {
-        label('+' + (skills.length - MAX), 16 + MAX * STEP, rowY + 19);
+        label('+' + (skills.length - MAX), 16 + MAX * STEP, rowY + LBL_DY);
       }
     }
 
@@ -944,6 +968,15 @@
       }));
     }
 
+    // Switches between Simple (compact, no dialogue list) and Advanced.
+    // Node positions are kept; only the card size changes. Press Update
+    // to re-run the auto-layout with the new card height.
+    function setMode(m) {
+      state.mode = (m === 'advanced') ? 'advanced' : 'simple';
+      render(flowEl);
+    }
+    function toggleMode() { setMode(isSimple() ? 'advanced' : 'simple'); }
+
     // ---------- Render ----------
     function render(container) {
       updateDlgSize();
@@ -1041,6 +1074,14 @@
       updateBtn.style.cssText = btnBaseCss + 'top:48px;';
       updateBtn.onclick = updateLayout;
       flowEl.appendChild(updateBtn);
+
+      const modeBtn = document.createElement('button');
+      modeBtn.type = 'button';
+      modeBtn.textContent = isSimple() ? 'Simple view' : 'Advanced view';
+      modeBtn.title = 'Simple: compact cards, dialogue list hidden. Advanced: full cards with dialogue list.';
+      modeBtn.style.cssText = btnBaseCss + 'top:86px;';
+      modeBtn.onclick = toggleMode;
+      flowEl.appendChild(modeBtn);
 
       // ---- links (behind nodes) ----
       drawLinks();
@@ -1295,7 +1336,7 @@
         // marker label (Main Quest / Side Quest / Narrative Event / City Event)
         const tKind = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         tKind.setAttribute('x', 16);
-        tKind.setAttribute('y', 26);
+        tKind.setAttribute('y', isSimple() ? 16 : 26);
         tKind.setAttribute('fill', markerColor);
         tKind.setAttribute('font-family', 'sans-serif');
         tKind.setAttribute('font-size', '11');
@@ -1308,20 +1349,20 @@
         // node name
         const tName = document.createElementNS('http://www.w3.org/2000/svg', 'text');
         tName.setAttribute('x', 16);
-        tName.setAttribute('y', 48);
+        tName.setAttribute('y', isSimple() ? 35 : 48);
         tName.setAttribute('fill', '#f4f6fa');
         tName.setAttribute('font-family', 'sans-serif');
-        tName.setAttribute('font-size', '15');
+        tName.setAttribute('font-size', isSimple() ? '13.5' : '15');
         tName.setAttribute('font-weight', '700');
         tName.setAttribute('pointer-events', 'none');
-        tName.textContent = truncate(node.name, 26);
+        tName.textContent = truncate(node.name, isSimple() ? 28 : 26);
         g.appendChild(tName);
 
         // optional subtitle (raw.subtitle / description / summary)
         if (node.subtitle) {
           const tSub = document.createElementNS('http://www.w3.org/2000/svg', 'text');
           tSub.setAttribute('x', 16);
-          tSub.setAttribute('y', 66);
+          tSub.setAttribute('y', isSimple() ? 49 : 66);
           tSub.setAttribute('fill', SUBTITLE_COLOR);
           tSub.setAttribute('font-family', 'sans-serif');
           tSub.setAttribute('font-size', '11.5');
@@ -1330,7 +1371,8 @@
           g.appendChild(tSub);
         }
 
-        // ---- dialogue section along the bottom of the card ----
+        // ---- dialogue section along the bottom of the card (Advanced only) ----
+        if (!isSimple()) {
         const dlgRows = dialoguesFor(node.raw);
         const SVGNS = 'http://www.w3.org/2000/svg';
         const sep = document.createElementNS(SVGNS, 'line');
@@ -1441,6 +1483,8 @@
           more.setAttribute('pointer-events', 'none');
           more.textContent = '+' + (dlgRows.length - shownRows) + ' more';
           g.appendChild(more);
+        }
+
         }
 
         drawRewards(g, node);
@@ -1854,6 +1898,8 @@
       render: render,
       resetView: resetView,
       updateLayout: updateLayout,
+      setMode: setMode,
+      getMode: function(){ return state.mode; },
       selectNode: function(id){ state.selectedId = id; render(flowEl); },
       getSelectedNode: function(){ return state.selectedId ? state.nodes.find(n=>n.id===state.selectedId) : null; },
       closeSelection: function(){ state.selectedId = null; render(flowEl); },
