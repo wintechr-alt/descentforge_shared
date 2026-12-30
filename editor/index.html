@@ -1123,6 +1123,8 @@ const UI={
   propNoLimit:'sin tope contado', propLeft:'quedan {0} de {1}',
   celdaOcupada:'Ahí ya está «{0}». En una casilla solo cabe una cosa.',
   propTope:'Ya has puesto {1} «{0}» y la caja no trae más. En la mesa no habría pieza que poner.',
+  puertaEscaleraTope:'Una puerta o verja en una escalera va en el último escalón, el de arriba.',
+  puertaTope:'Ya hay {1} «{0}» en el mapa y la caja trae {2}. Se coloca igualmente, pero revisa que no hay conflicto: las puertas salen del tablero al abrirse y se vuelven a poner en otras salas, así que hay que comprobar que no se pasa del máximo.',
   propTopePool:'Ya has puesto las {1} {0} de la caja: la corta, la alta y la genérica salen del mismo montón.',
   // y las losetas, que son cartones de dos caras: la 1a y la 1b son la misma
   tileNoLimit:'sin tope contado', tileLeft:'quedan {0} de {1}',
@@ -1656,6 +1658,8 @@ const UI={
   propNoLimit:'no counted limit', propLeft:'{0} of {1} left',
   celdaOcupada:'“{0}” is already there. Only one thing fits on a space.',
   propTope:'You have already placed {1} “{0}” and the box has no more. There would be no piece to put on the table.',
+  puertaEscaleraTope:'A door or gate on a staircase goes on the top step.',
+  puertaTope:'There are already {1} “{0}” on the map and the box has {2}. It is placed anyway, but check for a conflict: doors leave the board when opened and come back in later rooms, so make sure you do not go over the maximum.',
   propTopePool:'You have already placed all {1} {0} in the box: short, tall and generic come from the same pile.',
   tileNoLimit:'no counted limit', tileLeft:'{0} of {1} left',
   tileHere:'already on the board · {0} of {1} left',
@@ -2521,6 +2525,14 @@ const esPuerta=t=>{const id=typeof t==='string'?t:(t&&t.type);
   return id==='Door'||id==='Gate';};
 /* Las cuatro casillas que se tocan en un cruce. */
 const celdasDelVertice=(vx,vy)=>[[vx-1,vy-1],[vx,vy-1],[vx-1,vy],[vx,vy]];
+/* Las casillas del último escalón de una escalera: las que quedan más arriba,
+   en la dirección en la que sube (la misma que dibuja la flecha). */
+function escaleraTopCells(o){
+  const r=((o.rot||0)%360+360)%360, [tx,ty]=haciaDonde(r);
+  const cs=propCells(o), proj=c=>c[0]*tx+c[1]*ty;
+  const m=Math.max(...cs.map(proj));
+  return cs.filter(c=>proj(c)===m);
+}
 function propCells(o){
   if(esVertice(o.type)) return [];
   const [w,h]=propTam(o), out=[];
@@ -3357,7 +3369,7 @@ function dibujaFantasma(C){
      «¿por qué no me deja?». Misma cuenta que la paleta y que el aviso. */
   if(tool==='prop'&&typeof propMax==='function'){
     const tope=propMax(selProp), m=propDef(selProp).pool, g=m?(POOLS[m]||{}):null;
-    if((tope!==undefined&&propUsed(selProp)>=tope) ||
+    if((tope!==undefined&&propUsed(selProp)>=tope&&selProp!=='Door'&&selProp!=='Gate') ||
        (g&&+g.max>0&&poolUsed(m)>=+g.max)) col='--blood';
   }
   // cada cosa ocupa lo suyo: la escalera son seis casillas y Xenith cuatro
@@ -4955,16 +4967,17 @@ const PISABLES=new Set(['Staircase','Bridge','StoneTable','Wagon']);
 /* `pisando` lo pasan quienes ponen una FIGURA —enemigo o salida de héroe—, que
    son los que pueden subirse a lo de arriba. Un objeto sobre otro objeto sigue
    sin valer: dos trastos no comparten casilla. */
-function quiénOcupa(x,y,pisando){
+function quiénOcupa(x,y,pisando,puerta,nv=level){
   // una figura grande ocupa sus cuatro casillas, no solo aquella donde se pulsó
-  const e=state.spawns.enemies.find(e=>(e.level||0)===level
+  const e=state.spawns.enemies.find(e=>(e.level||0)===nv
       && enemyCells(e).some(([a,b])=>a===x&&b===y));
   if(e) return L(enemyById[e.enemy],'name')||e.enemy;
-  const o=state.spawns.interactables.find(o=>(o.level||0)===level
+  const o=state.spawns.interactables.find(o=>(o.level||0)===nv
       && !(pisando&&PISABLES.has(o.type))
+      && !(puerta&&o.type==='Staircase')   // una puerta o verja sí puede ir sobre una escalera
       && propCells(o).some(([a,b])=>a===x&&b===y));
   if(o) return o.name||L(propDef(o.type),'name');
-  if(state.spawns.heroStart.some(h=>(h[2]||0)===level&&h[0]===x&&h[1]===y))
+  if(state.spawns.heroStart.some(h=>(h[2]||0)===nv&&h[0]===x&&h[1]===y))
     return T('heroStartShort');
   return null;
 }
@@ -5170,8 +5183,21 @@ stage.addEventListener('click',ev=>{
   } else if(tool==='prop'){
     // un objeto ocupa varias casillas: ninguna de ellas puede estar pillada
     const [pw,ph]=propTam({type:selProp,rot});
+    const puertaSel=(selProp==='Door'||selProp==='Gate');   // no confundir con la función esPuerta()
+    /* Puerta sobre una escalera: solo en su último escalón, y la puerta queda
+       un piso más arriba (el de la escalera + 1). */
+    let nivelPieza=level;
+    if(puertaSel){
+      const escalera=state.spawns.interactables.find(o=>o.type==='Staircase'
+          && ((o.level||0)===level || (o.level||0)===level-1)
+          && propCells(o).some(([a,b])=>a===x&&b===y));
+      if(escalera){
+        if(!escaleraTopCells(escalera).some(([a,b])=>a===x&&b===y)){ ultima=null; return flash(T('puertaEscaleraTope')); }
+        nivelPieza=(escalera.level||0)+1;
+      }
+    }
     for(let dx=0;dx<pw;dx++) for(let dy=0;dy<ph;dy++){
-      const ocupa=quiénOcupa(x+dx,y+dy);
+      const ocupa=quiénOcupa(x+dx,y+dy,false,puertaSel,nivelPieza);
       if(ocupa){ ultima=null; return flash(T('celdaOcupada',ocupa)); }
     }
     /* Un objeto puede sobresalir del suelo. Lo único que no vale es que esté
@@ -5199,8 +5225,13 @@ stage.addEventListener('click',ev=>{
        Solo corta lo que está contado (la caja del Acto I). Del Acto II y de las
        piezas sin contar no se sabe cuántas hay, así que no se estorba. */
     const tope=propMax(selProp);
+    /* Puertas y verjas: se sacan de la caja al abrirse y salen otra vez en las
+       salas siguientes, así que el número de puestas no es fijo. No se corta el
+       clic: se coloca y se avisa para que el autor compruebe que no hay conflicto. */
+    let avisoTope=null;
     if(tope!==undefined && propUsed(selProp)>=tope){
-      ultima=null; return flash(T('propTope',L(propDef(selProp),'name'),tope));
+      if(puertaSel) avisoTope=T('puertaTope',L(propDef(selProp),'name'),propUsed(selProp)+1,tope);
+      else { ultima=null; return flash(T('propTope',L(propDef(selProp),'name'),tope)); }
     }
     // y el montón compartido: doce soportes entre columna corta, alta y genérica
     const monton=propDef(selProp).pool, g=monton?(POOLS[monton]||{}):null;
@@ -5208,16 +5239,26 @@ stage.addEventListener('click',ev=>{
       ultima=null; return flash(T('propTopePool',L(g,'nombre')||monton,+g.max));
     }
 
-    const piso=sueloDe(level);
+    /* Una puerta o verja puede ir sobre una escalera: su hueco cuenta como
+       suelo, porque la escalera sube y sus casillas no están en las losetas. */
+    const piso=sueloDe(nivelPieza);
+    if(puertaSel){
+      state.spawns.interactables.forEach(o=>{
+        if(o.type!=='Staircase' || ((o.level||0)!==nivelPieza && (o.level||0)!==nivelPieza-1)) return;
+        propCells(o).forEach(([a,b])=>piso.add(a+','+b));
+      });
+    }
     let dentro=0;
     for(let dx=0;dx<pw;dx++) for(let dy=0;dy<ph;dy++)
       if(piso.has((x+dx)+','+(y+dy))) dentro++;
     if(!dentro){ ultima=null; return flash(T('propNoToca')); }
     if(dentro<pw*ph) flash(T('propSobresale',pw*ph-dentro));
-    state.spawns.interactables.push({type:selProp,pos:[x,y],level,rot,name:'',text:'',
+    state.spawns.interactables.push({type:selProp,pos:[x,y],level:nivelPieza,rot,name:'',text:'',
       behavior:behOf({type:selProp}),uses:'',freeAction:(selProp==='SightToken'),locked:false,
       loot:{mode:'none',items:[],traits:[],points:0}});
     sel={k:'prop',i:state.spawns.interactables.length-1}; rtab='sel'; syncTabs();
+    if(nivelPieza!==level) setLevel(nivelPieza);
+    if(avisoTope) flash(avisoTope);
     if(selProp==='Door'||selProp==='Gate') setupDoorDefaults(state.spawns.interactables[sel.i]);
     if(selProp==='SightToken') setupSightTokenDefaults(state.spawns.interactables[sel.i]);
   } else if(tool==='hero'){
