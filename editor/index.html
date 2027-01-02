@@ -4963,6 +4963,8 @@ document.getElementById('lvList').onclick=e=>{
    escenarios en los que no se podía poner un enemigo al otro lado del puente.
    No vale para todos: encima de un cofre o de una hoguera no se pone nadie. */
 const PISABLES=new Set(['Staircase','Bridge','StoneTable','Wagon']);
+/* Piezas que pueden ir en el nivel 0 sin loseta debajo. */
+const SIN_SUELO=new Set(['Bridge','Statue']);
 
 /* `pisando` lo pasan quienes ponen una FIGURA —enemigo o salida de héroe—, que
    son los que pueden subirse a lo de arriba. Un objeto sobre otro objeto sigue
@@ -5251,8 +5253,9 @@ stage.addEventListener('click',ev=>{
     let dentro=0;
     for(let dx=0;dx<pw;dx++) for(let dy=0;dy<ph;dy++)
       if(piso.has((x+dx)+','+(y+dy))) dentro++;
-    if(!dentro){ ultima=null; return flash(T('propNoToca')); }
-    if(dentro<pw*ph) flash(T('propSobresale',pw*ph-dentro));
+    const sinSuelo=SIN_SUELO.has(selProp)&&nivelPieza===0;
+    if(!dentro && !sinSuelo){ ultima=null; return flash(T('propNoToca')); }
+    if(dentro<pw*ph && !sinSuelo) flash(T('propSobresale',pw*ph-dentro));
     state.spawns.interactables.push({type:selProp,pos:[x,y],level:nivelPieza,rot,name:'',text:'',
       behavior:behOf({type:selProp}),uses:'',freeAction:(selProp==='SightToken'),locked:false,
       loot:{mode:'none',items:[],traits:[],points:0}});
@@ -6315,7 +6318,7 @@ function renderSelPieza(el){
         <textarea id="p_locktx" placeholder="${T('pLockedTextPh')}">${esc(o.lockedText||'')}</textarea></div>`:''}`:''}
       <div class="field"><label>${T('sLevel')}</label>
         <input id="p_lv" type="number" min="0" max="${MAXLV}" value="${esc(o.level||0)}"></div>
-      ${(PILLAR_LEVEL_OFFSET[propDef(o.type).id]||0)||propDef(o.type).id==='Staircase'||propDef(o.type).id==='Archway' ? `
+      ${(PILLAR_LEVEL_OFFSET[propDef(o.type).id]||0)||['Staircase','Archway','Bridge','Statue'].includes(propDef(o.type).id) ? `
       <div class="field"><label>Bottom level</label>
         <span id="p_bottom">${(PILLAR_LEVEL_OFFSET[propDef(o.type).id]||0)?Math.max(0,(o.level||0)-(PILLAR_LEVEL_OFFSET[propDef(o.type).id]||0)):(o.level||0)}</span></div>
       <div class="field"><label>Appears with group</label>
@@ -8709,20 +8712,37 @@ function trozosQueSobran(lv){
   const suelo=sueloDe(lv), oculta=new Map();
   state.board.tiles.forEach(p=>{ if((p.level||0)!==lv||tileById[p.tile]?.kind==='underlay') return;
     tileCells(p).forEach(([x,y])=>oculta.set(x+','+y,!!p.reveal)); });
+  /* Un puente o una escalera no es suelo, pero sí une los trozos que toca:
+     por ella se puede ir de una loseta a otra. Sus casillas se usan para
+     unir, nunca para contar como trozo propio. */
+  const enlaces=new Set();
+  state.spawns.interactables.forEach(o=>{
+    if((o.type!=='Bridge'&&o.type!=='Staircase')||((o.level||0)!==lv&&(o.level||0)!==lv-1)) return;
+    propCells(o).forEach(([x,y])=>{ const k=x+','+y; if(!suelo.has(k)) enlaces.add(k); });
+  });
+  const todo=new Set([...suelo,...enlaces]);
   const mueve=(state.triggers||[]).some(t=>todasLasAcciones(t).some(a=>a.id==='moveHeroes'||a.id==='moveHero'));
+  /* Un trozo al que llega el escalón de arriba de una escalera es parte del
+     piso: se llega subiendo, aunque no toque a los demás trozos. */
+  const topes=new Set();
+  state.spawns.interactables.forEach(o=>{ if(o.type==='Staircase'&&(o.level||0)===lv-1)
+    escaleraTopCells(o).forEach(([x,y])=>topes.add(x+','+y)); });
   const vistas=new Set(); let n=0, sueltosOk=0;
   for(const k of suelo){
     if(vistas.has(k)) continue;
-    n++; const cola=[k]; vistas.add(k); let todoOculto=true;
+    const cola=[k]; vistas.add(k); let todoOculto=true; const comp=[];
     while(cola.length){
-      const c=cola.pop(); if(!oculta.get(c)) todoOculto=false;
+      const c=cola.pop(); comp.push(c); if(suelo.has(c)&&!oculta.get(c)) todoOculto=false;
       const [x,y]=c.split(',').map(Number);
       for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
         const v=(x+dx)+','+(y+dy);
-        if(suelo.has(v)&&!vistas.has(v)){ vistas.add(v); cola.push(v); }
+        if(todo.has(v)&&!vistas.has(v)){ vistas.add(v); cola.push(v); }
       }
     }
-    if(todoOculto&&mueve) sueltosOk++;
+    n++;
+    const alcanzada=comp.some(c=>{ const [x,y]=c.split(',').map(Number);
+      return [[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>topes.has((x+dx)+','+(y+dy))); });
+    if(alcanzada||(todoOculto&&mueve)) sueltosOk++;
   }
   return n>1&&n-sueltosOk>1 ? n : 0;
 }
@@ -8866,6 +8886,38 @@ function setupDoorDefaults(o){
   askDoorLockedFromStart(o);
 }
 
+/* Cada trozo de suelo del piso, con sus losetas y una casilla de referencia.
+   Igual que trozosQueSobran pero devuelve los trozos, para poder decir dónde están. */
+function piezasDeSuelo(lv){
+  const suelo=sueloDe(lv), enl=new Set();
+  state.spawns.interactables.forEach(o=>{
+    if((o.type!=='Bridge'&&o.type!=='Staircase')||((o.level||0)!==lv&&(o.level||0)!==lv-1)) return;
+    propCells(o).forEach(([x,y])=>{ const k=x+','+y; if(!suelo.has(k)) enl.add(k); }); });
+  const todo=new Set([...suelo,...enl]), seen=new Set(), out=[];
+  for(const k of suelo){
+    if(seen.has(k)) continue;
+    const cola=[k]; seen.add(k); const comp=[];
+    while(cola.length){
+      const c=cola.pop(); if(suelo.has(c)) comp.push(c);
+      const [x,y]=c.split(',').map(Number);
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+        const v=(x+dx)+','+(y+dy);
+        if(todo.has(v)&&!seen.has(v)){ seen.add(v); cola.push(v); }
+      }
+    }
+    const ids=new Set();
+    (state.board.tiles||[]).forEach(p=>{ if((p.level||0)!==lv) return;
+      if(tileCells(p).some(([x,y])=>comp.includes(x+','+y))) ids.add(p.tile+(p.reveal?' ('+p.reveal+')':'')); });
+    const [mx,my]=comp[0].split(',').map(Number);
+    out.push({n:comp.length, tiles:[...ids], ref:[mx,my]});
+  }
+  return out;
+}
+function piezasSueltasTexto(lv){
+  return piezasDeSuelo(lv).map((p,i)=>
+    `${i+1}: ${p.tiles.join(', ')||'?'} (${p.n} casillas, p. ej. ${p.ref[0]},${p.ref[1]})`).join(' · ');
+}
+
 function mapIssues(){
   const out=[];
   if(!state.board.tiles.length){ out.push(T('mIssNoTiles')); return out; }
@@ -8875,7 +8927,7 @@ function mapIssues(){
   for(const lv of lvs){
     const suelo=sueloDe(lv), n=trozosQueSobran(lv);
     if(!suelo.size) out.push(T('mIssOnlyRugs',lv));
-    else if(n) out.push(T('mIssSplit',lv,n));
+    else if(n) out.push(T('mIssSplit',lv,n)+' '+piezasSueltasTexto(lv));
   }
   // un piso de arriba al que no llega ninguna loseta de abajo está en el aire
   lvs.filter(lv=>lv>0).forEach(lv=>{ if(!lvs.includes(lv-1)) out.push(T('mIssFloating',lv)); });
@@ -8909,8 +8961,17 @@ function mapIssues(){
      marcaba en cuanto sobresalía una casilla —un carro al borde, una campana
      de 1×4—, así que el editor dejaba ponerlo y luego lo daba por malo. Lo que
      solo sobresale se dice como nota (`mapNotes`), no como fallo. */
-  const prFalso=state.spawns.interactables
-    .filter(o=>!UNE.has(o.type)&&propCells(o).length&&propCells(o).every(c=>fuera(c,o.level||0))).length;
+  /* Las casillas de escaleras y puentes del piso (y del de abajo) cuentan como
+     suelo: una puerta en el último escalón está sobre la escalera, no en el aire. */
+  const enlacesEn=lv=>{ const s=new Set(); state.spawns.interactables.forEach(q=>{
+      if((q.type==='Bridge'||q.type==='Staircase')&&((q.level||0)===lv||(q.level||0)===lv-1))
+        propCells(q).forEach(c=>s.add(c[0]+','+c[1])); }); return s; };
+  const prFalso=state.spawns.interactables.filter(o=>{
+      if(UNE.has(o.type)) return false;
+      if(SIN_SUELO.has(o.type)&&(o.level||0)===0) return false;   // estatua/puente sin loseta en el nivel 0
+      const lv=o.level||0, cs=propCells(o); if(!cs.length) return false;
+      const en=enlacesEn(lv);
+      return cs.every(c=>fuera(c,lv)&&!en.has(c[0]+','+c[1])); }).length;
   if(prFalso) out.push(T('mIssPropOff',prFalso));
   /* Las columnas van en el cruce y no ocupan casilla, así que la cuenta de
      arriba no las mira nunca. Lo suyo es tocar el tablero por alguna de las
@@ -8973,6 +9034,7 @@ function mapIssues(){
   const puestos={};
   state.spawns.interactables.forEach(o=>{ puestos[o.type]=(puestos[o.type]||0)+1; });
   Object.entries(puestos).forEach(([id,n])=>{
+    if(id==='Door'||id==='Gate') return;   // se puede pasar del tope: el autor lo comprueba
     const max=propMax(id);
     if(max!==undefined&&n>max) out.push(T('mIssProps',L(propDef(id),'name'),n,max));
   });
@@ -9009,7 +9071,7 @@ function mapIssues(){
      exportar un mapa que el editor daba por bueno y `validate_dmap.py` rechazaba.
      Pasa sobre todo con las plantillas de disparador, que traen el esqueleto
      montado pero dejan a propósito la zona y la casilla en blanco. */
-  const faltan=(quien,d,params)=>{
+  const faltan=(quien,d,params)=>{   // quien: dónde está (objetivo, disparador, acción)
     (d?.params||[]).forEach(p=>{
       const v=(params||{})[p.key];
       const vacio = v===undefined || v===null || v==='' ||
@@ -9017,16 +9079,16 @@ function mapIssues(){
       if(vacio && p.def===undefined && !p.opt) out.push(T('mIssParam',quien,L(p,'label')||p.key));
     });
   };
-  [...state.objectives.primary,...(state.objectives.optional||[])].forEach(o=>
-    faltan(L(objById[o.id],'name')||o.id, objById[o.id], o.params));
+  [...state.objectives.primary.map(o=>[o,'Objective']),...(state.objectives.optional||[]).map(o=>[o,'Optional objective'])].forEach(([o,tipo],oi)=>
+    faltan(tipo+' '+(oi+1)+' “'+(L(objById[o.id],'name')||o.id)+'”', objById[o.id], o.params));
   (state.objectives.failConditions||[]).forEach(f=>{
     const d=LIB.failConditions.find(x=>x.id===f.id);
     faltan(L(d,'name')||f.id, d, f.params); });
-  (state.triggers||[]).forEach(t=>{
-    const nom=t.name||t.id;
-    faltan(nom, evById[t.event?.id], t.event?.params);
-    todasLasAcciones(t).forEach(a=>faltan(nom, acById[a.id], a.params||{}));
-    (t.conditions||[]).forEach(c=>faltan(nom, cdById[c.id], c.params));
+  (state.triggers||[]).forEach((t,ti)=>{
+    const nom='Trigger '+(ti+1)+' “'+(t.name||t.id)+'”';
+    faltan(nom+' · event “'+(L(evById[t.event?.id],'name')||t.event?.id)+'”', evById[t.event?.id], t.event?.params);
+    todasLasAcciones(t).forEach(a=>faltan(nom+' · action “'+(L(acById[a.id],'name')||a.id)+'”', acById[a.id], a.params||{}));
+    (t.conditions||[]).forEach(c=>faltan(nom+' · condition “'+(L(cdById[c.id],'name')||c.id)+'”', cdById[c.id], c.params));
   });
 
   // Objective reachability / unobtainable objective checker
@@ -9036,8 +9098,8 @@ function mapIssues(){
     (d.params||[]).forEach(p=>{
       if(['group','enemy','interactable','area','cell'].includes(p.key) &&
          (params[p.key]===undefined||params[p.key]===null||params[p.key]==='')){
-        out.push(TS('Objective '+(oi+1)+' ('+L(d,'name')+') missing '+p.key,
-                    'Objective '+(oi+1)+' ('+L(d,'name')+') missing '+p.key));
+        out.push(TS('Objective '+(oi+1)+' (“'+L(d,'name')+'”) has no '+p.key+' chosen — set it in the objective’s settings',
+                    'Objective '+(oi+1)+' (“'+L(d,'name')+'”) has no '+p.key+' chosen — set it in the objective’s settings'));
       }
     });
     if(params.group){
@@ -9056,8 +9118,9 @@ function mapIssues(){
                            'Objective '+(oi+1)+' interactable #'+idx+' does not exist'));
       else {
         const rg=(roomHintOf?roomHintOf(obj):'').trim();
-        if(rg && rg!=='(start)' && !groupIsRevealed(rg)) out.push(TS('Objective '+(oi+1)+' object in room "'+rg+'" is not revealed by any trigger',
-                                                                     'Objective '+(oi+1)+' object in room "'+rg+'" is not revealed by any trigger'));
+        const quien='Objective '+(oi+1)+' (“'+L(d,'name')+'”) object #'+idx+' “'+(obj.name||L(propDef(obj.type),'name')||obj.type)+'” at '+obj.pos[0]+','+obj.pos[1]+' (level '+(obj.level||0)+')';
+        if(rg && rg!=='(start)' && rg!=='(no reveal group)' && !groupIsRevealed(rg))
+          out.push(TS(quien+' is in room “'+rg+'”, which no trigger reveals.', quien+' is in room “'+rg+'”, which no trigger reveals.'));
       }
     }
     if(Array.isArray(params.cell) && params.cell.length>=2){
@@ -9088,9 +9151,16 @@ function mapNotes(){
   { // objetos que sobresalen del suelo sin estar en el aire: se juega igual, pero se dice
     const suelos={}, fuera=(c,lv)=>!(suelos[lv]||(suelos[lv]=sueloDe(lv))).has(c[0]+','+c[1]);
     const UNE=new Set(['Staircase','Bridge','Ladder','LadderMedium']);
-    const n=state.spawns.interactables.filter(o=>{ if(UNE.has(o.type)) return false;
-      const cs=propCells(o), f=cs.filter(c=>fuera(c,o.level||0)).length; return f>0&&f<cs.length; }).length;
-    if(n) out.push(T('mNotePropOver',n));
+    const sobresalen=state.spawns.interactables.map((o,i)=>{ if(UNE.has(o.type)) return null;
+      if(o.type==='Door'||o.type==='Gate') return null;
+      if(SIN_SUELO.has(o.type)&&(o.level||0)===0) return null;
+      const lv=o.level||0, cs=propCells(o), fuera_=cs.filter(c=>fuera(c,lv));
+      if(!(fuera_.length>0&&fuera_.length<cs.length)) return null;
+      const nombre=o.name||L(propDef(o.type),'name')||o.type;
+      return `#${i} “${nombre}” (${o.type}) at ${o.pos[0]},${o.pos[1]}, level ${lv}: `+
+             `${fuera_.length} of ${cs.length} cells off the floor (${fuera_.map(c=>c[0]+','+c[1]).join(' · ')})`;
+    }).filter(Boolean);
+    if(sobresalen.length) out.push(T('mNotePropOver',sobresalen.length)+' '+sobresalen.join(' | '));
   }
   // enemigos que solo tiene quien haya comprado el Acto 2: el mapa funciona,
   // pero a quien no lo tenga se le saltan. Mejor decirlo aquí que en la mesa.
@@ -9135,7 +9205,6 @@ function mapNotes(){
      que tener la caja. */
   const l2=[...new Set(state.board.tiles.map(p=>p.tile)
     .filter(id=>(tileById[id]||{}).act===2))].sort();
-  if(l2.length) out.push(T('mNoteAct2Tiles',l2.join(', ')));
 
   state.objectives.primary.forEach(o=>{
     const d=objById[o.id];
@@ -9155,7 +9224,6 @@ function mapNotes(){
   const tarde=[...new Set(state.triggers.flatMap(t=>todasLasAcciones(t)
     .filter(a=>a.id==='spawnGroup').map(a=>a.params?.group).filter(Boolean)))];
   const cuantos=state.spawns.enemies.filter(e=>tarde.includes(e.group)).length;
-  if(cuantos) out.push(T('mNoteLateGroups',tarde.join(', '),cuantos));
   /* Ganar o perder acaba el disparador: lo que vaya detrás no se hace. */
   const FIN=new Set(['winEncounter','loseEncounter','failMission']);
   state.triggers.forEach(t=>todasLasListas(t).forEach(l=>{
